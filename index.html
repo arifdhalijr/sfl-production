@@ -217,9 +217,8 @@
             </select>
           </div>
           <div>
-            <label>Order No (Type or Select)</label>
-            <input id="entryOrder" list="orderList" placeholder="Type Order No..." autocomplete="off" oninput="onOrderChange()" onchange="onOrderChange()" onfocus="this.select()" />
-            <datalist id="orderList"></datalist>
+            <label>Order No</label>
+            <select id="entryOrder" onchange="onOrderChange()"></select>
           </div>
           <div>
             <label>Color</label>
@@ -362,8 +361,7 @@
       entryType: "Input",
       orders: [],
       entries: [],
-      pendingRows: [],
-      activeOrderIndex: -1
+      pendingRows: []
     };
 
     var toastTimer = null;
@@ -449,7 +447,6 @@
       state.orders = [];
       state.entries = [];
       state.pendingRows = [];
-      state.activeOrderIndex = -1;
       document.getElementById("reportBody").innerHTML = "";
       document.getElementById("userBadge").textContent = "Locked";
       document.getElementById("logoutBtn").className = "btn ghost hidden";
@@ -485,40 +482,21 @@
     }
 
     function populateOrders() {
-      var list = document.getElementById("orderList");
-      var inp = document.getElementById("entryOrder");
-      list.innerHTML = "";
+      var sel = document.getElementById("entryOrder");
+      sel.innerHTML = "";
       if (!state.orders.length) {
-        inp.value = "";
-        state.activeOrderIndex = -1;
-        document.getElementById("entryBuyer").value = "";
-        document.getElementById("entryStyle").value = "";
-        document.getElementById("entryColor").innerHTML = "";
-        document.getElementById("sizeInputs").innerHTML = "";
+        sel.innerHTML = '<option value="">No orders found</option>';
         updateEntryTotal();
         return;
       }
       for (var i = 0; i < state.orders.length; i++) {
         var o = state.orders[i];
         var opt = document.createElement("option");
-        opt.value = String(o.OrderNo || "").trim();
-        opt.label = (o.Buyer || "") + " | " + (o.Style || "");
-        list.appendChild(opt);
-      }
-      if (!inp.value && state.orders[0]) {
-        inp.value = String(state.orders[0].OrderNo || "").trim();
+        opt.value = String(i);
+        opt.textContent = (o.OrderNo || "") + " - " + (o.Style || "");
+        sel.appendChild(opt);
       }
       onOrderChange();
-    }
-
-    function findOrderIndex(query) {
-      var q = String(query || "").replace(/^\s+|\s+$/g, "").toLowerCase();
-      if (!q) return -1;
-      for (var i = 0; i < state.orders.length; i++) {
-        var ordNo = String(state.orders[i].OrderNo || "").trim().toLowerCase();
-        if (ordNo === q) return i;
-      }
-      return -1;
     }
 
     function updateEntryTotal() {
@@ -533,20 +511,9 @@
     }
 
     function onOrderChange() {
-      var raw = document.getElementById("entryOrder").value;
-      var idx = findOrderIndex(raw);
-      if (idx === -1) {
-        state.activeOrderIndex = -1;
-        document.getElementById("entryBuyer").value = "";
-        document.getElementById("entryStyle").value = "";
-        document.getElementById("entryColor").innerHTML = "";
-        document.getElementById("sizeInputs").innerHTML = "";
-        updateEntryTotal();
-        return;
-      }
+      var idx = Number(document.getElementById("entryOrder").value || 0);
       var o = state.orders[idx];
-      if (state.activeOrderIndex === idx && document.getElementById("sizeInputs").children.length) return;
-      state.activeOrderIndex = idx;
+      if (!o) return;
       document.getElementById("entryBuyer").value = o.Buyer || "";
       document.getElementById("entryStyle").value = o.Style || "";
 
@@ -572,10 +539,10 @@
 
     function openPreview() {
       if (!state.user) return;
-      var idx = findOrderIndex(document.getElementById("entryOrder").value);
-      var o = idx >= 0 ? state.orders[idx] : null;
+      var idx = Number(document.getElementById("entryOrder").value || 0);
+      var o = state.orders[idx];
       if (!o) {
-        setStatus("entryStatus", "Type or select a valid Order No from suggestions.", true);
+        setStatus("entryStatus", "Select an order first.", true);
         return;
       }
       var line = state.isAdmin ? document.getElementById("adminLineSelect").value : state.user;
