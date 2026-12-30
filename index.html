@@ -78,9 +78,7 @@
     .status { font-size: 13px; font-weight: 700; margin-top: 8px; }
     .ok { color: var(--ok); }
     .err { color: var(--err); }
-    .hidden { display: none; }
 
-    /* Modal for Table Preview & Confirmation */
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6);
       display: flex; align-items: center; justify-content: center;
@@ -103,6 +101,9 @@
       opacity: 0; pointer-events: none; transition: opacity .2s;
     }
     #toast.show { opacity: 1; }
+
+    /* Always keep .hidden at the bottom so it overrides .modal-backdrop */
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
@@ -116,8 +117,7 @@
 
   <div id="toast"></div>
 
-  <!-- Confirmation Preview Modal -->
-  <div id="previewModal" class="modal-backdrop hidden">
+  <div id="previewModal" class="modal-backdrop hidden" aria-hidden="true">
     <div class="modal-card">
       <h2>Confirm Entry Before Submit</h2>
       <div id="previewMeta" class="summary-meta"></div>
@@ -139,13 +139,11 @@
   </div>
 
   <div class="wrap">
-    <!-- Navigation (Only visible after login) -->
     <div id="authNav" class="tabs hidden">
       <button class="tab-btn active" id="navPortal" onclick="showSection('portal')">User Portal</button>
       <button class="tab-btn" id="navReport" onclick="showSection('report')">Reports (Authorized Only)</button>
     </div>
 
-    <!-- Login Card -->
     <div id="loginSection">
       <div class="card">
         <h2>Authorized User Portal Login</h2>
@@ -178,7 +176,6 @@
       </div>
     </div>
 
-    <!-- Main Logged-in Workspace -->
     <div id="workspaceSection" class="hidden">
       <div class="big-hub">
         <button class="hub-card input-c" onclick="selectEntryMode('Input')">
@@ -250,7 +247,6 @@
       </div>
     </div>
 
-    <!-- Authorized Reports Section -->
     <div id="reportSection" class="card hidden">
       <h2>Production Reports (Authorized Users Only)</h2>
       <div class="grid" style="margin-bottom:8px;">
@@ -363,6 +359,7 @@
       document.getElementById("adminOrderCard").classList.toggle("hidden", !state.isAdmin);
       document.getElementById("adminLineWrap").classList.toggle("hidden", !state.isAdmin);
       document.getElementById("activeLineDisplay").value = userId;
+      closePreviewModal();
       setStatus("loginStatus", "");
       notify(`Logged in as ${userId}`);
       showSection("portal");
@@ -481,4 +478,7 @@
         <tr>
           <td>${idx + 1}</td>
           <td>${r.entryType}</td>
-    
+          <td>${r.line}</td>
+          <td>${r.orderNo}</td>
+          <td>${r.buyer}</td>
+          <td>${r.s
