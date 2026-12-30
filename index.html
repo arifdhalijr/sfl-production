@@ -38,6 +38,7 @@
       width: 100%; padding: 11px; border: 1px solid var(--border); border-radius: 10px;
       font-size: 14px; background: #fff;
     }
+    .pass-row { display: flex; gap: 8px; align-items: center; }
     .btn {
       background: var(--accent); color: #fff; border: 0; padding: 11px 16px;
       border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 14px;
@@ -102,7 +103,6 @@
     }
     #toast.show { opacity: 1; }
 
-    /* Always keep .hidden at the bottom so it overrides .modal-backdrop */
     .hidden { display: none !important; }
   </style>
 </head>
@@ -150,28 +150,33 @@
         <p style="margin:0 0 12px;font-size:13px;color:var(--muted);">
           Guest access is disabled. Only Line 115–121 and Admin accounts can enter data or view reports.
         </p>
-        <div class="grid">
-          <div>
-            <label>User ID (Lines 115–121 & Admin)</label>
-            <select id="loginUserId">
-              <option value="Line 115">Line 115</option>
-              <option value="Line 116">Line 116</option>
-              <option value="Line 117">Line 117</option>
-              <option value="Line 118">Line 118</option>
-              <option value="Line 119">Line 119</option>
-              <option value="Line 120">Line 120</option>
-              <option value="Line 121">Line 121</option>
-              <option value="Admin">Admin</option>
-            </select>
+        <form onsubmit="event.preventDefault(); login();">
+          <div class="grid">
+            <div>
+              <label>User ID (Lines 115–121 & Admin)</label>
+              <select id="loginUserId">
+                <option value="Line 115">Line 115</option>
+                <option value="Line 116">Line 116</option>
+                <option value="Line 117">Line 117</option>
+                <option value="Line 118">Line 118</option>
+                <option value="Line 119">Line 119</option>
+                <option value="Line 120">Line 120</option>
+                <option value="Line 121">Line 121</option>
+                <option value="Admin">Admin</option>
+              </select>
+            </div>
+            <div>
+              <label>Password</label>
+              <div class="pass-row">
+                <input id="loginPass" type="password" placeholder="Enter user/admin password" autocomplete="current-password" />
+                <button type="button" class="btn ghost" style="padding:11px 12px;" onclick="togglePass()">Show</button>
+              </div>
+            </div>
           </div>
-          <div>
-            <label>Password</label>
-            <input id="loginPass" type="password" placeholder="Enter user/admin password" />
+          <div class="row-actions">
+            <button type="submit" class="btn">Login</button>
           </div>
-        </div>
-        <div class="row-actions">
-          <button class="btn" onclick="login()">Login</button>
-        </div>
+        </form>
         <div id="loginStatus" class="status"></div>
       </div>
     </div>
@@ -310,6 +315,14 @@
       pendingRows: []
     };
 
+    function togglePass() {
+      const inp = document.getElementById("loginPass");
+      const btn = inp.nextElementSibling;
+      const isPwd = inp.type === "password";
+      inp.type = isPwd ? "text" : "password";
+      btn.textContent = isPwd ? "Hide" : "Show";
+    }
+
     function notify(msg) {
       const t = document.getElementById("toast");
       t.textContent = msg;
@@ -344,10 +357,15 @@
     }
 
     function login() {
-      const userId = document.getElementById("loginUserId").value;
-      const pass = document.getElementById("loginPass").value;
+      const userId = document.getElementById("loginUserId").value.trim();
+      const pass = document.getElementById("loginPass").value.trim();
+      if (!pass) {
+        setStatus("loginStatus", "Please enter password.", true);
+        notify("Password required");
+        return;
+      }
       if (AUTH[userId] !== pass) {
-        setStatus("loginStatus", "Invalid User ID or password.", true);
+        setStatus("loginStatus", `Wrong password for ${userId}. Check spaces/case.`, true);
         notify("Login failed: wrong password");
         return;
       }
@@ -463,22 +481,4 @@
         return;
       }
       state.pendingRows = res.rows;
-      const totalQty = res.rows.reduce((sum, r) => sum + Number(r.qty || 0), 0);
-
-      document.getElementById("previewMeta").innerHTML = `
-        <strong>Entry Type:</strong> ${state.entryType} &nbsp;|&nbsp;
-        <strong>Line:</strong> ${res.line} &nbsp;|&nbsp;
-        <strong>Order No:</strong> ${res.order.OrderNo || ""} &nbsp;|&nbsp;
-        <strong>Buyer:</strong> ${res.order.Buyer || ""} &nbsp;|&nbsp;
-        <strong>Style:</strong> ${res.order.Style || ""} &nbsp;|&nbsp;
-        <strong>Total Qty:</strong> ${totalQty}
-      `;
-
-      document.getElementById("previewBody").innerHTML = res.rows.map((r, idx) => `
-        <tr>
-          <td>${idx + 1}</td>
-          <td>${r.entryType}</td>
-          <td>${r.line}</td>
-          <td>${r.orderNo}</td>
-          <td>${r.buyer}</td>
-          <td>${r.s
+      const totalQty = res.rows.reduce((sum, r)
