@@ -71,6 +71,12 @@
     .size-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(95px, 1fr)); gap: 8px; margin-top: 12px; }
     .size-box { border: 1px solid var(--border); border-radius: 10px; padding: 8px; background: #f8fafc; }
     .size-box span { display: block; font-size: 12px; font-weight: 800; margin-bottom: 4px; }
+    .entry-total-bar {
+      margin-top: 10px; padding: 10px 14px; border-radius: 10px;
+      background: #eff6ff; border: 1px solid #93c5fd; color: var(--primary);
+      font-size: 14px; font-weight: 700; display: flex; justify-content: space-between; align-items: center;
+    }
+    .entry-total-bar strong { font-size: 17px; }
 
     table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
     th, td { border: 1px solid var(--border); padding: 8px; text-align: left; white-space: nowrap; }
@@ -226,6 +232,10 @@
         </div>
 
         <div id="sizeInputs" class="size-grid"></div>
+        <div id="entryTotalBar" class="entry-total-bar">
+          <span>Total Entry Qty</span>
+          <strong id="entryTotalQty">0</strong>
+        </div>
 
         <div class="row-actions">
           <button class="btn" type="button" onclick="openPreview()">Preview &amp; Save Entry</button>
@@ -476,6 +486,7 @@
       sel.innerHTML = "";
       if (!state.orders.length) {
         sel.innerHTML = '<option value="">No orders found</option>';
+        updateEntryTotal();
         return;
       }
       for (var i = 0; i < state.orders.length; i++) {
@@ -486,6 +497,17 @@
         sel.appendChild(opt);
       }
       onOrderChange();
+    }
+
+    function updateEntryTotal() {
+      var inputs = document.querySelectorAll("#sizeInputs input[data-size]");
+      var sum = 0;
+      for (var i = 0; i < inputs.length; i++) {
+        var q = Number(inputs[i].value || 0);
+        if (q > 0) sum += q;
+      }
+      var el = document.getElementById("entryTotalQty");
+      if (el) el.textContent = String(sum);
     }
 
     function onOrderChange() {
@@ -508,10 +530,11 @@
       for (var s = 0; s < sizes.length; s++) {
         var st = sizes[s].replace(/^\s+|\s+$/g, "");
         if (st) {
-          sizeHtml += '<div class="size-box"><span>' + st + '</span><input type="number" min="0" data-size="' + st + '" placeholder="0" /></div>';
+          sizeHtml += '<div class="size-box"><span>' + st + '</span><input type="number" min="0" data-size="' + st + '" placeholder="0" oninput="updateEntryTotal()" /></div>';
         }
       }
       document.getElementById("sizeInputs").innerHTML = sizeHtml;
+      updateEntryTotal();
     }
 
     function openPreview() {
@@ -567,6 +590,7 @@
           "</td><td>" + row.orderNo + "</td><td>" + row.buyer + "</td><td>" + row.style +
           "</td><td>" + row.color + "</td><td>" + row.size + "</td><td><strong>" + row.qty + "</strong></td></tr>";
       }
+      bodyHtml += '<tr><td colspan="8"><strong>Total</strong></td><td><strong>' + totalQty + "</strong></td></tr>";
       document.getElementById("previewBody").innerHTML = bodyHtml;
       document.getElementById("previewModal").className = "modal-backdrop";
     }
@@ -585,6 +609,7 @@
       }).then(function () {
         var inputs = document.querySelectorAll("#sizeInputs input[data-size]");
         for (var i = 0; i < inputs.length; i++) inputs[i].value = "";
+        updateEntryTotal();
         notify(state.entryType + " confirmed & saved!");
         setTimeout(syncData, 1500);
       });
