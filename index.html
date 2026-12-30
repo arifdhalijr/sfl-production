@@ -300,8 +300,9 @@
             <input id="entryPoCustom" class="hidden" style="margin-top:6px;" placeholder="Type PO No..." />
           </div>
           <div id="entryCountryWrap">
-            <label>Country (Independent / Optional)</label>
-            <input id="entryCountry" list="countryList" placeholder="Select or type Country (optional)" />
+            <label>Country (Independent / Multiple Allowed)</label>
+            <select id="entryCountrySelect" onchange="onEntryCountrySelectChange()"></select>
+            <input id="entryCountryCustom" class="hidden" style="margin-top:6px;" list="countryList" placeholder="e.g. Germany, UK, France" />
             <datalist id="countryList">
               <option value="Germany"></option>
               <option value="United Kingdom"></option>
@@ -372,7 +373,7 @@
           </label>
           <label class="check-row">
             <input id="ordToggleCountry" type="checkbox" onchange="toggleOrderPoCountry()" />
-            Add Country (Optional — independent of PO)
+            Add Country(s) (Optional — multiple countries comma separated)
           </label>
         </div>
         <div id="ordPoCountryBox" class="optional-box hidden">
@@ -382,8 +383,8 @@
               <input id="ordPo" placeholder="e.g. PO-4410, PO-4411" />
             </div>
             <div id="ordCountryField" class="hidden">
-              <label>Country (Optional)</label>
-              <input id="ordCountry" list="countryList" placeholder="e.g. Germany" />
+              <label>Country(s) (Optional)</label>
+              <input id="ordCountry" list="countryList" placeholder="e.g. Germany, UK, France" />
             </div>
           </div>
         </div>
@@ -548,6 +549,7 @@
       user: null,
       isAdmin: false,
       entryType: "Input",
+      activeSection: "portal",
       orders: [],
       entries: [],
       pendingRows: [],
@@ -598,6 +600,7 @@
           user: state.user,
           isAdmin: !!state.isAdmin,
           entryType: state.entryType || "Input",
+          activeSection: state.activeSection === "report" ? "report" : "portal",
           adminLine: adminLine ? adminLine.value : "Line 115",
           savedAt: Date.now()
         }));
@@ -631,10 +634,11 @@
         state.user = sess.user;
         state.isAdmin = sess.user === "Admin";
         state.entryType = sess.entryType || "Input";
+        state.activeSection = sess.activeSection === "report" ? "report" : "portal";
         lockedError = { entryStatus: false, orderStatus: false, reportStatus: false };
         closePreview();
         applyLoggedInUi(sess.adminLine);
-        showSection("portal");
+        showSection(state.activeSection);
         syncData();
         return true;
       } catch (e) {
@@ -676,6 +680,27 @@
       return cleanText(sel.value);
     }
 
+    function onEntryCountrySelectChange() {
+      var sel = document.getElementById("entryCountrySelect");
+      var customInp = document.getElementById("entryCountryCustom");
+      if (!sel || !customInp) return;
+      if (sel.value === "__CUSTOM__") {
+        customInp.className = "";
+        customInp.focus();
+      } else {
+        customInp.className = "hidden";
+        customInp.value = "";
+      }
+    }
+
+    function getEntryCountryValue() {
+      var sel = document.getElementById("entryCountrySelect");
+      var customInp = document.getElementById("entryCountryCustom");
+      if (!sel) return "";
+      if (sel.value === "__CUSTOM__") return cleanCsvText(customInp ? customInp.value : "");
+      return cleanText(sel.value);
+    }
+
     function configureEntryPoForOrder(o) {
       var poList = splitCsvList(o && o.PO);
       var required = poList.length > 0;
@@ -707,6 +732,44 @@
         html += '<option value="">-- No PO (Optional) --</option>';
         html += '<option value="__CUSTOM__">+ Enter PO...</option>';
         sel.innerHTML = html;
+        sel.value = "";
+        customInp.className = "hidden";
+        customInp.value = "";
+      }
+    }
+
+    function configureEntryCountryForOrder(o) {
+      var countryList = splitCsvList(o && o.Country);
+      var sel = document.getElementById("entryCountrySelect");
+      var customInp = document.getElementById("entryCountryCustom");
+      if (!sel || !customInp) return;
+
+      var html = '<option value="">-- No Country (Optional) --</option>';
+      var seen = {};
+      countryList.forEach(function (c) {
+        if (!seen[c.toLowerCase()]) {
+          seen[c.toLowerCase()] = 1;
+          html += '<option value="' + c.replace(/"/g, "&quot;") + '">' + c + '</option>';
+        }
+      });
+      ["Germany","United Kingdom","United States","France","Netherlands","Spain","Italy","Canada"].forEach(function (c) {
+        if (!seen[c.toLowerCase()]) {
+          seen[c.toLowerCase()] = 1;
+          html += '<option value="' + c + '">' + c + '</option>';
+        }
+      });
+      html += '<option value="__CUSTOM__">+ Enter Multiple / Other Country...</option>';
+      sel.innerHTML = html;
+
+      if (countryList.length > 1) {
+        sel.value = "__CUSTOM__";
+        customInp.className = "";
+        customInp.value = countryList.join(", ");
+      } else if (countryList.length === 1) {
+        sel.value = countryList[0];
+        customInp.className = "hidden";
+        customInp.value = "";
+      } else {
         sel.value = "";
         customInp.className = "hidden";
         customInp.value = "";
@@ -770,6 +833,8 @@
         return;
       }
       var isReport = name === "report";
+      state.activeSection = isReport ? "report" : "portal";
+      saveSession();
       document.getElementById("authNav").className = "tabs";
       document.getElementById("loginSection").className = "hidden";
       document.getElementById("workspaceSection").className = isReport ? "hidden" : "";
@@ -811,6 +876,7 @@
       state.user = matchedUser;
       state.isAdmin = matchedUser === "Admin";
       state.entryType = "Input";
+      state.activeSection = "portal";
       lockedError = { entryStatus: false, orderStatus: false, reportStatus: false };
       document.getElementById("loginUserId").value = "";
       document.getElementById("loginPass").value = "";
@@ -829,6 +895,7 @@
       try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
       state.user = null;
       state.isAdmin = false;
+      state.activeSection = "portal";
       state.orders = [];
       state.entries = [];
       state.pendingRows = [];
@@ -861,7 +928,7 @@
         Buyer: cleanText(o.Buyer || o.buyer),
         Style: cleanText(o.Style || o.style),
         PO: cleanCsvText(o.PO || o.po || o.Po),
-        Country: cleanText(o.Country || o.country),
+        Country: cleanCsvText(o.Country || o.country),
         Colors: cleanCsvText(o.Colors || o.colors),
         Sizes: cleanCsvText(o.Sizes || o.sizes)
       };
@@ -911,6 +978,7 @@
         document.getElementById("entryColor").innerHTML = "";
         document.getElementById("sizeInputs").innerHTML = "";
         configureEntryPoForOrder(null);
+        configureEntryCountryForOrder(null);
         updateEntryTotal();
         return;
       }
@@ -987,6 +1055,7 @@
         document.getElementById("entryColor").innerHTML = "";
         document.getElementById("sizeInputs").innerHTML = "";
         configureEntryPoForOrder(null);
+        configureEntryCountryForOrder(null);
         updateEntryTotal();
         return;
       }
@@ -1003,7 +1072,7 @@
         var opt = document.createElement("option");
         opt.value = String(matches[i].idx);
         var o = matches[i].order;
-        var extra = [o.PO ? "PO: " + o.PO : "", o.Country || ""].filter(Boolean).join(" | ");
+        var extra = [o.PO ? "PO: " + o.PO : "", o.Country ? "Country: " + o.Country : ""].filter(Boolean).join(" | ");
         opt.textContent = (o.Style || "(No Style)") + (extra ? " (" + extra + ")" : "");
         styleSel.appendChild(opt);
         if (String(matches[i].idx) === prevStyleIdx) keepIdx = prevStyleIdx;
@@ -1050,14 +1119,15 @@
         document.getElementById("entryColor").innerHTML = "";
         document.getElementById("sizeInputs").innerHTML = "";
         configureEntryPoForOrder(null);
+        configureEntryCountryForOrder(null);
         updateEntryTotal();
         return;
       }
       var o = state.orders[Number(styleVal)];
       if (!o) return;
       document.getElementById("entryBuyer").value = o.Buyer || "";
-      document.getElementById("entryCountry").value = o.Country || "";
       configureEntryPoForOrder(o);
+      configureEntryCountryForOrder(o);
       renderColorAndSizeOptions(o);
     }
 
@@ -1092,7 +1162,7 @@
         style: cleanText(o.Style),
         prevStyle: cleanText((meta && meta.Style) || o.Style),
         po: cleanCsvText(o.PO),
-        country: cleanText(o.Country),
+        country: cleanCsvText(o.Country),
         colors: cleanCsvText(o.Colors),
         sizes: cleanCsvText(o.Sizes)
       });
@@ -1198,7 +1268,7 @@
         : (USER_LINE_MAP[state.user] || normalizeLineName(state.user));
       var color = document.getElementById("entryColor").value;
       var po = getEntryPoValue();
-      var country = cleanText(document.getElementById("entryCountry").value);
+      var country = getEntryCountryValue();
 
       if (state.currentOrderPoRequired && !po) {
         setStatus("entryStatus", "PO is mandatory for this order (" + (o.PO || "") + "). Please select or enter PO.", true);
@@ -1291,7 +1361,7 @@
         style: cleanText(document.getElementById("ordStyle").value),
         prevStyle: prevOrder ? cleanText(prevOrder.Style) : "",
         po: hasPo ? cleanCsvText(document.getElementById("ordPo").value) : "",
-        country: hasCountry ? cleanText(document.getElementById("ordCountry").value) : "",
+        country: hasCountry ? cleanCsvText(document.getElementById("ordCountry").value) : "",
         colors: cleanCsvText(document.getElementById("ordColors").value),
         sizes: cleanCsvText(document.getElementById("ordSizes").value)
       };
@@ -1364,8 +1434,8 @@
         var r = state.entries[i];
         if (r.Buyer) buyers[cleanText(r.Buyer)] = 1;
         if (r.Style) styles[cleanText(r.Style)] = 1;
-        if (r.PO || r.Po) pos[cleanText(r.PO || r.Po)] = 1;
-        if (r.Country) countries[cleanText(r.Country)] = 1;
+        splitCsvList(r.PO || r.Po).forEach(function (p) { pos[p] = 1; });
+        splitCsvList(r.Country).forEach(function (c) { countries[c] = 1; });
         if (r.Color) colors[cleanText(r.Color)] = 1;
         if (r.OrderNo) orders[cleanText(r.OrderNo)] = 1;
         if (r.User) users[cleanText(r.User)] = 1;
@@ -1420,6 +1490,12 @@
       };
     }
 
+    function csvHasValue(csvVal, target) {
+      if (!target) return true;
+      var t = cleanText(target).toLowerCase();
+      return splitCsvList(csvVal).some(function (x) { return x.toLowerCase() === t; });
+    }
+
     function getFilteredEntries(ignoreType) {
       var fFrom = document.getElementById("filterFromDate").value;
       var fTo = document.getElementById("filterToDate").value;
@@ -1439,8 +1515,8 @@
         if (fTo && (!d || d > fTo)) return false;
         if (fBuyer && cleanText(r.Buyer) !== fBuyer) return false;
         if (fStyle && cleanText(r.Style) !== fStyle) return false;
-        if (fPo && cleanText(r.PO || r.Po) !== fPo) return false;
-        if (fCountry && cleanText(r.Country) !== fCountry) return false;
+        if (fPo && !csvHasValue(r.PO || r.Po, fPo)) return false;
+        if (fCountry && !csvHasValue(r.Country, fCountry)) return false;
         if (fColor && cleanText(r.Color) !== fColor) return false;
         if (fOrder && cleanText(r.OrderNo) !== fOrder) return false;
         if (fLine && normalizeLineName(r.Line) !== fLine) return false;
@@ -1470,8 +1546,8 @@
         if (t !== cfg.typeA && t !== cfg.typeB) continue;
         var sz = cleanText(r.Size) || "Other";
         var normLine = normalizeLineName(r.Line);
-        var po = cleanText(r.PO || r.Po);
-        var country = cleanText(r.Country);
+        var po = cleanCsvText(r.PO || r.Po);
+        var country = cleanCsvText(r.Country);
         var key = [normLine, r.OrderNo, r.Buyer, r.Style, po, country, r.Color].join("|");
         if (!groups[key]) {
           groups[key] = {
@@ -1601,8 +1677,8 @@
         var r = rows[i];
         var sz = cleanText(r.Size) || "Other";
         var normLine = normalizeLineName(r.Line);
-        var po = cleanText(r.PO || r.Po);
-        var country = cleanText(r.Country);
+        var po = cleanCsvText(r.PO || r.Po);
+        var country = cleanCsvText(r.Country);
         var key = [r.EntryType, normLine, r.OrderNo, r.Buyer, r.Style, po, country, r.Color, r.User].join("|");
         if (!groups[key]) {
           groups[key] = {
@@ -1741,8 +1817,8 @@
         var r = rows[i];
         var copyRow = Object.assign({}, r, {
           Line: normalizeLineName(r.Line),
-          PO: cleanText(r.PO || r.Po),
-          Country: cleanText(r.Country)
+          PO: cleanCsvText(r.PO || r.Po),
+          Country: cleanCsvText(r.Country)
         });
         lines.push(headers.map(function (h) {
           return '"' + String(copyRow[h] == null ? "" : copyRow[h]).replace(/"/g, '""') + '"';
