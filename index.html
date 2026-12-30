@@ -425,7 +425,7 @@
       "PROD119": "Line 119",
       "PROD120": "Line 120",
       "PROD121": "Line 121",
-      "Admin":   "Line 115"
+      "Admin":   "Admin"
     };
 
     var state = {
@@ -459,7 +459,7 @@
       if (!v) return "";
       var m = v.match(/^(?:PROD|Line\s*)?(11[5-9]|12[0-1])$/i);
       if (m) return "Line " + m[1];
-      if (v.toLowerCase() === "admin") return "Line 115";
+      if (v.toLowerCase() === "admin") return "Admin";
       return v;
     }
 
@@ -562,17 +562,23 @@
       lockedError = { entryStatus: false, orderStatus: false, reportStatus: false };
       document.getElementById("loginUserId").value = "";
       document.getElementById("loginPass").value = "";
-      document.getElementById("userBadge").textContent = matchedUser + " • " + (USER_LINE_MAP[matchedUser] || "Line 115");
+
+      var lineLabel = USER_LINE_MAP[matchedUser] || "";
+      document.getElementById("userBadge").textContent = state.isAdmin
+        ? "Admin"
+        : (matchedUser + (lineLabel ? " • " + lineLabel : ""));
       document.getElementById("logoutBtn").className = "btn ghost";
       document.getElementById("adminOrderCard").className = state.isAdmin ? "card" : "card hidden";
       document.getElementById("adminLineWrap").className = state.isAdmin ? "" : "hidden";
-      document.getElementById("activeLineDisplay").value = matchedUser + " (" + (USER_LINE_MAP[matchedUser] || "Line 115") + ")";
+      document.getElementById("activeLineDisplay").value = state.isAdmin
+        ? "Admin"
+        : (matchedUser + (lineLabel ? " (" + lineLabel + ")" : ""));
       if (state.isAdmin) {
         document.getElementById("adminLineSelect").value = "Line 115";
       }
       closePreview();
       setStatus("loginStatus", "", false);
-      notify("Logged in as " + matchedUser + " (" + (USER_LINE_MAP[matchedUser] || "Line 115") + ")", "ok");
+      notify(state.isAdmin ? "Logged in as Admin" : ("Logged in as " + matchedUser + (lineLabel ? " (" + lineLabel + ")" : "")), "ok");
       showSection("portal");
       syncData();
     }
