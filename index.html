@@ -34,9 +34,10 @@
     h2 { margin: 0 0 10px; font-size: 17px; color: var(--primary); }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
     label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .req-tag { color: var(--err); font-weight: 800; }
     .check-row {
       display: inline-flex; align-items: center; gap: 7px; font-size: 13px;
-      font-weight: 700; color: var(--text); cursor: pointer; margin: 8px 0 4px;
+      font-weight: 700; color: var(--text); cursor: pointer; margin: 8px 14px 4px 0;
     }
     .check-row input { width: auto; margin: 0; }
     .optional-box {
@@ -292,30 +293,25 @@
           </div>
         </div>
 
-        <label class="check-row">
-          <input id="entryTogglePoCountry" type="checkbox" onchange="toggleEntryPoCountry()" />
-          Add / Override PO or Country (Optional)
-        </label>
-        <div id="entryPoCountryBox" class="optional-box hidden">
-          <div class="grid">
-            <div>
-              <label>PO No (Optional)</label>
-              <input id="entryPo" placeholder="e.g. PO-4410" />
-            </div>
-            <div>
-              <label>Country (Optional)</label>
-              <input id="entryCountry" list="countryList" placeholder="e.g. Germany, UK, USA" />
-              <datalist id="countryList">
-                <option value="Germany"></option>
-                <option value="United Kingdom"></option>
-                <option value="United States"></option>
-                <option value="France"></option>
-                <option value="Netherlands"></option>
-                <option value="Spain"></option>
-                <option value="Italy"></option>
-                <option value="Canada"></option>
-              </datalist>
-            </div>
+        <div class="grid" style="margin-top:10px;">
+          <div id="entryPoWrap">
+            <label id="entryPoLabel">PO No (Optional)</label>
+            <select id="entryPoSelect" onchange="onEntryPoSelectChange()"></select>
+            <input id="entryPoCustom" class="hidden" style="margin-top:6px;" placeholder="Type PO No..." />
+          </div>
+          <div id="entryCountryWrap">
+            <label>Country (Independent / Optional)</label>
+            <input id="entryCountry" list="countryList" placeholder="Select or type Country (optional)" />
+            <datalist id="countryList">
+              <option value="Germany"></option>
+              <option value="United Kingdom"></option>
+              <option value="United States"></option>
+              <option value="France"></option>
+              <option value="Netherlands"></option>
+              <option value="Spain"></option>
+              <option value="Italy"></option>
+              <option value="Canada"></option>
+            </datalist>
           </div>
         </div>
 
@@ -369,14 +365,26 @@
           <div><label>Sizes (comma separated)</label><input id="ordSizes" placeholder="S, M, L, XL, XXL, 7XL" /></div>
         </div>
 
-        <label class="check-row">
-          <input id="ordTogglePoCountry" type="checkbox" onchange="toggleOrderPoCountry()" />
-          Add PO or Country (Optional — only when needed)
-        </label>
+        <div style="margin-top:8px;">
+          <label class="check-row">
+            <input id="ordTogglePo" type="checkbox" onchange="toggleOrderPoCountry()" />
+            Add PO(s) (Optional — multiple POs comma separated)
+          </label>
+          <label class="check-row">
+            <input id="ordToggleCountry" type="checkbox" onchange="toggleOrderPoCountry()" />
+            Add Country (Optional — independent of PO)
+          </label>
+        </div>
         <div id="ordPoCountryBox" class="optional-box hidden">
           <div class="grid">
-            <div><label>PO No (Optional)</label><input id="ordPo" placeholder="e.g. PO-4410" /></div>
-            <div><label>Country (Optional)</label><input id="ordCountry" list="countryList" placeholder="e.g. Germany" /></div>
+            <div id="ordPoField" class="hidden">
+              <label>PO No(s) (Optional)</label>
+              <input id="ordPo" placeholder="e.g. PO-4410, PO-4411" />
+            </div>
+            <div id="ordCountryField" class="hidden">
+              <label>Country (Optional)</label>
+              <input id="ordCountry" list="countryList" placeholder="e.g. Germany" />
+            </div>
           </div>
         </div>
 
@@ -512,6 +520,7 @@
     });
 
     var API_URL = "https://script.google.com/macros/s/AKfycbxuAE88K-UjWAG2Sc7uvAJDWIugmlFumRr2_ZWaG3je9xhmnDdktzKEpig92vrCM0ts8Q/exec";
+    var SESSION_KEY = "sfl_prod_session_v1";
 
     var PASS = {
       "PROD115": "tiger115",
@@ -543,7 +552,8 @@
       entries: [],
       pendingRows: [],
       lastOrderNo: "",
-      editSnapshot: null
+      editSnapshot: null,
+      currentOrderPoRequired: false
     };
 
     var lockedError = { entryStatus: false, orderStatus: false, reportStatus: false };
@@ -561,6 +571,13 @@
         .join(", ");
     }
 
+    function splitCsvList(v) {
+      return String(v == null ? "" : v)
+        .split(",")
+        .map(function (x) { return cleanText(x); })
+        .filter(Boolean);
+    }
+
     function normalizeLineName(val) {
       var v = cleanText(val);
       if (!v) return "";
@@ -570,18 +587,130 @@
       return v;
     }
 
-    function toggleOrderPoCountry(forceOpen) {
-      var chk = document.getElementById("ordTogglePoCountry");
-      var box = document.getElementById("ordPoCountryBox");
-      if (typeof forceOpen === "boolean") chk.checked = forceOpen;
-      box.className = chk.checked ? "optional-box" : "optional-box hidden";
+    function saveSession() {
+      try {
+        if (!state.user) {
+          localStorage.removeItem(SESSION_KEY);
+          return;
+        }
+        var adminLine = document.getElementById("adminLineSelect");
+        localStorage.setItem(SESSION_KEY, JSON.stringify({
+          user: state.user,
+          isAdmin: !!state.isAdmin,
+          entryType: state.entryType || "Input",
+          adminLine: adminLine ? adminLine.value : "Line 115",
+          savedAt: Date.now()
+        }));
+      } catch (e) {}
     }
 
-    function toggleEntryPoCountry(forceOpen) {
-      var chk = document.getElementById("entryTogglePoCountry");
-      var box = document.getElementById("entryPoCountryBox");
-      if (typeof forceOpen === "boolean") chk.checked = forceOpen;
-      box.className = chk.checked ? "optional-box" : "optional-box hidden";
+    function applyLoggedInUi(savedAdminLine) {
+      var lineLabel = USER_LINE_MAP[state.user] || "";
+      document.getElementById("userBadge").textContent = state.isAdmin
+        ? "Admin"
+        : (state.user + (lineLabel ? " • " + lineLabel : ""));
+      document.getElementById("logoutBtn").className = "btn ghost";
+      document.getElementById("adminOrderCard").className = state.isAdmin ? "card" : "card hidden";
+      document.getElementById("adminLineWrap").className = state.isAdmin ? "" : "hidden";
+      document.getElementById("activeLineDisplay").value = state.isAdmin
+        ? "Admin"
+        : (state.user + (lineLabel ? " (" + lineLabel + ")" : ""));
+      if (state.isAdmin) {
+        document.getElementById("adminLineSelect").value = savedAdminLine || "Line 115";
+      }
+      document.getElementById("entryHeading").textContent = (state.entryType || "Input") + " Entry";
+    }
+
+    function restoreSession() {
+      try {
+        var raw = localStorage.getItem(SESSION_KEY);
+        if (!raw) return false;
+        var sess = JSON.parse(raw);
+        if (!sess || !sess.user || !PASS.hasOwnProperty(sess.user)) return false;
+
+        state.user = sess.user;
+        state.isAdmin = sess.user === "Admin";
+        state.entryType = sess.entryType || "Input";
+        lockedError = { entryStatus: false, orderStatus: false, reportStatus: false };
+        closePreview();
+        applyLoggedInUi(sess.adminLine);
+        showSection("portal");
+        syncData();
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function toggleOrderPoCountry(showPo, showCountry) {
+      var chkPo = document.getElementById("ordTogglePo");
+      var chkCountry = document.getElementById("ordToggleCountry");
+      if (typeof showPo === "boolean") chkPo.checked = showPo;
+      if (typeof showCountry === "boolean") chkCountry.checked = showCountry;
+
+      document.getElementById("ordPoField").className = chkPo.checked ? "" : "hidden";
+      document.getElementById("ordCountryField").className = chkCountry.checked ? "" : "hidden";
+      document.getElementById("ordPoCountryBox").className = (chkPo.checked || chkCountry.checked)
+        ? "optional-box"
+        : "optional-box hidden";
+    }
+
+    function onEntryPoSelectChange() {
+      var sel = document.getElementById("entryPoSelect");
+      var customInp = document.getElementById("entryPoCustom");
+      if (!sel || !customInp) return;
+      if (sel.value === "__CUSTOM__") {
+        customInp.className = "";
+        customInp.focus();
+      } else {
+        customInp.className = "hidden";
+        customInp.value = "";
+      }
+    }
+
+    function getEntryPoValue() {
+      var sel = document.getElementById("entryPoSelect");
+      var customInp = document.getElementById("entryPoCustom");
+      if (!sel) return "";
+      if (sel.value === "__CUSTOM__") return cleanText(customInp ? customInp.value : "");
+      return cleanText(sel.value);
+    }
+
+    function configureEntryPoForOrder(o) {
+      var poList = splitCsvList(o && o.PO);
+      var required = poList.length > 0;
+      state.currentOrderPoRequired = required;
+
+      var lbl = document.getElementById("entryPoLabel");
+      var sel = document.getElementById("entryPoSelect");
+      var customInp = document.getElementById("entryPoCustom");
+
+      if (lbl) {
+        lbl.innerHTML = required
+          ? 'PO No <span class="req-tag">* (Required)</span>'
+          : 'PO No (Optional)';
+      }
+
+      var html = "";
+      if (required) {
+        html += '<option value="">-- Select PO (Required) --</option>';
+        for (var i = 0; i < poList.length; i++) {
+          var p = poList[i];
+          html += '<option value="' + p.replace(/"/g, "&quot;") + '">' + p + '</option>';
+        }
+        html += '<option value="__CUSTOM__">+ Enter Another PO...</option>';
+        sel.innerHTML = html;
+        sel.value = poList.length === 1 ? poList[0] : "";
+        customInp.className = "hidden";
+        customInp.value = "";
+      } else {
+        html += '<option value="">-- No PO (Optional) --</option>';
+        html += '<option value="__CUSTOM__">+ Enter PO...</option>';
+        sel.innerHTML = html;
+        sel.value = "";
+        customInp.className = "hidden";
+        customInp.value = "";
+      }
     }
 
     function showNotice(msg, kind) {
@@ -652,6 +781,7 @@
 
     function onAdminLineChange() {
       var line = normalizeLineName(document.getElementById("adminLineSelect").value);
+      saveSession();
       notify("Active line switched to " + line, "info");
     }
 
@@ -680,31 +810,23 @@
 
       state.user = matchedUser;
       state.isAdmin = matchedUser === "Admin";
+      state.entryType = "Input";
       lockedError = { entryStatus: false, orderStatus: false, reportStatus: false };
       document.getElementById("loginUserId").value = "";
       document.getElementById("loginPass").value = "";
 
-      var lineLabel = USER_LINE_MAP[matchedUser] || "";
-      document.getElementById("userBadge").textContent = state.isAdmin
-        ? "Admin"
-        : (matchedUser + (lineLabel ? " • " + lineLabel : ""));
-      document.getElementById("logoutBtn").className = "btn ghost";
-      document.getElementById("adminOrderCard").className = state.isAdmin ? "card" : "card hidden";
-      document.getElementById("adminLineWrap").className = state.isAdmin ? "" : "hidden";
-      document.getElementById("activeLineDisplay").value = state.isAdmin
-        ? "Admin"
-        : (matchedUser + (lineLabel ? " (" + lineLabel + ")" : ""));
-      if (state.isAdmin) {
-        document.getElementById("adminLineSelect").value = "Line 115";
-      }
+      applyLoggedInUi("Line 115");
+      saveSession();
       closePreview();
       setStatus("loginStatus", "", false);
+      var lineLabel = USER_LINE_MAP[matchedUser] || "";
       notify(state.isAdmin ? "Logged in as Admin" : ("Logged in as " + matchedUser + (lineLabel ? " (" + lineLabel + ")" : "")), "ok");
       showSection("portal");
       syncData();
     }
 
     function doLogout() {
+      try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
       state.user = null;
       state.isAdmin = false;
       state.orders = [];
@@ -712,6 +834,7 @@
       state.pendingRows = [];
       state.lastOrderNo = "";
       state.editSnapshot = null;
+      state.currentOrderPoRequired = false;
       lockedError = { entryStatus: false, orderStatus: false, reportStatus: false };
       document.getElementById("reportBody").innerHTML = "";
       document.getElementById("userBadge").textContent = "Locked";
@@ -728,6 +851,7 @@
     function selectMode(type) {
       state.entryType = type;
       document.getElementById("entryHeading").textContent = type + " Entry";
+      saveSession();
       notify(type + " Entry selected", "info");
     }
 
@@ -736,7 +860,7 @@
         OrderNo: cleanText(o.OrderNo || o.orderNo),
         Buyer: cleanText(o.Buyer || o.buyer),
         Style: cleanText(o.Style || o.style),
-        PO: cleanText(o.PO || o.po || o.Po),
+        PO: cleanCsvText(o.PO || o.po || o.Po),
         Country: cleanText(o.Country || o.country),
         Colors: cleanCsvText(o.Colors || o.colors),
         Sizes: cleanCsvText(o.Sizes || o.sizes)
@@ -786,6 +910,7 @@
         document.getElementById("entryStyle").innerHTML = "";
         document.getElementById("entryColor").innerHTML = "";
         document.getElementById("sizeInputs").innerHTML = "";
+        configureEntryPoForOrder(null);
         updateEntryTotal();
         return;
       }
@@ -861,6 +986,7 @@
         styleSel.innerHTML = "";
         document.getElementById("entryColor").innerHTML = "";
         document.getElementById("sizeInputs").innerHTML = "";
+        configureEntryPoForOrder(null);
         updateEntryTotal();
         return;
       }
@@ -877,7 +1003,7 @@
         var opt = document.createElement("option");
         opt.value = String(matches[i].idx);
         var o = matches[i].order;
-        var extra = [o.PO, o.Country].filter(Boolean).join(", ");
+        var extra = [o.PO ? "PO: " + o.PO : "", o.Country || ""].filter(Boolean).join(" | ");
         opt.textContent = (o.Style || "(No Style)") + (extra ? " (" + extra + ")" : "");
         styleSel.appendChild(opt);
         if (String(matches[i].idx) === prevStyleIdx) keepIdx = prevStyleIdx;
@@ -923,15 +1049,15 @@
       if (styleVal === "") {
         document.getElementById("entryColor").innerHTML = "";
         document.getElementById("sizeInputs").innerHTML = "";
+        configureEntryPoForOrder(null);
         updateEntryTotal();
         return;
       }
       var o = state.orders[Number(styleVal)];
       if (!o) return;
       document.getElementById("entryBuyer").value = o.Buyer || "";
-      document.getElementById("entryPo").value = o.PO || "";
       document.getElementById("entryCountry").value = o.Country || "";
-      if (o.PO || o.Country) toggleEntryPoCountry(true);
+      configureEntryPoForOrder(o);
       renderColorAndSizeOptions(o);
     }
 
@@ -965,7 +1091,7 @@
         buyer: cleanText(o.Buyer),
         style: cleanText(o.Style),
         prevStyle: cleanText((meta && meta.Style) || o.Style),
-        po: cleanText(o.PO),
+        po: cleanCsvText(o.PO),
         country: cleanText(o.Country),
         colors: cleanCsvText(o.Colors),
         sizes: cleanCsvText(o.Sizes)
@@ -1031,7 +1157,7 @@
       document.getElementById("ordStyle").value = o.Style || "";
       document.getElementById("ordPo").value = o.PO || "";
       document.getElementById("ordCountry").value = o.Country || "";
-      toggleOrderPoCountry(!!(o.PO || o.Country));
+      toggleOrderPoCountry(!!o.PO, !!o.Country);
       document.getElementById("ordColors").value = o.Colors || "";
       document.getElementById("ordSizes").value = o.Sizes || "";
       if (btn) btn.textContent = "Update Order";
@@ -1051,7 +1177,7 @@
       document.getElementById("ordStyle").value = "";
       document.getElementById("ordPo").value = "";
       document.getElementById("ordCountry").value = "";
-      toggleOrderPoCountry(false);
+      toggleOrderPoCountry(false, false);
       document.getElementById("ordColors").value = "";
       document.getElementById("ordSizes").value = "";
       if (btn) btn.textContent = "Save Order";
@@ -1071,12 +1197,13 @@
         ? normalizeLineName(document.getElementById("adminLineSelect").value)
         : (USER_LINE_MAP[state.user] || normalizeLineName(state.user));
       var color = document.getElementById("entryColor").value;
-      var po = document.getElementById("entryTogglePoCountry").checked
-        ? cleanText(document.getElementById("entryPo").value)
-        : cleanText(o.PO);
-      var country = document.getElementById("entryTogglePoCountry").checked
-        ? cleanText(document.getElementById("entryCountry").value)
-        : cleanText(o.Country);
+      var po = getEntryPoValue();
+      var country = cleanText(document.getElementById("entryCountry").value);
+
+      if (state.currentOrderPoRequired && !po) {
+        setStatus("entryStatus", "PO is mandatory for this order (" + (o.PO || "") + "). Please select or enter PO.", true);
+        return;
+      }
 
       var inputs = document.querySelectorAll("#sizeInputs input[data-size]");
       var rows = [];
@@ -1114,8 +1241,8 @@
         " &nbsp;|&nbsp; <strong>Order No:</strong> " + (o.OrderNo || "") +
         " &nbsp;|&nbsp; <strong>Buyer:</strong> " + (o.Buyer || "") +
         " &nbsp;|&nbsp; <strong>Style:</strong> " + (o.Style || "") +
-        (po ? " &nbsp;|&nbsp; <strong>PO:</strong> " + po : "") +
-        (country ? " &nbsp;|&nbsp; <strong>Country:</strong> " + country : "") +
+        " &nbsp;|&nbsp; <strong>PO:</strong> " + (po || "-") +
+        " &nbsp;|&nbsp; <strong>Country:</strong> " + (country || "-") +
         " &nbsp;|&nbsp; <strong>Total Qty:</strong> " + totalQty;
 
       var bodyHtml = "";
@@ -1153,7 +1280,8 @@
       var isEdit = !!(sel && sel.value !== "");
       var idx = isEdit ? Number(sel.value) : -1;
       var prevOrder = isEdit && state.orders[idx] ? state.orders[idx] : null;
-      var hasOptional = document.getElementById("ordTogglePoCountry").checked;
+      var hasPo = document.getElementById("ordTogglePo").checked;
+      var hasCountry = document.getElementById("ordToggleCountry").checked;
 
       var payload = {
         action: isEdit ? "updateOrder" : "addOrder",
@@ -1162,8 +1290,8 @@
         buyer: cleanText(document.getElementById("ordBuyer").value),
         style: cleanText(document.getElementById("ordStyle").value),
         prevStyle: prevOrder ? cleanText(prevOrder.Style) : "",
-        po: hasOptional ? cleanText(document.getElementById("ordPo").value) : "",
-        country: hasOptional ? cleanText(document.getElementById("ordCountry").value) : "",
+        po: hasPo ? cleanCsvText(document.getElementById("ordPo").value) : "",
+        country: hasCountry ? cleanText(document.getElementById("ordCountry").value) : "",
         colors: cleanCsvText(document.getElementById("ordColors").value),
         sizes: cleanCsvText(document.getElementById("ordSizes").value)
       };
@@ -1628,7 +1756,9 @@
     }
 
     closePreview();
-    showSection("portal");
+    if (!restoreSession()) {
+      showSection("portal");
+    }
   </script>
 </body>
 </html>
