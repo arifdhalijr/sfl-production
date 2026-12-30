@@ -80,10 +80,26 @@
     .err { color: var(--err); }
     .hidden { display: none; }
 
+    /* Modal for Table Preview & Confirmation */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6);
+      display: flex; align-items: center; justify-content: center;
+      padding: 14px; z-index: 90;
+    }
+    .modal-card {
+      background: #fff; border-radius: 16px; max-width: 720px; width: 100%;
+      max-height: 88vh; overflow-y: auto; padding: 18px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
+    }
+    .summary-meta {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; font-size: 13px; line-height: 1.6;
+    }
+
     #toast {
       position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
       background: #0f172a; color: #fff; padding: 11px 18px; border-radius: 999px;
-      font-size: 13px; font-weight: 700; z-index: 99; box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+      font-size: 13px; font-weight: 700; z-index: 120; box-shadow: 0 6px 20px rgba(0,0,0,0.25);
       opacity: 0; pointer-events: none; transition: opacity .2s;
     }
     #toast.show { opacity: 1; }
@@ -93,22 +109,49 @@
   <header>
     <h1>SFL Production (115–121)</h1>
     <div style="display:flex;gap:8px;align-items:center;">
-      <span id="userBadge" class="badge">Guest (Report View)</span>
+      <span id="userBadge" class="badge">Locked (Login Required)</span>
       <button id="logoutBtn" class="btn ghost hidden" style="padding:6px 10px;font-size:12px;" onclick="logout()">Logout</button>
     </div>
   </header>
 
   <div id="toast"></div>
 
+  <!-- Confirmation Preview Modal -->
+  <div id="previewModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h2>Confirm Entry Before Submit</h2>
+      <div id="previewMeta" class="summary-meta"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th><th>Type</th><th>Line</th><th>OrderNo</th><th>Buyer</th><th>Style</th><th>Color</th><th>Size</th><th>Qty</th>
+            </tr>
+          </thead>
+          <tbody id="previewBody"></tbody>
+        </table>
+      </div>
+      <div class="row-actions">
+        <button class="btn" onclick="confirmAndSubmitEntries()">Confirm & Submit</button>
+        <button class="btn ghost" onclick="closePreviewModal()">Cancel / Edit</button>
+      </div>
+    </div>
+  </div>
+
   <div class="wrap">
-    <div class="tabs">
+    <!-- Navigation (Only visible after login) -->
+    <div id="authNav" class="tabs hidden">
       <button class="tab-btn active" id="navPortal" onclick="showSection('portal')">User Portal</button>
-      <button class="tab-btn" id="navReport" onclick="showSection('report')">Reports (All View)</button>
+      <button class="tab-btn" id="navReport" onclick="showSection('report')">Reports (Authorized Only)</button>
     </div>
 
+    <!-- Login Card -->
     <div id="loginSection">
       <div class="card">
-        <h2>User Portal Login</h2>
+        <h2>Authorized User Portal Login</h2>
+        <p style="margin:0 0 12px;font-size:13px;color:var(--muted);">
+          Guest access is disabled. Only Line 115–121 and Admin accounts can enter data or view reports.
+        </p>
         <div class="grid">
           <div>
             <label>User ID (Lines 115–121 & Admin)</label>
@@ -129,13 +172,13 @@
           </div>
         </div>
         <div class="row-actions">
-          <button class="btn" onclick="login()">Login to Portal</button>
-          <button class="btn secondary" onclick="showSection('report')">View Reports Only</button>
+          <button class="btn" onclick="login()">Login</button>
         </div>
         <div id="loginStatus" class="status"></div>
       </div>
     </div>
 
+    <!-- Main Logged-in Workspace -->
     <div id="workspaceSection" class="hidden">
       <div class="big-hub">
         <button class="hub-card input-c" onclick="selectEntryMode('Input')">
@@ -159,6 +202,14 @@
             <label>Active Line / User</label>
             <input id="activeLineDisplay" readonly />
           </div>
+          <div id="adminLineWrap" class="hidden">
+            <label>Select Line (Admin)</label>
+            <select id="adminLineSelect">
+              <option>Line 115</option><option>Line 116</option><option>Line 117</option>
+              <option>Line 118</option><option>Line 119</option><option>Line 120</option>
+              <option>Line 121</option><option>Admin</option>
+            </select>
+          </div>
           <div>
             <label>Order No</label>
             <select id="entryOrder" onchange="onOrderChange()"></select>
@@ -177,7 +228,7 @@
         <div id="sizeInputs" class="size-grid"></div>
 
         <div class="row-actions">
-          <button class="btn" onclick="submitEntries()">Save Entry</button>
+          <button class="btn" onclick="openPreviewModal()">Preview & Save Entry</button>
           <button class="btn secondary" onclick="syncData()">Sync Orders</button>
         </div>
         <div id="entryStatus" class="status"></div>
@@ -199,8 +250,9 @@
       </div>
     </div>
 
+    <!-- Authorized Reports Section -->
     <div id="reportSection" class="card hidden">
-      <h2>Production Reports (Public View)</h2>
+      <h2>Production Reports (Authorized Users Only)</h2>
       <div class="grid" style="margin-bottom:8px;">
         <div>
           <label>Filter by Line</label>
@@ -208,7 +260,7 @@
             <option value="">All Lines</option>
             <option>Line 115</option><option>Line 116</option><option>Line 117</option>
             <option>Line 118</option><option>Line 119</option><option>Line 120</option>
-            <option>Line 121</option>
+            <option>Line 121</option><option>Admin</option>
           </select>
         </div>
         <div>
@@ -258,7 +310,8 @@
       isAdmin: false,
       entryType: "Input",
       orders: [],
-      entries: []
+      entries: [],
+      pendingRows: []
     };
 
     function notify(msg) {
@@ -277,20 +330,21 @@
     }
 
     function showSection(name) {
-      const isReport = name === "report";
-      document.getElementById("reportSection").classList.toggle("hidden", !isReport);
-      document.getElementById("navReport").classList.toggle("active", isReport);
-      document.getElementById("navPortal").classList.toggle("active", !isReport);
-
-      if (!isReport) {
-        const logged = Boolean(state.loggedInUser);
-        document.getElementById("loginSection").classList.toggle("hidden", logged);
-        document.getElementById("workspaceSection").classList.toggle("hidden", !logged);
-      } else {
-        document.getElementById("loginSection").classList.add("hidden");
+      if (!state.loggedInUser) {
+        document.getElementById("authNav").classList.add("hidden");
+        document.getElementById("loginSection").classList.remove("hidden");
         document.getElementById("workspaceSection").classList.add("hidden");
-        renderReport();
+        document.getElementById("reportSection").classList.add("hidden");
+        return;
       }
+      const isReport = name === "report";
+      document.getElementById("authNav").classList.remove("hidden");
+      document.getElementById("loginSection").classList.add("hidden");
+      document.getElementById("workspaceSection").classList.toggle("hidden", isReport);
+      document.getElementById("reportSection").classList.toggle("hidden", !isReport);
+      document.getElementById("navPortal").classList.toggle("active", !isReport);
+      document.getElementById("navReport").classList.toggle("active", isReport);
+      if (isReport) renderReport();
     }
 
     function login() {
@@ -307,7 +361,8 @@
       document.getElementById("userBadge").textContent = userId;
       document.getElementById("logoutBtn").classList.remove("hidden");
       document.getElementById("adminOrderCard").classList.toggle("hidden", !state.isAdmin);
-      document.getElementById("activeLineDisplay").value = state.isAdmin ? "Admin (Select Line in Entry if needed)" : userId;
+      document.getElementById("adminLineWrap").classList.toggle("hidden", !state.isAdmin);
+      document.getElementById("activeLineDisplay").value = userId;
       setStatus("loginStatus", "");
       notify(`Logged in as ${userId}`);
       showSection("portal");
@@ -317,8 +372,13 @@
     function logout() {
       state.loggedInUser = null;
       state.isAdmin = false;
-      document.getElementById("userBadge").textContent = "Guest (Report View)";
+      state.orders = [];
+      state.entries = [];
+      state.pendingRows = [];
+      document.getElementById("reportBody").innerHTML = "";
+      document.getElementById("userBadge").textContent = "Locked (Login Required)";
       document.getElementById("logoutBtn").classList.add("hidden");
+      closePreviewModal();
       showSection("portal");
       notify("Logged out");
     }
@@ -330,6 +390,7 @@
     }
 
     async function syncData() {
+      if (!state.loggedInUser) return;
       setStatus("entryStatus", "Syncing...");
       setStatus("reportStatus", "Syncing...");
       try {
@@ -376,31 +437,10 @@
       `).join("");
     }
 
-    async function submitOrder() {
-      if (!state.isAdmin) return;
-      const payload = {
-        action: "addOrder",
-        orderNo: document.getElementById("ordNo").value.trim(),
-        buyer: document.getElementById("ordBuyer").value.trim(),
-        style: document.getElementById("ordStyle").value.trim(),
-        colors: document.getElementById("ordColors").value.trim(),
-        sizes: document.getElementById("ordSizes").value.trim()
-      };
-      if (!payload.orderNo) return setStatus("orderStatus", "Order No required.", true);
-      await fetch(API_URL, {
-        method: "POST", mode: "no-cors",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload)
-      });
-      document.getElementById("ordNo").value = "";
-      notify("Order sent to sheet!");
-      setTimeout(syncData, 1500);
-    }
-
-    async function submitEntries() {
+    function collectEntryRows() {
       const o = state.orders[Number(document.getElementById("entryOrder").value || 0)];
-      if (!o) return setStatus("entryStatus", "Select an order first.", true);
-      const line = state.isAdmin ? "Admin" : state.loggedInUser;
+      if (!o) return { error: "Select an order first." };
+      const line = state.isAdmin ? document.getElementById("adminLineSelect").value : state.loggedInUser;
       const color = document.getElementById("entryColor").value;
       const rows = [];
       document.querySelectorAll("#sizeInputs input[data-size]").forEach(inp => {
@@ -413,50 +453,32 @@
           });
         }
       });
-      if (!rows.length) return setStatus("entryStatus", "Enter qty > 0.", true);
-      await fetch(API_URL, {
-        method: "POST", mode: "no-cors",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action: "addEntries", rows })
-      });
-      document.querySelectorAll("#sizeInputs input[data-size]").forEach(inp => inp.value = "");
-      notify(`${state.entryType} saved!`);
-      setTimeout(syncData, 1500);
+      if (!rows.length) return { error: "Enter qty > 0 in at least one size." };
+      return { rows, order: o, line, color };
     }
 
-    function renderReport() {
-      const fLine = document.getElementById("filterLine").value;
-      const fType = document.getElementById("filterType").value;
-      const map = new Map();
-      state.entries.forEach(r => {
-        if (fLine && r.Line !== fLine) return;
-        if (fType && r.EntryType !== fType) return;
-        const key = [r.EntryType, r.Line, r.OrderNo, r.Buyer, r.Style, r.Color].join("|");
-        const prev = map.get(key) || {
-          EntryType: r.EntryType || "", Line: r.Line || "", OrderNo: r.OrderNo || "",
-          Buyer: r.Buyer || "", Style: r.Style || "", Color: r.Color || "", Qty: 0
-        };
-        prev.Qty += Number(r.Qty || 0);
-        map.set(key, prev);
-      });
-      const list = [...map.values()];
-      document.getElementById("reportBody").innerHTML = list.length
-        ? list.map(row => `<tr><td>${row.EntryType}</td><td>${row.Line}</td><td>${row.OrderNo}</td><td>${row.Buyer}</td><td>${row.Style}</td><td>${row.Color}</td><td><strong>${row.Qty}</strong></td></tr>`).join("")
-        : `<tr><td colspan="7">No matching entries.</td></tr>`;
-    }
+    function openPreviewModal() {
+      if (!state.loggedInUser) return;
+      const res = collectEntryRows();
+      if (res.error) {
+        setStatus("entryStatus", res.error, true);
+        notify(res.error);
+        return;
+      }
+      state.pendingRows = res.rows;
+      const totalQty = res.rows.reduce((sum, r) => sum + Number(r.qty || 0), 0);
 
-    function exportCsv() {
-      if (!state.entries.length) return;
-      const headers = ["Timestamp","EntryType","Line","OrderNo","Buyer","Style","Color","Size","Qty","User"];
-      const lines = [headers.join(",")];
-      state.entries.forEach(r => lines.push(headers.map(h => `"${String(r[h] ?? "").replace(/"/g, '""')}"`).join(",")));
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" }));
-      a.download = "sfl_115_121_entries.csv";
-      a.click();
-    }
+      document.getElementById("previewMeta").innerHTML = `
+        <strong>Entry Type:</strong> ${state.entryType} &nbsp;|&nbsp;
+        <strong>Line:</strong> ${res.line} &nbsp;|&nbsp;
+        <strong>Order No:</strong> ${res.order.OrderNo || ""} &nbsp;|&nbsp;
+        <strong>Buyer:</strong> ${res.order.Buyer || ""} &nbsp;|&nbsp;
+        <strong>Style:</strong> ${res.order.Style || ""} &nbsp;|&nbsp;
+        <strong>Total Qty:</strong> ${totalQty}
+      `;
 
-    syncData();
-  </script>
-</body>
-</html>
+      document.getElementById("previewBody").innerHTML = res.rows.map((r, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td>${r.entryType}</td>
+    
