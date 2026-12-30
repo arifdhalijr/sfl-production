@@ -331,6 +331,12 @@
           </select>
         </div>
         <div>
+          <label>Color</label>
+          <select id="filterColor" onchange="renderReport()">
+            <option value="">All Colors</option>
+          </select>
+        </div>
+        <div>
           <label>Order / SFL</label>
           <select id="filterOrder" onchange="renderReport()">
             <option value="">All Orders</option>
@@ -1075,16 +1081,18 @@
     }
 
     function populateReportFilters() {
-      var buyers = {}, styles = {}, orders = {}, users = {};
+      var buyers = {}, styles = {}, colors = {}, orders = {}, users = {};
       for (var i = 0; i < state.entries.length; i++) {
         var r = state.entries[i];
         if (r.Buyer) buyers[cleanText(r.Buyer)] = 1;
         if (r.Style) styles[cleanText(r.Style)] = 1;
+        if (r.Color) colors[cleanText(r.Color)] = 1;
         if (r.OrderNo) orders[cleanText(r.OrderNo)] = 1;
         if (r.User) users[cleanText(r.User)] = 1;
       }
       fillSelect("filterBuyer", buyers, "All Buyers");
       fillSelect("filterStyle", styles, "All Styles");
+      fillSelect("filterColor", colors, "All Colors");
       fillSelect("filterOrder", orders, "All Orders");
       fillSelect("filterUser", users, "All Users");
     }
@@ -1094,6 +1102,7 @@
       document.getElementById("filterToDate").value = "";
       document.getElementById("filterBuyer").value = "";
       document.getElementById("filterStyle").value = "";
+      document.getElementById("filterColor").value = "";
       document.getElementById("filterOrder").value = "";
       document.getElementById("filterLine").value = "";
       document.getElementById("filterType").value = "";
@@ -1132,6 +1141,7 @@
       var fTo = document.getElementById("filterToDate").value;
       var fBuyer = document.getElementById("filterBuyer").value;
       var fStyle = document.getElementById("filterStyle").value;
+      var fColor = document.getElementById("filterColor").value;
       var fOrder = document.getElementById("filterOrder").value;
       var fLine = document.getElementById("filterLine").value;
       var fType = document.getElementById("filterType").value;
@@ -1143,6 +1153,7 @@
         if (fTo && (!d || d > fTo)) return false;
         if (fBuyer && cleanText(r.Buyer) !== fBuyer) return false;
         if (fStyle && cleanText(r.Style) !== fStyle) return false;
+        if (fColor && cleanText(r.Color) !== fColor) return false;
         if (fOrder && cleanText(r.OrderNo) !== fOrder) return false;
         if (fLine && normalizeLineName(r.Line) !== fLine) return false;
         if (!ignoreType && fType && !isBalanceMode(fType) && cleanText(r.EntryType) !== fType) return false;
