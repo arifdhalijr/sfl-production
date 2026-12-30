@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SFL Production Manager</title>
+  <title>SFL Production Manager (Lines 115–121)</title>
   <style>
     :root {
-      --bg: #f4f6f9;
+      --bg: #f1f5f9;
       --card: #ffffff;
       --primary: #0f4c81;
-      --primary-dark: #093357;
       --accent: #0d9488;
-      --text: #1e293b;
+      --warn: #b45309;
+      --text: #0f172a;
       --muted: #64748b;
       --border: #cbd5e1;
       --ok: #15803d;
@@ -22,108 +22,142 @@
     header {
       background: var(--primary); color: #fff; padding: 14px 16px;
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      position: sticky; top: 0; z-index: 20;
+      position: sticky; top: 0; z-index: 30;
     }
     header h1 { margin: 0; font-size: 17px; }
     .badge { font-size: 12px; background: rgba(255,255,255,0.18); padding: 4px 10px; border-radius: 999px; }
-    .wrap { max-width: 960px; margin: 0 auto; padding: 14px; }
+    .wrap { max-width: 1020px; margin: 0 auto; padding: 14px; }
     .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-      padding: 14px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(15,23,42,0.05);
     }
-    h2 { margin: 0 0 10px; font-size: 16px; color: var(--primary); }
-    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-    .tab-btn {
-      border: 1px solid var(--border); background: #fff; color: var(--text);
-      padding: 9px 14px; border-radius: 8px; font-weight: 600; cursor: pointer;
-    }
-    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
-    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    h2 { margin: 0 0 10px; font-size: 17px; color: var(--primary); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
     input, select {
-      width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px;
+      width: 100%; padding: 11px; border: 1px solid var(--border); border-radius: 10px;
       font-size: 14px; background: #fff;
     }
     .btn {
-      background: var(--accent); color: #fff; border: 0; padding: 10px 16px;
-      border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 14px;
+      background: var(--accent); color: #fff; border: 0; padding: 11px 16px;
+      border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 14px;
     }
     .btn.secondary { background: var(--primary); }
     .btn.ghost { background: #e2e8f0; color: var(--text); }
     .row-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .tab-btn {
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      padding: 9px 14px; border-radius: 10px; font-weight: 700; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .big-hub {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px; margin-bottom: 14px;
+    }
+    .hub-card {
+      border: 2px solid var(--border); border-radius: 16px; padding: 20px;
+      background: #fff; cursor: pointer; text-align: left; transition: .15s;
+    }
+    .hub-card:hover { transform: translateY(-2px); }
+    .hub-card.input-c { border-color: #0f4c81; background: #eff6ff; }
+    .hub-card.output-c { border-color: #0d9488; background: #f0fdfa; }
+    .hub-card.iron-c { border-color: #b45309; background: #fffbeb; }
+    .hub-card .title { font-size: 20px; font-weight: 800; margin-bottom: 6px; }
+    .hub-card .sub { font-size: 13px; color: var(--muted); }
+
+    .size-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(95px, 1fr)); gap: 8px; margin-top: 12px; }
+    .size-box { border: 1px solid var(--border); border-radius: 10px; padding: 8px; background: #f8fafc; }
+    .size-box span { display: block; font-size: 12px; font-weight: 800; margin-bottom: 4px; }
+
     table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
     th, td { border: 1px solid var(--border); padding: 8px; text-align: left; }
     th { background: #f1f5f9; }
     .table-wrap { overflow-x: auto; }
-    .status { font-size: 13px; font-weight: 600; margin-top: 8px; }
+    .status { font-size: 13px; font-weight: 700; margin-top: 8px; }
     .ok { color: var(--ok); }
     .err { color: var(--err); }
     .hidden { display: none; }
-    .size-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(95px, 1fr)); gap: 8px; margin-top: 10px; }
-    .size-box { border: 1px solid var(--border); border-radius: 8px; padding: 8px; background: #f8fafc; }
-    .size-box span { display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+
+    #toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #fff; padding: 11px 18px; border-radius: 999px;
+      font-size: 13px; font-weight: 700; z-index: 99; box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+      opacity: 0; pointer-events: none; transition: opacity .2s;
+    }
+    #toast.show { opacity: 1; }
   </style>
 </head>
 <body>
   <header>
-    <h1>SFL Production Manager</h1>
+    <h1>SFL Production (115–121)</h1>
     <div style="display:flex;gap:8px;align-items:center;">
-      <span id="userBadge" class="badge">Logged out</span>
+      <span id="userBadge" class="badge">Guest (Report View)</span>
       <button id="logoutBtn" class="btn ghost hidden" style="padding:6px 10px;font-size:12px;" onclick="logout()">Logout</button>
     </div>
   </header>
 
+  <div id="toast"></div>
+
   <div class="wrap">
-    <!-- Login Card -->
-    <div id="loginCard" class="card">
-      <h2>Login</h2>
-      <div class="grid">
-        <div>
-          <label>Role</label>
-          <select id="loginRole">
-            <option value="Admin">Admin (Orders)</option>
-            <option value="LineEntry">Line Entry (Input / Output / Iron Pass)</option>
-            <option value="Report">Report Viewer</option>
-          </select>
-        </div>
-        <div>
-          <label>User Name / ID</label>
-          <input id="loginUser" placeholder="e.g. Arif / Line-1" value="Arif" />
-        </div>
-      </div>
-      <div class="row-actions">
-        <button class="btn" onclick="login()">Enter System</button>
-        <button class="btn secondary" onclick="syncData()">Sync Sheets Now</button>
-      </div>
-      <div id="loginStatus" class="status"></div>
+    <div class="tabs">
+      <button class="tab-btn active" id="navPortal" onclick="showSection('portal')">User Portal</button>
+      <button class="tab-btn" id="navReport" onclick="showSection('report')">Reports (All View)</button>
     </div>
 
-    <!-- Main App -->
-    <div id="appArea" class="hidden">
-      <div class="tabs">
-        <button class="tab-btn active" data-tab="entryTab" onclick="switchTab('entryTab', this)">Line Entry</button>
-        <button class="tab-btn" data-tab="orderTab" onclick="switchTab('orderTab', this)">Add Order</button>
-        <button class="tab-btn" data-tab="reportTab" onclick="switchTab('reportTab', this)">Reports</button>
-      </div>
-
-      <!-- Line Entry -->
-      <div id="entryTab" class="card">
-        <h2>Line Production Entry</h2>
+    <div id="loginSection">
+      <div class="card">
+        <h2>User Portal Login</h2>
         <div class="grid">
           <div>
-            <label>Entry Type</label>
-            <select id="entryType">
-              <option value="Input">Input</option>
-              <option value="Output">Output</option>
-              <option value="Iron Pass">Iron Pass</option>
+            <label>User ID (Lines 115–121 & Admin)</label>
+            <select id="loginUserId">
+              <option value="Line 115">Line 115</option>
+              <option value="Line 116">Line 116</option>
+              <option value="Line 117">Line 117</option>
+              <option value="Line 118">Line 118</option>
+              <option value="Line 119">Line 119</option>
+              <option value="Line 120">Line 120</option>
+              <option value="Line 121">Line 121</option>
+              <option value="Admin">Admin</option>
             </select>
           </div>
           <div>
-            <label>Line</label>
-            <select id="entryLine">
-              <option>Line 1</option><option>Line 2</option><option>Line 3</option>
-              <option>Line 4</option><option>Line 5</option><option>Line 6</option><option>Line 7</option>
-            </select>
+            <label>Password</label>
+            <input id="loginPass" type="password" placeholder="Enter user/admin password" />
+          </div>
+        </div>
+        <div class="row-actions">
+          <button class="btn" onclick="login()">Login to Portal</button>
+          <button class="btn secondary" onclick="showSection('report')">View Reports Only</button>
+        </div>
+        <div id="loginStatus" class="status"></div>
+      </div>
+    </div>
+
+    <div id="workspaceSection" class="hidden">
+      <div class="big-hub">
+        <button class="hub-card input-c" onclick="selectEntryMode('Input')">
+          <div class="title">Input Entry</div>
+          <div class="sub">Line Input size-wise entry</div>
+        </button>
+        <button class="hub-card output-c" onclick="selectEntryMode('Output')">
+          <div class="title">Output Entry</div>
+          <div class="sub">Line Output size-wise entry</div>
+        </button>
+        <button class="hub-card iron-c" onclick="selectEntryMode('Iron Pass')">
+          <div class="title">Iron Pass Entry</div>
+          <div class="sub">Iron Pass size-wise entry</div>
+        </button>
+      </div>
+
+      <div id="entryCard" class="card">
+        <h2 id="entryHeading">Input Entry</h2>
+        <div class="grid">
+          <div>
+            <label>Active Line / User</label>
+            <input id="activeLineDisplay" readonly />
           </div>
           <div>
             <label>Order No</label>
@@ -136,65 +170,71 @@
         </div>
 
         <div class="grid" style="margin-top:10px;">
-          <div>
-            <label>Buyer</label>
-            <input id="entryBuyer" readonly />
-          </div>
-          <div>
-            <label>Style</label>
-            <input id="entryStyle" readonly />
-          </div>
+          <div><label>Buyer</label><input id="entryBuyer" readonly /></div>
+          <div><label>Style</label><input id="entryStyle" readonly /></div>
         </div>
 
         <div id="sizeInputs" class="size-grid"></div>
 
         <div class="row-actions">
-          <button class="btn" onclick="submitEntries()">Save Entries to Sheet</button>
-          <button class="btn secondary" onclick="syncData()">Refresh Orders</button>
+          <button class="btn" onclick="submitEntries()">Save Entry</button>
+          <button class="btn secondary" onclick="syncData()">Sync Orders</button>
         </div>
         <div id="entryStatus" class="status"></div>
       </div>
 
-      <!-- Add Order -->
-      <div id="orderTab" class="card hidden">
-        <h2>Create New Order (Orders Sheet)</h2>
+      <div id="adminOrderCard" class="card hidden">
+        <h2>Admin: Add New Order</h2>
         <div class="grid">
-          <div><label>Order No</label><input id="ordNo" placeholder="e.g. SFL-1024" /></div>
+          <div><label>Order No</label><input id="ordNo" placeholder="e.g. SFL-11501" /></div>
           <div><label>Buyer</label><input id="ordBuyer" placeholder="e.g. Wrangler / PUMA" /></div>
-          <div><label>Style</label><input id="ordStyle" placeholder="e.g. ST-889" /></div>
+          <div><label>Style</label><input id="ordStyle" placeholder="e.g. ST-900" /></div>
           <div><label>Colors (comma separated)</label><input id="ordColors" placeholder="Black, Navy, Olive" /></div>
           <div><label>Sizes (comma separated)</label><input id="ordSizes" placeholder="S, M, L, XL, XXL" /></div>
         </div>
         <div class="row-actions">
-          <button class="btn" onclick="submitOrder()">Save Order to Sheet</button>
+          <button class="btn secondary" onclick="submitOrder()">Save Order</button>
         </div>
         <div id="orderStatus" class="status"></div>
       </div>
+    </div>
 
-      <!-- Reports -->
-      <div id="reportTab" class="card hidden">
-        <h2>Production Summary (Entries Sheet)</h2>
-        <div class="row-actions">
-          <button class="btn secondary" onclick="syncData()">Reload Data</button>
-          <button class="btn ghost" onclick="exportCsv()">Download CSV</button>
+    <div id="reportSection" class="card hidden">
+      <h2>Production Reports (Public View)</h2>
+      <div class="grid" style="margin-bottom:8px;">
+        <div>
+          <label>Filter by Line</label>
+          <select id="filterLine" onchange="renderReport()">
+            <option value="">All Lines</option>
+            <option>Line 115</option><option>Line 116</option><option>Line 117</option>
+            <option>Line 118</option><option>Line 119</option><option>Line 120</option>
+            <option>Line 121</option>
+          </select>
         </div>
-        <div id="reportStatus" class="status"></div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>EntryType</th>
-                <th>Line</th>
-                <th>OrderNo</th>
-                <th>Buyer</th>
-                <th>Style</th>
-                <th>Color</th>
-                <th>Total Qty</th>
-              </tr>
-            </thead>
-            <tbody id="reportBody"></tbody>
-          </table>
+        <div>
+          <label>Filter by Type</label>
+          <select id="filterType" onchange="renderReport()">
+            <option value="">All Types</option>
+            <option value="Input">Input</option>
+            <option value="Output">Output</option>
+            <option value="Iron Pass">Iron Pass</option>
+          </select>
         </div>
+      </div>
+      <div class="row-actions">
+        <button class="btn secondary" onclick="syncData()">Reload Reports</button>
+        <button class="btn ghost" onclick="exportCsv()">Download CSV</button>
+      </div>
+      <div id="reportStatus" class="status"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>EntryType</th><th>Line</th><th>OrderNo</th><th>Buyer</th><th>Style</th><th>Color</th><th>Total Qty</th>
+            </tr>
+          </thead>
+          <tbody id="reportBody"></tbody>
+        </table>
       </div>
     </div>
   </div>
@@ -202,47 +242,94 @@
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbxuAE88K-UjWAG2Sc7uvAJDWIugmlFumRr2_ZWaG3je9xhmnDdktzKEpig92vrCM0ts8Q/exec";
 
+    const AUTH = {
+      "Line 115": "tiger115",
+      "Line 116": "mango72",
+      "Line 117": "river94",
+      "Line 118": "eagle58",
+      "Line 119": "cloud83",
+      "Line 120": "stone46",
+      "Line 121": "lamp61",
+      "Admin":    "sflboss99"
+    };
+
     let state = {
-      role: "LineEntry",
-      user: "Arif",
+      loggedInUser: null,
+      isAdmin: false,
+      entryType: "Input",
       orders: [],
       entries: []
     };
 
+    function notify(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
     function setStatus(id, msg, isErr = false) {
       const el = document.getElementById(id);
+      if (!el) return;
       el.textContent = msg;
       el.className = "status " + (isErr ? "err" : "ok");
     }
 
+    function showSection(name) {
+      const isReport = name === "report";
+      document.getElementById("reportSection").classList.toggle("hidden", !isReport);
+      document.getElementById("navReport").classList.toggle("active", isReport);
+      document.getElementById("navPortal").classList.toggle("active", !isReport);
+
+      if (!isReport) {
+        const logged = Boolean(state.loggedInUser);
+        document.getElementById("loginSection").classList.toggle("hidden", logged);
+        document.getElementById("workspaceSection").classList.toggle("hidden", !logged);
+      } else {
+        document.getElementById("loginSection").classList.add("hidden");
+        document.getElementById("workspaceSection").classList.add("hidden");
+        renderReport();
+      }
+    }
+
     function login() {
-      state.role = document.getElementById("loginRole").value;
-      state.user = (document.getElementById("loginUser").value || "User").trim();
-      document.getElementById("loginCard").classList.add("hidden");
-      document.getElementById("appArea").classList.remove("hidden");
+      const userId = document.getElementById("loginUserId").value;
+      const pass = document.getElementById("loginPass").value;
+      if (AUTH[userId] !== pass) {
+        setStatus("loginStatus", "Invalid User ID or password.", true);
+        notify("Login failed: wrong password");
+        return;
+      }
+      state.loggedInUser = userId;
+      state.isAdmin = userId === "Admin";
+      document.getElementById("loginPass").value = "";
+      document.getElementById("userBadge").textContent = userId;
       document.getElementById("logoutBtn").classList.remove("hidden");
-      document.getElementById("userBadge").textContent = `${state.user} (${state.role})`;
+      document.getElementById("adminOrderCard").classList.toggle("hidden", !state.isAdmin);
+      document.getElementById("activeLineDisplay").value = state.isAdmin ? "Admin (Select Line in Entry if needed)" : userId;
+      setStatus("loginStatus", "");
+      notify(`Logged in as ${userId}`);
+      showSection("portal");
       syncData();
     }
 
     function logout() {
-      document.getElementById("appArea").classList.add("hidden");
+      state.loggedInUser = null;
+      state.isAdmin = false;
+      document.getElementById("userBadge").textContent = "Guest (Report View)";
       document.getElementById("logoutBtn").classList.add("hidden");
-      document.getElementById("loginCard").classList.remove("hidden");
-      document.getElementById("userBadge").textContent = "Logged out";
+      showSection("portal");
+      notify("Logged out");
     }
 
-    function switchTab(tabId, btn) {
-      ["entryTab", "orderTab", "reportTab"].forEach(id => {
-        document.getElementById(id).classList.toggle("hidden", id !== tabId);
-      });
-      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-      if (btn) btn.classList.add("active");
-      if (tabId === "reportTab") renderReport();
+    function selectEntryMode(type) {
+      state.entryType = type;
+      document.getElementById("entryHeading").textContent = `${type} Entry`;
+      notify(`${type} Entry selected`);
     }
 
     async function syncData() {
-      setStatus("loginStatus", "Syncing with Google Sheets...");
       setStatus("entryStatus", "Syncing...");
       setStatus("reportStatus", "Syncing...");
       try {
@@ -252,11 +339,9 @@
         state.entries = Array.isArray(data.entries) ? data.entries : [];
         populateOrders();
         renderReport();
-        setStatus("loginStatus", `Synced: ${state.orders.length} orders, ${state.entries.length} entries.`);
         setStatus("entryStatus", `Synced: ${state.orders.length} orders loaded.`);
-        setStatus("reportStatus", `Showing ${state.entries.length} sheet rows.`);
+        setStatus("reportStatus", `Synced: ${state.entries.length} entry rows.`);
       } catch (err) {
-        setStatus("loginStatus", "Sync error: " + err.message, true);
         setStatus("entryStatus", "Sync error: " + err.message, true);
         setStatus("reportStatus", "Sync error: " + err.message, true);
       }
@@ -266,16 +351,12 @@
       const sel = document.getElementById("entryOrder");
       sel.innerHTML = "";
       if (!state.orders.length) {
-        sel.innerHTML = `<option value="">No orders found (Add Order first)</option>`;
-        document.getElementById("entryBuyer").value = "";
-        document.getElementById("entryStyle").value = "";
-        document.getElementById("entryColor").innerHTML = "";
-        document.getElementById("sizeInputs").innerHTML = "";
+        sel.innerHTML = `<option value="">No orders found</option>`;
         return;
       }
-      state.orders.forEach((o, idx) => {
+      state.orders.forEach((o, i) => {
         const opt = document.createElement("option");
-        opt.value = idx;
+        opt.value = i;
         opt.textContent = `${o.OrderNo || ""} - ${o.Style || ""}`;
         sel.appendChild(opt);
       });
@@ -283,27 +364,20 @@
     }
 
     function onOrderChange() {
-      const idx = Number(document.getElementById("entryOrder").value || 0);
-      const o = state.orders[idx];
+      const o = state.orders[Number(document.getElementById("entryOrder").value || 0)];
       if (!o) return;
       document.getElementById("entryBuyer").value = o.Buyer || "";
       document.getElementById("entryStyle").value = o.Style || "";
-
       const colors = String(o.Colors || "Default").split(",").map(s => s.trim()).filter(Boolean);
-      const colorSel = document.getElementById("entryColor");
-      colorSel.innerHTML = colors.map(c => `<option value="${c}">${c}</option>`).join("");
-
+      document.getElementById("entryColor").innerHTML = colors.map(c => `<option>${c}</option>`).join("");
       const sizes = String(o.Sizes || "S,M,L,XL").split(",").map(s => s.trim()).filter(Boolean);
-      const sizeBox = document.getElementById("sizeInputs");
-      sizeBox.innerHTML = sizes.map(sz => `
-        <div class="size-box">
-          <span>${sz}</span>
-          <input type="number" min="0" data-size="${sz}" placeholder="0" />
-        </div>
+      document.getElementById("sizeInputs").innerHTML = sizes.map(sz => `
+        <div class="size-box"><span>${sz}</span><input type="number" min="0" data-size="${sz}" placeholder="0" /></div>
       `).join("");
     }
 
     async function submitOrder() {
+      if (!state.isAdmin) return;
       const payload = {
         action: "addOrder",
         orderNo: document.getElementById("ordNo").value.trim(),
@@ -312,126 +386,77 @@
         colors: document.getElementById("ordColors").value.trim(),
         sizes: document.getElementById("ordSizes").value.trim()
       };
-      if (!payload.orderNo) {
-        setStatus("orderStatus", "Order No is required.", true);
-        return;
-      }
-      setStatus("orderStatus", "Saving order...");
-      try {
-        await fetch(API_URL, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(payload)
-        });
-        setStatus("orderStatus", "Order sent! Syncing...");
-        document.getElementById("ordNo").value = "";
-        setTimeout(syncData, 1500);
-      } catch (err) {
-        setStatus("orderStatus", "Save error: " + err.message, true);
-      }
+      if (!payload.orderNo) return setStatus("orderStatus", "Order No required.", true);
+      await fetch(API_URL, {
+        method: "POST", mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      document.getElementById("ordNo").value = "";
+      notify("Order sent to sheet!");
+      setTimeout(syncData, 1500);
     }
 
     async function submitEntries() {
-      const idx = Number(document.getElementById("entryOrder").value || 0);
-      const o = state.orders[idx];
-      if (!o) {
-        setStatus("entryStatus", "Select an order first.", true);
-        return;
-      }
-      const entryType = document.getElementById("entryType").value;
-      const line = document.getElementById("entryLine").value;
+      const o = state.orders[Number(document.getElementById("entryOrder").value || 0)];
+      if (!o) return setStatus("entryStatus", "Select an order first.", true);
+      const line = state.isAdmin ? "Admin" : state.loggedInUser;
       const color = document.getElementById("entryColor").value;
-      const inputs = [...document.querySelectorAll("#sizeInputs input[data-size]")];
       const rows = [];
-
-      inputs.forEach(inp => {
+      document.querySelectorAll("#sizeInputs input[data-size]").forEach(inp => {
         const qty = Number(inp.value || 0);
         if (qty > 0) {
           rows.push({
-            entryType,
-            line,
-            orderNo: o.OrderNo || "",
-            buyer: o.Buyer || "",
-            style: o.Style || "",
-            color,
-            size: inp.dataset.size,
-            qty,
-            user: state.user
+            entryType: state.entryType, line,
+            orderNo: o.OrderNo || "", buyer: o.Buyer || "", style: o.Style || "",
+            color, size: inp.dataset.size, qty, user: state.loggedInUser
           });
         }
       });
-
-      if (!rows.length) {
-        setStatus("entryStatus", "Enter at least one size quantity > 0.", true);
-        return;
-      }
-
-      setStatus("entryStatus", `Saving ${rows.length} size rows...`);
-      try {
-        await fetch(API_URL, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "addEntries", rows })
-        });
-        inputs.forEach(inp => inp.value = "");
-        setStatus("entryStatus", "Entries sent! Syncing...");
-        setTimeout(syncData, 1500);
-      } catch (err) {
-        setStatus("entryStatus", "Save error: " + err.message, true);
-      }
+      if (!rows.length) return setStatus("entryStatus", "Enter qty > 0.", true);
+      await fetch(API_URL, {
+        method: "POST", mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "addEntries", rows })
+      });
+      document.querySelectorAll("#sizeInputs input[data-size]").forEach(inp => inp.value = "");
+      notify(`${state.entryType} saved!`);
+      setTimeout(syncData, 1500);
     }
 
     function renderReport() {
+      const fLine = document.getElementById("filterLine").value;
+      const fType = document.getElementById("filterType").value;
       const map = new Map();
       state.entries.forEach(r => {
+        if (fLine && r.Line !== fLine) return;
+        if (fType && r.EntryType !== fType) return;
         const key = [r.EntryType, r.Line, r.OrderNo, r.Buyer, r.Style, r.Color].join("|");
         const prev = map.get(key) || {
-          EntryType: r.EntryType || "",
-          Line: r.Line || "",
-          OrderNo: r.OrderNo || "",
-          Buyer: r.Buyer || "",
-          Style: r.Style || "",
-          Color: r.Color || "",
-          Qty: 0
+          EntryType: r.EntryType || "", Line: r.Line || "", OrderNo: r.OrderNo || "",
+          Buyer: r.Buyer || "", Style: r.Style || "", Color: r.Color || "", Qty: 0
         };
         prev.Qty += Number(r.Qty || 0);
         map.set(key, prev);
       });
-
-      const tbody = document.getElementById("reportBody");
       const list = [...map.values()];
-      if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="7">No entries yet.</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = list.map(row => `
-        <tr>
-          <td>${row.EntryType}</td>
-          <td>${row.Line}</td>
-          <td>${row.OrderNo}</td>
-          <td>${row.Buyer}</td>
-          <td>${row.Style}</td>
-          <td>${row.Color}</td>
-          <td><strong>${row.Qty}</strong></td>
-        </tr>
-      `).join("");
+      document.getElementById("reportBody").innerHTML = list.length
+        ? list.map(row => `<tr><td>${row.EntryType}</td><td>${row.Line}</td><td>${row.OrderNo}</td><td>${row.Buyer}</td><td>${row.Style}</td><td>${row.Color}</td><td><strong>${row.Qty}</strong></td></tr>`).join("")
+        : `<tr><td colspan="7">No matching entries.</td></tr>`;
     }
 
     function exportCsv() {
       if (!state.entries.length) return;
       const headers = ["Timestamp","EntryType","Line","OrderNo","Buyer","Style","Color","Size","Qty","User"];
       const lines = [headers.join(",")];
-      state.entries.forEach(r => {
-        lines.push(headers.map(h => `"${String(r[h] ?? "").replace(/"/g, '""')}"`).join(","));
-      });
-      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      state.entries.forEach(r => lines.push(headers.map(h => `"${String(r[h] ?? "").replace(/"/g, '""')}"`).join(",")));
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "sfl_production_entries.csv";
+      a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" }));
+      a.download = "sfl_115_121_entries.csv";
       a.click();
     }
+
+    syncData();
   </script>
 </body>
 </html>
