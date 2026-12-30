@@ -94,6 +94,7 @@
     table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
     th, td { border: 1px solid var(--border); padding: 8px; text-align: left; white-space: nowrap; }
     th { background: #f1f5f9; }
+    tr.bal-row td { background: #f8fafc; font-weight: 700; border-bottom: 2px solid #94a3b8; }
     .table-wrap { overflow-x: auto; }
     .status { font-size: 13px; font-weight: 700; margin-top: 8px; }
     .ok { color: var(--ok); }
@@ -1163,7 +1164,7 @@
     }
 
     function getActiveSizes(rows) {
-      var sizeOrder = ["XS","S","M","L","XL","XXL","2XL","3XL"], seen = {};
+      var sizeOrder = ["XS","S","M","L","XL","XXL","2XL","3XL","4XL","5XL","6XL","7XL"], seen = {};
       sizeOrder.forEach(function (s) { seen[s] = 1; });
       var present = {};
       for (var i = 0; i < rows.length; i++) {
@@ -1207,27 +1208,52 @@
       var groups = groupBalanceData(rows, cfg);
       var keys = Object.keys(groups);
 
-      var headHtml = "<tr><th>Line</th><th>OrderNo</th><th>Buyer</th><th>Style</th><th>Color</th><th>" +
-        cfg.labelA + "</th><th>" + cfg.labelB + "</th>";
-      for (var s = 0; s < activeSizes.length; s++) headHtml += "<th>" + activeSizes[s] + " (Bal)</th>";
-      headHtml += "<th>Balance</th></tr>";
+      var headHtml = "<tr><th>Type</th><th>Line</th><th>OrderNo</th><th>Buyer</th><th>Style</th><th>Color</th>";
+      for (var s = 0; s < activeSizes.length; s++) headHtml += "<th>" + activeSizes[s] + "</th>";
+      headHtml += "<th>Total</th></tr>";
       document.getElementById("reportHead").innerHTML = headHtml;
 
       if (!keys.length) {
-        document.getElementById("reportBody").innerHTML = '<tr><td colspan="' + (8 + activeSizes.length) + '">' + cfg.emptyMsg + '</td></tr>';
+        document.getElementById("reportBody").innerHTML = '<tr><td colspan="' + (7 + activeSizes.length) + '">' + cfg.emptyMsg + '</td></tr>';
         return;
       }
 
-      var bodyHtml = "", sumA = 0, sumB = 0, sumBal = 0, colBal = {};
+      var bodyHtml = "";
+      var grandA = 0, grandB = 0, grandBal = 0;
+      var colA = {}, colB = {}, colBal = {};
+
       for (var k = 0; k < keys.length; k++) {
         var g = groups[keys[k]];
         var bal = g.totalA - g.totalB;
-        sumA += g.totalA; sumB += g.totalB; sumBal += bal;
+        grandA += g.totalA;
+        grandB += g.totalB;
+        grandBal += bal;
 
-        bodyHtml += "<tr><td>" + g.Line + "</td><td>" + g.OrderNo + "</td><td>" + g.Buyer +
-          "</td><td>" + g.Style + "</td><td><strong>" + g.Color + "</strong></td><td>" + g.totalA +
-          "</td><td>" + g.totalB + "</td>";
+        // Row 1: Input
+        bodyHtml += "<tr><td><strong>" + cfg.labelA + "</strong></td><td>" + g.Line + "</td><td>" + g.OrderNo +
+          "</td><td>" + g.Buyer + "</td><td>" + g.Style + "</td><td><strong>" + g.Color + "</strong></td>";
+        for (var s = 0; s < activeSizes.length; s++) {
+          var sz = activeSizes[s];
+          var va = g.a[sz] || 0;
+          colA[sz] = (colA[sz] || 0) + va;
+          bodyHtml += "<td>" + (va || "-") + "</td>";
+        }
+        bodyHtml += "<td><strong>" + g.totalA + "</strong></td></tr>";
 
+        // Row 2: Output / Iron Pass
+        bodyHtml += "<tr><td><strong>" + cfg.labelB + "</strong></td><td>" + g.Line + "</td><td>" + g.OrderNo +
+          "</td><td>" + g.Buyer + "</td><td>" + g.Style + "</td><td><strong>" + g.Color + "</strong></td>";
+        for (var s = 0; s < activeSizes.length; s++) {
+          var sz = activeSizes[s];
+          var vb = g.b[sz] || 0;
+          colB[sz] = (colB[sz] || 0) + vb;
+          bodyHtml += "<td>" + (vb || "-") + "</td>";
+        }
+        bodyHtml += "<td><strong>" + g.totalB + "</strong></td></tr>";
+
+        // Row 3: Balance (Input - Output/Iron Pass)
+        bodyHtml += '<tr class="bal-row"><td>Balance</td><td>' + g.Line + "</td><td>" + g.OrderNo +
+          "</td><td>" + g.Buyer + "</td><td>" + g.Style + "</td><td><strong>" + g.Color + "</strong></td>";
         for (var s = 0; s < activeSizes.length; s++) {
           var sz = activeSizes[s];
           var b = (g.a[sz] || 0) - (g.b[sz] || 0);
@@ -1239,13 +1265,29 @@
         bodyHtml += '<td class="' + totalCls + '">' + bal + "</td></tr>";
       }
 
-      bodyHtml += "<tr><td colspan='5'><strong>Total</strong></td><td><strong>" + sumA +
-        "</strong></td><td><strong>" + sumB + "</strong></td>";
+      // Grand totals: 3 summary rows
+      bodyHtml += "<tr><td colspan='6'><strong>Grand Total " + cfg.labelA + "</strong></td>";
       for (var s = 0; s < activeSizes.length; s++) {
-        var v = colBal[activeSizes[s]] || 0;
-        bodyHtml += '<td class="' + (v < 0 ? "neg" : "pos") + '"><strong>' + v + "</strong></td>";
+        var sz = activeSizes[s];
+        bodyHtml += "<td><strong>" + (colA[sz] || 0) + "</strong></td>";
       }
-      bodyHtml += '<td class="' + (sumBal < 0 ? "neg" : "pos") + '"><strong>' + sumBal + "</strong></td></tr>";
+      bodyHtml += "<td><strong>" + grandA + "</strong></td></tr>";
+
+      bodyHtml += "<tr><td colspan='6'><strong>Grand Total " + cfg.labelB + "</strong></td>";
+      for (var s = 0; s < activeSizes.length; s++) {
+        var sz = activeSizes[s];
+        bodyHtml += "<td><strong>" + (colB[sz] || 0) + "</strong></td>";
+      }
+      bodyHtml += "<td><strong>" + grandB + "</strong></td></tr>";
+
+      bodyHtml += '<tr class="bal-row"><td colspan="6"><strong>Grand Balance</strong></td>';
+      for (var s = 0; s < activeSizes.length; s++) {
+        var sz = activeSizes[s];
+        var v = colBal[sz] || 0;
+        bodyHtml += '<td class="' + (v < 0 ? "neg" : (v > 0 ? "pos" : "")) + '"><strong>' + v + "</strong></td>";
+      }
+      bodyHtml += '<td class="' + (grandBal < 0 ? "neg" : (grandBal > 0 ? "pos" : "")) + '"><strong>' + grandBal + "</strong></td></tr>";
+
       document.getElementById("reportBody").innerHTML = bodyHtml;
     }
 
@@ -1326,17 +1368,31 @@
         var cfg = getBalanceConfig(fType);
         var sizes = getActiveSizes(rows);
         var groups = groupBalanceData(rows, cfg);
-        var headers = ["Line","OrderNo","Buyer","Style","Color",cfg.labelA,cfg.labelB]
-          .concat(sizes.map(function (s) { return s + "_Bal"; }))
-          .concat(["Balance"]);
+        var headers = ["Type","Line","OrderNo","Buyer","Style","Color"].concat(sizes).concat(["Total"]);
         var lines = [headers.join(",")];
+
         Object.keys(groups).forEach(function (k) {
           var g = groups[k];
-          var row = [g.Line, g.OrderNo, g.Buyer, g.Style, g.Color, g.totalA, g.totalB];
-          sizes.forEach(function (s) { row.push((g.a[s] || 0) - (g.b[s] || 0)); });
-          row.push(g.totalA - g.totalB);
-          lines.push(row.map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(","));
+          var rowA = [cfg.labelA, g.Line, g.OrderNo, g.Buyer, g.Style, g.Color];
+          var rowB = [cfg.labelB, g.Line, g.OrderNo, g.Buyer, g.Style, g.Color];
+          var rowBal = ["Balance", g.Line, g.OrderNo, g.Buyer, g.Style, g.Color];
+
+          sizes.forEach(function (s) {
+            var va = g.a[s] || 0;
+            var vb = g.b[s] || 0;
+            rowA.push(va);
+            rowB.push(vb);
+            rowBal.push(va - vb);
+          });
+          rowA.push(g.totalA);
+          rowB.push(g.totalB);
+          rowBal.push(g.totalA - g.totalB);
+
+          [rowA, rowB, rowBal].forEach(function (r) {
+            lines.push(r.map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(","));
+          });
         });
+
         var a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" }));
         a.download = cfg.csvName;
