@@ -165,16 +165,7 @@
       <div class="grid">
         <div>
           <label>User ID</label>
-          <select id="loginUserId">
-            <option value="Line 115">Line 115</option>
-            <option value="Line 116">Line 116</option>
-            <option value="Line 117">Line 117</option>
-            <option value="Line 118">Line 118</option>
-            <option value="Line 119">Line 119</option>
-            <option value="Line 120">Line 120</option>
-            <option value="Line 121">Line 121</option>
-            <option value="Admin">Admin</option>
-          </select>
+          <input id="loginUserId" type="text" placeholder="Enter User ID (e.g. PROD115)" autocomplete="off" />
         </div>
         <div>
           <label>Password</label>
@@ -217,9 +208,9 @@
           <div id="adminLineWrap" class="hidden">
             <label>Select Line</label>
             <select id="adminLineSelect">
-              <option>Line 115</option><option>Line 116</option><option>Line 117</option>
-              <option>Line 118</option><option>Line 119</option><option>Line 120</option>
-              <option>Line 121</option><option>Admin</option>
+              <option>PROD115</option><option>PROD116</option><option>PROD117</option>
+              <option>PROD118</option><option>PROD119</option><option>PROD120</option>
+              <option>PROD121</option><option>Admin</option>
             </select>
           </div>
           <div>
@@ -335,9 +326,11 @@
           <label>Line</label>
           <select id="filterLine" onchange="renderReport()">
             <option value="">All Lines</option>
-            <option>Line 115</option><option>Line 116</option><option>Line 117</option>
-            <option>Line 118</option><option>Line 119</option><option>Line 120</option>
-            <option>Line 121</option><option>Admin</option>
+            <option>PROD115</option><option>PROD116</option><option>PROD117</option>
+            <option>PROD118</option><option>PROD119</option><option>PROD120</option>
+            <option>PROD121</option><option>Line 115</option><option>Line 116</option>
+            <option>Line 117</option><option>Line 118</option><option>Line 119</option>
+            <option>Line 120</option><option>Line 121</option><option>Admin</option>
           </select>
         </div>
         <div>
@@ -386,14 +379,14 @@
     var API_URL = "https://script.google.com/macros/s/AKfycbxuAE88K-UjWAG2Sc7uvAJDWIugmlFumRr2_ZWaG3je9xhmnDdktzKEpig92vrCM0ts8Q/exec";
 
     var PASS = {
-      "Line 115": "tiger115",
-      "Line 116": "mango72",
-      "Line 117": "river94",
-      "Line 118": "eagle58",
-      "Line 119": "cloud83",
-      "Line 120": "stone46",
-      "Line 121": "lamp61",
-      "Admin":    "sflboss99"
+      "PROD115": "tiger115",
+      "PROD116": "mango72",
+      "PROD117": "river94",
+      "PROD118": "eagle58",
+      "PROD119": "cloud83",
+      "PROD120": "stone46",
+      "PROD121": "lamp61",
+      "Admin":   "sflboss99"
     };
 
     var state = {
@@ -403,7 +396,8 @@
       orders: [],
       entries: [],
       pendingRows: [],
-      lastOrderNo: ""
+      lastOrderNo: "",
+      editSnapshot: null
     };
 
     var toastTimer = null;
@@ -457,28 +451,40 @@
     }
 
     function doLogin() {
-      var u = document.getElementById("loginUserId").value;
+      var rawU = document.getElementById("loginUserId").value.replace(/^\s+|\s+$/g, "");
       var p = document.getElementById("loginPass").value.replace(/^\s+|\s+$/g, "");
-      if (!p) {
-        setStatus("loginStatus", "Please enter password.", true);
+      if (!rawU || !p) {
+        setStatus("loginStatus", "Please enter User ID and password.", true);
         return;
       }
-      if (PASS[u] !== p) {
-        setStatus("loginStatus", "Wrong password for " + u + ".", true);
-        notify("Wrong password");
+
+      var matchedUser = null;
+      var keys = Object.keys(PASS);
+      for (var i = 0; i < keys.length; i++) {
+        if (keys[i].toLowerCase() === rawU.toLowerCase()) {
+          matchedUser = keys[i];
+          break;
+        }
+      }
+
+      if (!matchedUser || PASS[matchedUser] !== p) {
+        setStatus("loginStatus", "Invalid User ID or password.", true);
+        notify("Invalid login");
         return;
       }
-      state.user = u;
-      state.isAdmin = u === "Admin";
+
+      state.user = matchedUser;
+      state.isAdmin = matchedUser === "Admin";
+      document.getElementById("loginUserId").value = "";
       document.getElementById("loginPass").value = "";
-      document.getElementById("userBadge").textContent = u;
+      document.getElementById("userBadge").textContent = matchedUser;
       document.getElementById("logoutBtn").className = "btn ghost";
       document.getElementById("adminOrderCard").className = state.isAdmin ? "card" : "card hidden";
       document.getElementById("adminLineWrap").className = state.isAdmin ? "" : "hidden";
-      document.getElementById("activeLineDisplay").value = u;
+      document.getElementById("activeLineDisplay").value = matchedUser;
       closePreview();
       setStatus("loginStatus", "", false);
-      notify("Logged in as " + u);
+      notify("Logged in as " + matchedUser);
       showSection("portal");
       syncData();
     }
@@ -490,6 +496,7 @@
       state.entries = [];
       state.pendingRows = [];
       state.lastOrderNo = "";
+      state.editSnapshot = null;
       document.getElementById("reportBody").innerHTML = "";
       document.getElementById("userBadge").textContent = "Locked";
       document.getElementById("logoutBtn").className = "btn ghost hidden";
@@ -504,6 +511,16 @@
       notify(type + " Entry selected");
     }
 
+    function normalizeOrder(o) {
+      return {
+        OrderNo: String(o.OrderNo || o.orderNo || "").trim(),
+        Buyer: String(o.Buyer || o.buyer || "").trim(),
+        Style: String(o.Style || o.style || "").trim(),
+        Colors: String(o.Colors || o.colors || "").trim(),
+        Sizes: String(o.Sizes || o.sizes || "").trim()
+      };
+    }
+
     function syncData() {
       if (!state.user) return;
       setStatus("entryStatus", "Syncing...", false);
@@ -511,11 +528,12 @@
       fetch(API_URL + "?action=getAll&t=" + Date.now())
         .then(function (res) { return res.json(); })
         .then(function (data) {
-          state.orders = Array.isArray(data.orders) ? data.orders : [];
+          var rawOrders = Array.isArray(data.orders) ? data.orders : [];
+          state.orders = rawOrders.map(normalizeOrder);
           state.entries = Array.isArray(data.entries) ? data.entries : [];
           populateOrders();
           renderReport();
-          setStatus("entryStatus", "Synced: " + state.orders.length + " rows.", false);
+          setStatus("entryStatus", "Synced: " + state.orders.length + " orders.", false);
           setStatus("reportStatus", "Synced: " + state.entries.length + " rows.", false);
         })
         .catch(function (err) {
@@ -528,7 +546,11 @@
       var list = document.getElementById("orderList");
       var inp = document.getElementById("entryOrder");
       var editSel = document.getElementById("editOrderSelect");
-      var prevEdit = editSel ? editSel.value : "";
+      var prevEditKey = "";
+      if (editSel && editSel.value !== "" && state.orders[Number(editSel.value)]) {
+        var po = state.orders[Number(editSel.value)];
+        prevEditKey = (po.OrderNo + "||" + po.Style).toLowerCase();
+      }
 
       list.innerHTML = "";
       if (editSel) editSel.innerHTML = '<option value="">-- New Order --</option>';
@@ -546,6 +568,8 @@
 
       var seen = {};
       var uniqueOrderNos = [];
+      var matchedEditIdx = "";
+
       for (var i = 0; i < state.orders.length; i++) {
         var o = state.orders[i];
         var ordNo = String(o.OrderNo || "").trim();
@@ -554,6 +578,9 @@
           eOpt.value = String(i);
           eOpt.textContent = ordNo + (o.Style ? " - " + o.Style : "");
           editSel.appendChild(eOpt);
+          if (prevEditKey && (o.OrderNo + "||" + o.Style).toLowerCase() === prevEditKey) {
+            matchedEditIdx = String(i);
+          }
         }
         if (!ordNo || seen[ordNo]) continue;
         seen[ordNo] = true;
@@ -564,8 +591,8 @@
         list.appendChild(opt);
       }
 
-      if (editSel && prevEdit !== "" && state.orders[Number(prevEdit)]) {
-        editSel.value = prevEdit;
+      if (editSel && matchedEditIdx !== "") {
+        editSel.value = matchedEditIdx;
       }
       if (!inp.value && uniqueOrderNos.length) {
         inp.value = uniqueOrderNos[0];
@@ -614,18 +641,21 @@
       }
 
       var key = raw.toLowerCase();
-      if (state.lastOrderNo === key && styleSel.options.length) return;
+      var prevStyleIdx = styleSel.value;
       state.lastOrderNo = key;
 
       document.getElementById("entryBuyer").value = matches[0].order.Buyer || "";
 
       styleSel.innerHTML = "";
+      var keepIdx = "";
       for (var i = 0; i < matches.length; i++) {
         var opt = document.createElement("option");
         opt.value = String(matches[i].idx);
         opt.textContent = matches[i].order.Style || "(No Style)";
         styleSel.appendChild(opt);
+        if (String(matches[i].idx) === prevStyleIdx) keepIdx = prevStyleIdx;
       }
+      if (keepIdx !== "") styleSel.value = keepIdx;
       onStyleChange();
     }
 
@@ -682,19 +712,29 @@
       return list.join(", ");
     }
 
-    function pushOrderUpdate(o) {
+    function postToSheet(payload, onDone) {
       fetch(API_URL, {
         method: "POST",
         mode: "no-cors",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          action: "updateOrder",
-          orderNo: o.OrderNo || "",
-          buyer: o.Buyer || "",
-          style: o.Style || "",
-          colors: o.Colors || "",
-          sizes: o.Sizes || ""
-        })
+        body: JSON.stringify(payload)
+      }).then(function () {
+        if (typeof onDone === "function") onDone();
+      }).catch(function (err) {
+        setStatus("orderStatus", "Request error: " + err.message, true);
+      });
+    }
+
+    function pushOrderUpdate(o, prevMeta) {
+      postToSheet({
+        action: "updateOrder",
+        orderNo: o.OrderNo || "",
+        prevOrderNo: prevMeta && prevMeta.OrderNo ? prevMeta.OrderNo : (o.OrderNo || ""),
+        buyer: o.Buyer || "",
+        style: o.Style || "",
+        prevStyle: prevMeta && prevMeta.Style ? prevMeta.Style : (o.Style || ""),
+        colors: o.Colors || "",
+        sizes: o.Sizes || ""
       });
     }
 
@@ -710,8 +750,9 @@
       renderColorAndSizeOptions(o);
       document.getElementById("entryColor").value = val;
       document.getElementById("quickColorInp").value = "";
-      if (state.isAdmin) pushOrderUpdate(o);
+      pushOrderUpdate(o, null);
       notify("Color added: " + val);
+      setTimeout(syncData, 2500);
     }
 
     function quickAddSize() {
@@ -725,8 +766,9 @@
       o.Sizes = appendUniqueCsv(o.Sizes, val);
       renderColorAndSizeOptions(o);
       document.getElementById("quickSizeInp").value = "";
-      if (state.isAdmin) pushOrderUpdate(o);
+      pushOrderUpdate(o, null);
       notify("Size added: " + val);
+      setTimeout(syncData, 2500);
     }
 
     function loadOrderForEdit() {
@@ -736,14 +778,19 @@
       if (!sel) return;
 
       if (sel.value === "") {
+        state.editSnapshot = null;
         ordNoInp.readOnly = false;
         if (btn) btn.textContent = "Save Order";
         return;
       }
       var o = state.orders[Number(sel.value)];
       if (!o) return;
+      state.editSnapshot = {
+        OrderNo: o.OrderNo || "",
+        Style: o.Style || ""
+      };
       ordNoInp.value = o.OrderNo || "";
-      ordNoInp.readOnly = true;
+      ordNoInp.readOnly = false;
       document.getElementById("ordBuyer").value = o.Buyer || "";
       document.getElementById("ordStyle").value = o.Style || "";
       document.getElementById("ordColors").value = o.Colors || "";
@@ -756,6 +803,7 @@
       var sel = document.getElementById("editOrderSelect");
       var ordNoInp = document.getElementById("ordNo");
       var btn = document.getElementById("saveOrderBtn");
+      state.editSnapshot = null;
       if (sel) sel.value = "";
       ordNoInp.value = "";
       ordNoInp.readOnly = false;
@@ -831,17 +879,12 @@
       closePreview();
       setStatus("entryStatus", "Submitting confirmed entries...", false);
 
-      fetch(API_URL, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action: "addEntries", rows: rows })
-      }).then(function () {
+      postToSheet({ action: "addEntries", rows: rows }, function () {
         var inputs = document.querySelectorAll("#sizeInputs input[data-size]");
         for (var i = 0; i < inputs.length; i++) inputs[i].value = "";
         updateEntryTotal();
         notify(state.entryType + " confirmed & saved!");
-        setTimeout(syncData, 1500);
+        setTimeout(syncData, 2000);
       });
     }
 
@@ -849,27 +892,50 @@
       if (!state.isAdmin) return;
       var sel = document.getElementById("editOrderSelect");
       var isEdit = !!(sel && sel.value !== "");
+      var idx = isEdit ? Number(sel.value) : -1;
+      var prevOrder = isEdit && state.orders[idx] ? state.orders[idx] : null;
+
       var payload = {
         action: isEdit ? "updateOrder" : "addOrder",
         orderNo: document.getElementById("ordNo").value.replace(/^\s+|\s+$/g, ""),
+        prevOrderNo: prevOrder ? (prevOrder.OrderNo || "") : "",
         buyer: document.getElementById("ordBuyer").value.replace(/^\s+|\s+$/g, ""),
         style: document.getElementById("ordStyle").value.replace(/^\s+|\s+$/g, ""),
+        prevStyle: prevOrder ? (prevOrder.Style || "") : "",
         colors: document.getElementById("ordColors").value.replace(/^\s+|\s+$/g, ""),
         sizes: document.getElementById("ordSizes").value.replace(/^\s+|\s+$/g, "")
       };
+
       if (!payload.orderNo) {
         setStatus("orderStatus", "Order No required.", true);
         return;
       }
-      fetch(API_URL, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload)
-      }).then(function () {
+
+      if (isEdit && prevOrder) {
+        prevOrder.OrderNo = payload.orderNo;
+        prevOrder.Buyer = payload.buyer;
+        prevOrder.Style = payload.style;
+        prevOrder.Colors = payload.colors;
+        prevOrder.Sizes = payload.sizes;
+        state.lastOrderNo = "";
+        populateOrders();
+      } else {
+        state.orders.push({
+          OrderNo: payload.orderNo,
+          Buyer: payload.buyer,
+          Style: payload.style,
+          Colors: payload.colors,
+          Sizes: payload.sizes
+        });
+        state.lastOrderNo = "";
+        populateOrders();
+      }
+
+      postToSheet(payload, function () {
         notify(isEdit ? "Order update sent!" : "Order sent to sheet!");
+        setStatus("orderStatus", isEdit ? "Update sent. Syncing sheet..." : "Order sent. Syncing sheet...", false);
         if (!isEdit) clearOrderForm();
-        setTimeout(syncData, 1500);
+        setTimeout(syncData, 2500);
       });
     }
 
