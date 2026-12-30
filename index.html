@@ -84,6 +84,13 @@
     }
     .entry-total-bar strong { font-size: 17px; }
 
+    .notice-banner {
+      padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 700;
+      margin-bottom: 12px; border: 1px solid #93c5fd; background: #eff6ff; color: var(--primary);
+    }
+    .notice-banner.ok { border-color: #86efac; background: #f0fdf4; color: var(--ok); }
+    .notice-banner.err { border-color: #fca5a5; background: #fef2f2; color: var(--err); }
+
     table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
     th, td { border: 1px solid var(--border); padding: 8px; text-align: left; white-space: nowrap; }
     th { background: #f1f5f9; }
@@ -120,7 +127,7 @@
 </head>
 <body>
   <header>
-    <h1>SFL Production (115-121)</h1>
+    <h1>SFL Production (Lines 115-121)</h1>
     <div style="display:flex;gap:8px;align-items:center;">
       <span id="userBadge" class="badge">Locked</span>
       <button id="logoutBtn" class="btn ghost hidden" style="padding:6px 10px;font-size:12px;" type="button" onclick="doLogout()">Logout</button>
@@ -158,6 +165,8 @@
       <button class="tab-btn active" id="navPortal" type="button" onclick="showSection('portal')">User Portal</button>
       <button class="tab-btn" id="navReport" type="button" onclick="showSection('report')">Reports</button>
     </div>
+
+    <div id="liveNotice" class="notice-banner hidden"></div>
 
     <!-- Login Section -->
     <div id="loginSection" class="card">
@@ -207,10 +216,15 @@
           </div>
           <div id="adminLineWrap" class="hidden">
             <label>Select Line</label>
-            <select id="adminLineSelect">
-              <option>PROD115</option><option>PROD116</option><option>PROD117</option>
-              <option>PROD118</option><option>PROD119</option><option>PROD120</option>
-              <option>PROD121</option><option>Admin</option>
+            <select id="adminLineSelect" onchange="onAdminLineChange()">
+              <option value="Line 115">Line 115</option>
+              <option value="Line 116">Line 116</option>
+              <option value="Line 117">Line 117</option>
+              <option value="Line 118">Line 118</option>
+              <option value="Line 119">Line 119</option>
+              <option value="Line 120">Line 120</option>
+              <option value="Line 121">Line 121</option>
+              <option value="Finishing">Finishing</option>
             </select>
           </div>
           <div>
@@ -326,11 +340,14 @@
           <label>Line</label>
           <select id="filterLine" onchange="renderReport()">
             <option value="">All Lines</option>
-            <option>PROD115</option><option>PROD116</option><option>PROD117</option>
-            <option>PROD118</option><option>PROD119</option><option>PROD120</option>
-            <option>PROD121</option><option>Line 115</option><option>Line 116</option>
-            <option>Line 117</option><option>Line 118</option><option>Line 119</option>
-            <option>Line 120</option><option>Line 121</option><option>Admin</option>
+            <option value="Line 115">Line 115</option>
+            <option value="Line 116">Line 116</option>
+            <option value="Line 117">Line 117</option>
+            <option value="Line 118">Line 118</option>
+            <option value="Line 119">Line 119</option>
+            <option value="Line 120">Line 120</option>
+            <option value="Line 121">Line 121</option>
+            <option value="Finishing">Finishing</option>
           </select>
         </div>
         <div>
@@ -374,14 +391,17 @@
         box.textContent = "Error: " + msg;
         box.className = "card";
       }
+      showNotice("Error: " + msg, "err");
     };
 
     window.addEventListener("unhandledrejection", function (e) {
+      var m = (e.reason && e.reason.message ? e.reason.message : e.reason);
       var box = document.getElementById("globalErr");
       if (box) {
-        box.textContent = "Promise Error: " + (e.reason && e.reason.message ? e.reason.message : e.reason);
+        box.textContent = "Promise Error: " + m;
         box.className = "card";
       }
+      showNotice("Promise Error: " + m, "err");
     });
 
     var API_URL = "https://script.google.com/macros/s/AKfycbxuAE88K-UjWAG2Sc7uvAJDWIugmlFumRr2_ZWaG3je9xhmnDdktzKEpig92vrCM0ts8Q/exec";
@@ -395,6 +415,17 @@
       "PROD120": "stone46",
       "PROD121": "lamp61",
       "Admin":   "sflboss99"
+    };
+
+    var USER_LINE_MAP = {
+      "PROD115": "Line 115",
+      "PROD116": "Line 116",
+      "PROD117": "Line 117",
+      "PROD118": "Line 118",
+      "PROD119": "Line 119",
+      "PROD120": "Line 120",
+      "PROD121": "Line 121",
+      "Admin":   "Line 115"
     };
 
     var state = {
@@ -423,12 +454,34 @@
         .join(", ");
     }
 
-    function notify(msg) {
+    function normalizeLineName(val) {
+      var v = cleanText(val);
+      if (!v) return "";
+      var m = v.match(/^(?:PROD|Line\s*)?(11[5-9]|12[0-1])$/i);
+      if (m) return "Line " + m[1];
+      if (v.toLowerCase() === "admin") return "Line 115";
+      return v;
+    }
+
+    function showNotice(msg, kind) {
+      var el = document.getElementById("liveNotice");
+      if (!el) return;
+      if (!state.user || !msg) {
+        el.className = "notice-banner hidden";
+        el.textContent = "";
+        return;
+      }
+      el.textContent = msg;
+      el.className = "notice-banner" + (kind === "err" ? " err" : (kind === "ok" ? " ok" : ""));
+    }
+
+    function notify(msg, kind) {
       var t = document.getElementById("toast");
       t.textContent = msg;
       t.className = "show";
       clearTimeout(toastTimer);
       toastTimer = setTimeout(function () { t.className = ""; }, 2600);
+      if (state.user) showNotice(msg, kind || "info");
     }
 
     function setStatus(id, msg, isErr) {
@@ -438,6 +491,7 @@
       lockedError[id] = !!isErr;
       el.textContent = msg;
       el.className = "status " + (isErr ? "err" : "ok");
+      if (msg) showNotice(msg, isErr ? "err" : "ok");
     }
 
     function togglePwd(btn) {
@@ -462,6 +516,7 @@
         document.getElementById("loginSection").className = "card";
         document.getElementById("workspaceSection").className = "hidden";
         document.getElementById("reportSection").className = "hidden";
+        showNotice("", "");
         return;
       }
       var isReport = name === "report";
@@ -472,6 +527,11 @@
       document.getElementById("navPortal").className = isReport ? "tab-btn" : "tab-btn active";
       document.getElementById("navReport").className = isReport ? "tab-btn active" : "tab-btn";
       if (isReport) renderReport();
+    }
+
+    function onAdminLineChange() {
+      var line = normalizeLineName(document.getElementById("adminLineSelect").value);
+      notify("Active line switched to " + line, "info");
     }
 
     function doLogin() {
@@ -493,7 +553,7 @@
 
       if (!matchedUser || PASS[matchedUser] !== p) {
         setStatus("loginStatus", "Invalid User ID or password.", true);
-        notify("Invalid login");
+        notify("Invalid login", "err");
         return;
       }
 
@@ -502,14 +562,17 @@
       lockedError = { entryStatus: false, orderStatus: false, reportStatus: false };
       document.getElementById("loginUserId").value = "";
       document.getElementById("loginPass").value = "";
-      document.getElementById("userBadge").textContent = matchedUser;
+      document.getElementById("userBadge").textContent = matchedUser + " • " + (USER_LINE_MAP[matchedUser] || "Line 115");
       document.getElementById("logoutBtn").className = "btn ghost";
       document.getElementById("adminOrderCard").className = state.isAdmin ? "card" : "card hidden";
       document.getElementById("adminLineWrap").className = state.isAdmin ? "" : "hidden";
-      document.getElementById("activeLineDisplay").value = matchedUser;
+      document.getElementById("activeLineDisplay").value = matchedUser + " (" + (USER_LINE_MAP[matchedUser] || "Line 115") + ")";
+      if (state.isAdmin) {
+        document.getElementById("adminLineSelect").value = "Line 115";
+      }
       closePreview();
       setStatus("loginStatus", "", false);
-      notify("Logged in as " + matchedUser);
+      notify("Logged in as " + matchedUser + " (" + (USER_LINE_MAP[matchedUser] || "Line 115") + ")", "ok");
       showSection("portal");
       syncData();
     }
@@ -528,13 +591,17 @@
       document.getElementById("logoutBtn").className = "btn ghost hidden";
       closePreview();
       showSection("portal");
-      notify("Logged out");
+      var t = document.getElementById("toast");
+      t.textContent = "Logged out";
+      t.className = "show";
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { t.className = ""; }, 2000);
     }
 
     function selectMode(type) {
       state.entryType = type;
       document.getElementById("entryHeading").textContent = type + " Entry";
-      notify(type + " Entry selected");
+      notify(type + " Entry selected", "info");
     }
 
     function normalizeOrder(o) {
@@ -549,8 +616,8 @@
 
     function syncData() {
       if (!state.user) return;
-      setStatus("entryStatus", "Syncing...", false);
-      setStatus("reportStatus", "Syncing...", false);
+      setStatus("entryStatus", "Syncing orders & entries...", false);
+      setStatus("reportStatus", "Syncing reports...", false);
       fetch(API_URL + "?action=getAll&t=" + Date.now())
         .then(function (res) { return res.json(); })
         .then(function (data) {
@@ -750,6 +817,7 @@
         if (typeof onDone === "function") onDone();
       }).catch(function (err) {
         setStatus("orderStatus", "Request error: " + err.message, true);
+        setStatus("entryStatus", "Request error: " + err.message, true);
       });
     }
 
@@ -781,7 +849,7 @@
       document.getElementById("entryColor").value = val;
       document.getElementById("quickColorInp").value = "";
       pushOrderUpdate(o, prevMeta);
-      notify("Color added: " + val);
+      notify("Color added: " + val, "ok");
       setTimeout(syncData, 3500);
     }
 
@@ -798,7 +866,7 @@
       renderColorAndSizeOptions(o);
       document.getElementById("quickSizeInp").value = "";
       pushOrderUpdate(o, prevMeta);
-      notify("Size added: " + val);
+      notify("Size added: " + val, "ok");
       setTimeout(syncData, 3500);
     }
 
@@ -856,7 +924,9 @@
         setStatus("entryStatus", "Type a valid Order No and select a Style first.", true);
         return;
       }
-      var line = state.isAdmin ? document.getElementById("adminLineSelect").value : state.user;
+      var line = state.isAdmin
+        ? normalizeLineName(document.getElementById("adminLineSelect").value)
+        : (USER_LINE_MAP[state.user] || normalizeLineName(state.user));
       var color = document.getElementById("entryColor").value;
       var inputs = document.querySelectorAll("#sizeInputs input[data-size]");
       var rows = [];
@@ -904,6 +974,7 @@
       bodyHtml += '<tr><td colspan="8"><strong>Total</strong></td><td><strong>' + totalQty + "</strong></td></tr>";
       document.getElementById("previewBody").innerHTML = bodyHtml;
       document.getElementById("previewModal").className = "modal-backdrop";
+      notify("Preview ready for " + line + " (" + totalQty + " pcs)", "info");
     }
 
     function confirmAndSubmit() {
@@ -916,7 +987,7 @@
         var inputs = document.querySelectorAll("#sizeInputs input[data-size]");
         for (var i = 0; i < inputs.length; i++) inputs[i].value = "";
         updateEntryTotal();
-        notify(state.entryType + " confirmed & saved!");
+        notify(state.entryType + " confirmed & saved!", "ok");
         setTimeout(syncData, 2500);
       });
     }
@@ -965,7 +1036,7 @@
       populateOrders();
 
       postToSheet(payload, function () {
-        notify(isEdit ? "Order update sent!" : "Order sent to sheet!");
+        notify(isEdit ? "Order update sent!" : "Order sent to sheet!", "ok");
         lockedError.orderStatus = false;
         setStatus("orderStatus", "Saved request sent. Verifying from Orders sheet...", false);
         if (!isEdit) clearOrderForm();
@@ -1022,6 +1093,7 @@
       document.getElementById("filterType").value = "";
       document.getElementById("filterUser").value = "";
       renderReport();
+      notify("Report filters reset", "info");
     }
 
     function isBalanceMode(val) {
@@ -1066,7 +1138,7 @@
         if (fBuyer && cleanText(r.Buyer) !== fBuyer) return false;
         if (fStyle && cleanText(r.Style) !== fStyle) return false;
         if (fOrder && cleanText(r.OrderNo) !== fOrder) return false;
-        if (fLine && cleanText(r.Line) !== fLine) return false;
+        if (fLine && normalizeLineName(r.Line) !== fLine) return false;
         if (!ignoreType && fType && !isBalanceMode(fType) && cleanText(r.EntryType) !== fType) return false;
         if (fUser && cleanText(r.User) !== fUser) return false;
         return true;
@@ -1092,10 +1164,11 @@
         var t = cleanText(r.EntryType);
         if (t !== cfg.typeA && t !== cfg.typeB) continue;
         var sz = cleanText(r.Size) || "Other";
-        var key = [r.Line, r.OrderNo, r.Buyer, r.Style, r.Color].join("|");
+        var normLine = normalizeLineName(r.Line);
+        var key = [normLine, r.OrderNo, r.Buyer, r.Style, r.Color].join("|");
         if (!groups[key]) {
           groups[key] = {
-            Line: r.Line || "", OrderNo: r.OrderNo || "", Buyer: r.Buyer || "",
+            Line: normLine, OrderNo: r.OrderNo || "", Buyer: r.Buyer || "",
             Style: r.Style || "", Color: r.Color || "",
             a: {}, b: {}, totalA: 0, totalB: 0
           };
@@ -1176,10 +1249,11 @@
       for (var i = 0; i < rows.length; i++) {
         var r = rows[i];
         var sz = cleanText(r.Size) || "Other";
-        var key = [r.EntryType, r.Line, r.OrderNo, r.Buyer, r.Style, r.Color, r.User].join("|");
+        var normLine = normalizeLineName(r.Line);
+        var key = [r.EntryType, normLine, r.OrderNo, r.Buyer, r.Style, r.Color, r.User].join("|");
         if (!groups[key]) {
           groups[key] = {
-            EntryType: r.EntryType || "", Line: r.Line || "", OrderNo: r.OrderNo || "",
+            EntryType: r.EntryType || "", Line: normLine, OrderNo: r.OrderNo || "",
             Buyer: r.Buyer || "", Style: r.Style || "", Color: r.Color || "",
             User: r.User || "", sizes: {}, total: 0
           };
@@ -1226,7 +1300,10 @@
       var fType = document.getElementById("filterType").value;
       var balMode = isBalanceMode(fType);
       var rows = getFilteredEntries(balMode);
-      if (!rows.length) return;
+      if (!rows.length) {
+        notify("No rows to export", "err");
+        return;
+      }
 
       if (balMode) {
         var cfg = getBalanceConfig(fType);
@@ -1247,20 +1324,23 @@
         a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" }));
         a.download = cfg.csvName;
         a.click();
+        notify("CSV downloaded: " + cfg.csvName, "ok");
         return;
       }
 
       var headers = ["Timestamp","EntryType","Line","OrderNo","Buyer","Style","Color","Size","Qty","User"];
       var lines = [headers.join(",")];
       for (var i = 0; i < rows.length; i++) {
+        var copyRow = Object.assign({}, rows[i], { Line: normalizeLineName(rows[i].Line) });
         lines.push(headers.map(function (h) {
-          return '"' + String(rows[i][h] == null ? "" : rows[i][h]).replace(/"/g, '""') + '"';
+          return '"' + String(copyRow[h] == null ? "" : copyRow[h]).replace(/"/g, '""') + '"';
         }).join(","));
       }
       var a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" }));
       a.download = "sfl_115_121_filtered_report.csv";
       a.click();
+      notify("CSV downloaded: sfl_115_121_filtered_report.csv", "ok");
     }
 
     closePreview();
