@@ -294,6 +294,7 @@
           <select id="filterType" onchange="renderReport()">
             <option value="">All Types</option>
             <option value="BALANCE_IO">Input - Output Balance</option>
+            <option value="BALANCE_II">Input - Iron Pass Balance</option>
             <option value="Input">Input</option>
             <option value="Output">Output</option>
             <option value="Iron Pass">Iron Pass</option>
@@ -666,6 +667,31 @@
       renderReport();
     }
 
+    function isBalanceMode(val) {
+      return val === "BALANCE_IO" || val === "BALANCE_II";
+    }
+
+    function getBalanceConfig(val) {
+      if (val === "BALANCE_II") {
+        return {
+          typeA: "Input",
+          typeB: "Iron Pass",
+          labelA: "Input",
+          labelB: "Iron Pass",
+          emptyMsg: "No Input/Iron Pass entries found.",
+          csvName: "sfl_115_121_input_iron_balance.csv"
+        };
+      }
+      return {
+        typeA: "Input",
+        typeB: "Output",
+        labelA: "Input",
+        labelB: "Output",
+        emptyMsg: "No Input/Output entries found.",
+        csvName: "sfl_115_121_input_output_balance.csv"
+      };
+    }
+
     function getFilteredEntries(ignoreType) {
       var fFrom = document.getElementById("filterFromDate").value;
       var fTo = document.getElementById("filterToDate").value;
@@ -684,7 +710,7 @@
         if (fStyle && String(r.Style || "").trim() !== fStyle) return false;
         if (fOrder && String(r.OrderNo || "").trim() !== fOrder) return false;
         if (fLine && String(r.Line || "").trim() !== fLine) return false;
-        if (!ignoreType && fType && fType !== "BALANCE_IO" && String(r.EntryType || "").trim() !== fType) return false;
+        if (!ignoreType && fType && !isBalanceMode(fType) && String(r.EntryType || "").trim() !== fType) return false;
         if (fUser && String(r.User || "").trim() !== fUser) return false;
         return true;
       });
@@ -702,55 +728,62 @@
       return sizeOrder.filter(function (sz) { return !!present[sz]; });
     }
 
-    function buildBalanceRows(rows, activeSizes) {
+    function groupBalanceData(rows, cfg) {
       var groups = {};
       for (var i = 0; i < rows.length; i++) {
         var r = rows[i];
         var t = String(r.EntryType || "").trim();
-        if (t !== "Input" && t !== "Output") continue;
+        if (t !== cfg.typeA && t !== cfg.typeB) continue;
         var sz = String(r.Size || "Other").trim() || "Other";
         var key = [r.Line, r.OrderNo, r.Buyer, r.Style, r.Color].join("|");
         if (!groups[key]) {
           groups[key] = {
             Line: r.Line || "", OrderNo: r.OrderNo || "", Buyer: r.Buyer || "",
             Style: r.Style || "", Color: r.Color || "",
-            inp: {}, out: {}, totalInp: 0, totalOut: 0
+            a: {}, b: {}, totalA: 0, totalB: 0
           };
         }
         var q = Number(r.Qty || 0);
-        if (t === "Input") {
-          groups[key].inp[sz] = (groups[key].inp[sz] || 0) + q;
-          groups[key].totalInp += q;
+        if (t === cfg.typeA) {
+          groups[key].a[sz] = (groups[key].a[sz] || 0) + q;
+          groups[key].totalA += q;
         } else {
-          groups[key].out[sz] = (groups[key].out[sz] || 0) + q;
-          groups[key].totalOut += q;
+          groups[key].b[sz] = (groups[key].b[sz] || 0) + q;
+          groups[key].totalB += q;
         }
       }
+      return groups;
+    }
 
+    function buildBalanceRows(rows, activeSizes, modeVal) {
+      var cfg = getBalanceConfig(modeVal);
+      var groups = groupBalanceData(rows, cfg);
       var keys = Object.keys(groups);
-      var headHtml = "<tr><th>Line</th><th>OrderNo</th><th>Buyer</th><th>Style</th><th>Color</th><th>Input</th><th>Output</th>";
+
+      var headHtml = "<tr><th>Line</th><th>OrderNo</th><th>Buyer</th><th>Style</th><th>Color</th><th>" +
+        cfg.labelA + "</th><th>" + cfg.labelB + "</th>";
       for (var s = 0; s < activeSizes.length; s++) headHtml += "<th>" + activeSizes[s] + " (Bal)</th>";
       headHtml += "<th>Balance</th></tr>";
       document.getElementById("reportHead").innerHTML = headHtml;
 
       if (!keys.length) {
-        document.getElementById("reportBody").innerHTML = '<tr><td colspan="' + (8 + activeSizes.length) + '">No Input/Output entries found.</td></tr>';
+        document.getElementById("reportBody").innerHTML = '<tr><td colspan="' + (8 + activeSizes.length) + '">' + cfg.emptyMsg + '</td></tr>';
         return;
       }
 
-      var bodyHtml = "", sumInp = 0, sumOut = 0, sumBal = 0, colBal = {};
+      var bodyHtml = "", sumA = 0, sumB = 0, sumBal = 0, colBal = {};
       for (var k = 0; k < keys.length; k++) {
         var g = groups[keys[k]];
-        var bal = g.totalInp - g.totalOut;
-        sumInp += g.totalInp; sumOut += g.totalOut; sumBal += bal;
+        var bal = g.totalA - g.totalB;
+        sumA += g.totalA; sumB += g.totalB; sumBal += bal;
 
         bodyHtml += "<tr><td>" + g.Line + "</td><td>" + g.OrderNo + "</td><td>" + g.Buyer +
-          "</td><td>" + g.Style + "</td><td><strong>" + g.Color + "</strong></td><td>" + g.totalInp +
-          "</td><td>" + g.totalOut + "</td>";
+          "</td><td>" + g.Style + "</td><td><strong>" + g.Color + "</strong></td><td>" + g.totalA +
+          "</td><td>" + g.totalB + "</td>";
 
         for (var s = 0; s < activeSizes.length; s++) {
           var sz = activeSizes[s];
-          var b = (g.inp[sz] || 0) - (g.out[sz] || 0);
+          var b = (g.a[sz] || 0) - (g.b[sz] || 0);
           colBal[sz] = (colBal[sz] || 0) + b;
           var cls = b < 0 ? "neg" : (b > 0 ? "pos" : "");
           bodyHtml += '<td class="' + cls + '">' + b + "</td>";
@@ -759,8 +792,8 @@
         bodyHtml += '<td class="' + totalCls + '">' + bal + "</td></tr>";
       }
 
-      bodyHtml += "<tr><td colspan='5'><strong>Total</strong></td><td><strong>" + sumInp +
-        "</strong></td><td><strong>" + sumOut + "</strong></td>";
+      bodyHtml += "<tr><td colspan='5'><strong>Total</strong></td><td><strong>" + sumA +
+        "</strong></td><td><strong>" + sumB + "</strong></td>";
       for (var s = 0; s < activeSizes.length; s++) {
         var v = colBal[activeSizes[s]] || 0;
         bodyHtml += '<td class="' + (v < 0 ? "neg" : "pos") + '"><strong>' + v + "</strong></td>";
@@ -773,12 +806,12 @@
       if (!state.user) return;
       populateReportFilters();
       var fType = document.getElementById("filterType").value;
-      var isBalanceMode = fType === "BALANCE_IO";
-      var rows = getFilteredEntries(isBalanceMode);
+      var balMode = isBalanceMode(fType);
+      var rows = getFilteredEntries(balMode);
       var activeSizes = getActiveSizes(rows);
 
-      if (isBalanceMode) {
-        buildBalanceRows(rows, activeSizes);
+      if (balMode) {
+        buildBalanceRows(rows, activeSizes, fType);
         return;
       }
 
@@ -834,34 +867,28 @@
     function exportCsv() {
       if (!state.user) return;
       var fType = document.getElementById("filterType").value;
-      var isBalanceMode = fType === "BALANCE_IO";
-      var rows = getFilteredEntries(isBalanceMode);
+      var balMode = isBalanceMode(fType);
+      var rows = getFilteredEntries(balMode);
       if (!rows.length) return;
 
-      if (isBalanceMode) {
+      if (balMode) {
+        var cfg = getBalanceConfig(fType);
         var sizes = getActiveSizes(rows);
-        var groups = {};
-        rows.forEach(function (r) {
-          var t = String(r.EntryType || "").trim();
-          if (t !== "Input" && t !== "Output") return;
-          var key = [r.Line, r.OrderNo, r.Buyer, r.Style, r.Color].join("|");
-          if (!groups[key]) groups[key] = { Line: r.Line || "", OrderNo: r.OrderNo || "", Buyer: r.Buyer || "", Style: r.Style || "", Color: r.Color || "", inp: {}, out: {}, ti: 0, to: 0 };
-          var sz = String(r.Size || "Other").trim() || "Other", q = Number(r.Qty || 0);
-          if (t === "Input") { groups[key].inp[sz] = (groups[key].inp[sz] || 0) + q; groups[key].ti += q; }
-          else { groups[key].out[sz] = (groups[key].out[sz] || 0) + q; groups[key].to += q; }
-        });
-        var headers = ["Line","OrderNo","Buyer","Style","Color","Input","Output"].concat(sizes.map(function (s) { return s + "_Bal"; })).concat(["Balance"]);
+        var groups = groupBalanceData(rows, cfg);
+        var headers = ["Line","OrderNo","Buyer","Style","Color",cfg.labelA,cfg.labelB]
+          .concat(sizes.map(function (s) { return s + "_Bal"; }))
+          .concat(["Balance"]);
         var lines = [headers.join(",")];
         Object.keys(groups).forEach(function (k) {
           var g = groups[k];
-          var row = [g.Line, g.OrderNo, g.Buyer, g.Style, g.Color, g.ti, g.to];
-          sizes.forEach(function (s) { row.push((g.inp[s] || 0) - (g.out[s] || 0)); });
-          row.push(g.ti - g.to);
+          var row = [g.Line, g.OrderNo, g.Buyer, g.Style, g.Color, g.totalA, g.totalB];
+          sizes.forEach(function (s) { row.push((g.a[s] || 0) - (g.b[s] || 0)); });
+          row.push(g.totalA - g.totalB);
           lines.push(row.map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(","));
         });
         var a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" }));
-        a.download = "sfl_115_121_balance_report.csv";
+        a.download = cfg.csvName;
         a.click();
         return;
       }
