@@ -45,7 +45,9 @@
       border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 14px;
     }
     .btn.secondary { background: var(--primary); }
+    .btn.warn { background: var(--warn); }
     .btn.ghost { background: #e2e8f0; color: var(--text); }
+    .btn.sm { padding: 8px 12px; font-size: 12px; }
     .row-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
     .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
     .tab-btn {
@@ -71,6 +73,10 @@
     .size-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(95px, 1fr)); gap: 8px; margin-top: 12px; }
     .size-box { border: 1px solid var(--border); border-radius: 10px; padding: 8px; background: #f8fafc; }
     .size-box span { display: block; font-size: 12px; font-weight: 800; margin-bottom: 4px; }
+    .quick-add-box {
+      margin-top: 10px; padding: 10px 12px; border: 1px dashed var(--border);
+      border-radius: 12px; background: #f8fafc;
+    }
     .entry-total-bar {
       margin-top: 10px; padding: 10px 14px; border-radius: 10px;
       background: #eff6ff; border: 1px solid #93c5fd; color: var(--primary);
@@ -217,8 +223,20 @@
             </select>
           </div>
           <div>
-            <label>Order No</label>
-            <select id="entryOrder" onchange="onOrderChange()"></select>
+            <label>Order No (Type or Select)</label>
+            <input id="entryOrder" list="orderList" placeholder="Type Order No..." autocomplete="off" oninput="onOrderChange()" onchange="onOrderChange()" onfocus="this.select()" />
+            <datalist id="orderList"></datalist>
+          </div>
+          <div>
+            <label>Buyer (Auto Fixed)</label>
+            <input id="entryBuyer" readonly placeholder="Auto-filled from Order No" />
+          </div>
+        </div>
+
+        <div class="grid" style="margin-top:10px;">
+          <div>
+            <label>Style (Select Style)</label>
+            <select id="entryStyle" onchange="onStyleChange()"></select>
           </div>
           <div>
             <label>Color</label>
@@ -226,9 +244,23 @@
           </div>
         </div>
 
-        <div class="grid" style="margin-top:10px;">
-          <div><label>Buyer</label><input id="entryBuyer" readonly /></div>
-          <div><label>Style</label><input id="entryStyle" readonly /></div>
+        <div class="quick-add-box">
+          <div class="grid">
+            <div>
+              <label>Missing Color (Add to Style)</label>
+              <input id="quickColorInp" placeholder="e.g. Maroon" />
+            </div>
+            <div style="display:flex;align-items:flex-end;">
+              <button class="btn ghost sm" type="button" onclick="quickAddColor()">+ Add Color</button>
+            </div>
+            <div>
+              <label>Missing Size (Add to Style)</label>
+              <input id="quickSizeInp" placeholder="e.g. 7XL" />
+            </div>
+            <div style="display:flex;align-items:flex-end;">
+              <button class="btn ghost sm" type="button" onclick="quickAddSize()">+ Add Size</button>
+            </div>
+          </div>
         </div>
 
         <div id="sizeInputs" class="size-grid"></div>
@@ -245,16 +277,25 @@
       </div>
 
       <div id="adminOrderCard" class="card hidden">
-        <h2>Add New Order</h2>
+        <h2>Add / Edit Order (Colors &amp; Sizes)</h2>
+        <div class="grid" style="margin-bottom:10px;">
+          <div>
+            <label>Edit Existing Order / Style</label>
+            <select id="editOrderSelect" onchange="loadOrderForEdit()">
+              <option value="">-- New Order --</option>
+            </select>
+          </div>
+        </div>
         <div class="grid">
           <div><label>Order No</label><input id="ordNo" placeholder="e.g. SFL-11501" /></div>
           <div><label>Buyer</label><input id="ordBuyer" placeholder="e.g. Wrangler / PUMA" /></div>
           <div><label>Style</label><input id="ordStyle" placeholder="e.g. ST-900" /></div>
           <div><label>Colors (comma separated)</label><input id="ordColors" placeholder="Black, Navy, Olive" /></div>
-          <div><label>Sizes (comma separated)</label><input id="ordSizes" placeholder="S, M, L, XL, XXL" /></div>
+          <div><label>Sizes (comma separated)</label><input id="ordSizes" placeholder="S, M, L, XL, XXL, 7XL" /></div>
         </div>
         <div class="row-actions">
-          <button class="btn secondary" type="button" onclick="submitOrder()">Save Order</button>
+          <button id="saveOrderBtn" class="btn secondary" type="button" onclick="submitOrder()">Save Order</button>
+          <button class="btn ghost" type="button" onclick="clearOrderForm()">Clear / New</button>
         </div>
         <div id="orderStatus" class="status"></div>
       </div>
@@ -361,7 +402,8 @@
       entryType: "Input",
       orders: [],
       entries: [],
-      pendingRows: []
+      pendingRows: [],
+      lastOrderNo: ""
     };
 
     var toastTimer = null;
@@ -447,6 +489,7 @@
       state.orders = [];
       state.entries = [];
       state.pendingRows = [];
+      state.lastOrderNo = "";
       document.getElementById("reportBody").innerHTML = "";
       document.getElementById("userBadge").textContent = "Locked";
       document.getElementById("logoutBtn").className = "btn ghost hidden";
@@ -472,7 +515,7 @@
           state.entries = Array.isArray(data.entries) ? data.entries : [];
           populateOrders();
           renderReport();
-          setStatus("entryStatus", "Synced: " + state.orders.length + " orders.", false);
+          setStatus("entryStatus", "Synced: " + state.orders.length + " rows.", false);
           setStatus("reportStatus", "Synced: " + state.entries.length + " rows.", false);
         })
         .catch(function (err) {
@@ -482,21 +525,66 @@
     }
 
     function populateOrders() {
-      var sel = document.getElementById("entryOrder");
-      sel.innerHTML = "";
+      var list = document.getElementById("orderList");
+      var inp = document.getElementById("entryOrder");
+      var editSel = document.getElementById("editOrderSelect");
+      var prevEdit = editSel ? editSel.value : "";
+
+      list.innerHTML = "";
+      if (editSel) editSel.innerHTML = '<option value="">-- New Order --</option>';
+
       if (!state.orders.length) {
-        sel.innerHTML = '<option value="">No orders found</option>';
+        inp.value = "";
+        state.lastOrderNo = "";
+        document.getElementById("entryBuyer").value = "";
+        document.getElementById("entryStyle").innerHTML = "";
+        document.getElementById("entryColor").innerHTML = "";
+        document.getElementById("sizeInputs").innerHTML = "";
         updateEntryTotal();
         return;
       }
+
+      var seen = {};
+      var uniqueOrderNos = [];
       for (var i = 0; i < state.orders.length; i++) {
         var o = state.orders[i];
+        var ordNo = String(o.OrderNo || "").trim();
+        if (editSel) {
+          var eOpt = document.createElement("option");
+          eOpt.value = String(i);
+          eOpt.textContent = ordNo + (o.Style ? " - " + o.Style : "");
+          editSel.appendChild(eOpt);
+        }
+        if (!ordNo || seen[ordNo]) continue;
+        seen[ordNo] = true;
+        uniqueOrderNos.push(ordNo);
+
         var opt = document.createElement("option");
-        opt.value = String(i);
-        opt.textContent = (o.OrderNo || "") + " - " + (o.Style || "");
-        sel.appendChild(opt);
+        opt.value = ordNo;
+        list.appendChild(opt);
       }
+
+      if (editSel && prevEdit !== "" && state.orders[Number(prevEdit)]) {
+        editSel.value = prevEdit;
+      }
+      if (!inp.value && uniqueOrderNos.length) {
+        inp.value = uniqueOrderNos[0];
+      }
+      state.lastOrderNo = "";
       onOrderChange();
+    }
+
+    function getOrdersByNo(ordNo) {
+      var q = String(ordNo || "").replace(/^\s+|\s+$/g, "").toLowerCase();
+      if (!q) return [];
+      var matches = [];
+      for (var i = 0; i < state.orders.length; i++) {
+        var o = state.orders[i];
+        if (String(o.OrderNo || "").trim().toLowerCase() === q) {
+          matches.push({ idx: i, order: o });
+        }
+      }
+      return matches;
     }
 
     function updateEntryTotal() {
@@ -511,38 +599,180 @@
     }
 
     function onOrderChange() {
-      var idx = Number(document.getElementById("entryOrder").value || 0);
-      var o = state.orders[idx];
-      if (!o) return;
-      document.getElementById("entryBuyer").value = o.Buyer || "";
-      document.getElementById("entryStyle").value = o.Style || "";
+      var raw = document.getElementById("entryOrder").value.replace(/^\s+|\s+$/g, "");
+      var matches = getOrdersByNo(raw);
+      var styleSel = document.getElementById("entryStyle");
 
+      if (!matches.length) {
+        state.lastOrderNo = "";
+        document.getElementById("entryBuyer").value = "";
+        styleSel.innerHTML = "";
+        document.getElementById("entryColor").innerHTML = "";
+        document.getElementById("sizeInputs").innerHTML = "";
+        updateEntryTotal();
+        return;
+      }
+
+      var key = raw.toLowerCase();
+      if (state.lastOrderNo === key && styleSel.options.length) return;
+      state.lastOrderNo = key;
+
+      document.getElementById("entryBuyer").value = matches[0].order.Buyer || "";
+
+      styleSel.innerHTML = "";
+      for (var i = 0; i < matches.length; i++) {
+        var opt = document.createElement("option");
+        opt.value = String(matches[i].idx);
+        opt.textContent = matches[i].order.Style || "(No Style)";
+        styleSel.appendChild(opt);
+      }
+      onStyleChange();
+    }
+
+    function renderColorAndSizeOptions(o) {
+      var colorSel = document.getElementById("entryColor");
+      var prevColor = colorSel.value;
       var colors = String(o.Colors || "Default").split(",");
       var colorHtml = "";
       for (var c = 0; c < colors.length; c++) {
         var ct = colors[c].replace(/^\s+|\s+$/g, "");
         if (ct) colorHtml += "<option>" + ct + "</option>";
       }
-      document.getElementById("entryColor").innerHTML = colorHtml;
+      colorSel.innerHTML = colorHtml;
+      if (prevColor && Array.prototype.some.call(colorSel.options, function (op) { return op.value === prevColor; })) {
+        colorSel.value = prevColor;
+      }
+
+      var prevVals = {};
+      document.querySelectorAll("#sizeInputs input[data-size]").forEach(function (inp) {
+        prevVals[inp.getAttribute("data-size")] = inp.value;
+      });
 
       var sizes = String(o.Sizes || "S,M,L,XL").split(",");
       var sizeHtml = "";
       for (var s = 0; s < sizes.length; s++) {
         var st = sizes[s].replace(/^\s+|\s+$/g, "");
         if (st) {
-          sizeHtml += '<div class="size-box"><span>' + st + '</span><input type="number" min="0" data-size="' + st + '" placeholder="0" oninput="updateEntryTotal()" /></div>';
+          var v = prevVals[st] ? ' value="' + prevVals[st] + '"' : "";
+          sizeHtml += '<div class="size-box"><span>' + st + '</span><input type="number" min="0" data-size="' + st + '" placeholder="0"' + v + ' oninput="updateEntryTotal()" /></div>';
         }
       }
       document.getElementById("sizeInputs").innerHTML = sizeHtml;
       updateEntryTotal();
     }
 
+    function onStyleChange() {
+      var styleVal = document.getElementById("entryStyle").value;
+      if (styleVal === "") {
+        document.getElementById("entryColor").innerHTML = "";
+        document.getElementById("sizeInputs").innerHTML = "";
+        updateEntryTotal();
+        return;
+      }
+      var o = state.orders[Number(styleVal)];
+      if (!o) return;
+      document.getElementById("entryBuyer").value = o.Buyer || "";
+      renderColorAndSizeOptions(o);
+    }
+
+    function appendUniqueCsv(existing, newItem) {
+      var list = String(existing || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+      var exists = list.some(function (x) { return x.toLowerCase() === newItem.toLowerCase(); });
+      if (!exists) list.push(newItem);
+      return list.join(", ");
+    }
+
+    function pushOrderUpdate(o) {
+      fetch(API_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "updateOrder",
+          orderNo: o.OrderNo || "",
+          buyer: o.Buyer || "",
+          style: o.Style || "",
+          colors: o.Colors || "",
+          sizes: o.Sizes || ""
+        })
+      });
+    }
+
+    function quickAddColor() {
+      var styleVal = document.getElementById("entryStyle").value;
+      var o = styleVal !== "" ? state.orders[Number(styleVal)] : null;
+      var val = document.getElementById("quickColorInp").value.replace(/^\s+|\s+$/g, "");
+      if (!o || !val) {
+        setStatus("entryStatus", "Select Order/Style and enter a color.", true);
+        return;
+      }
+      o.Colors = appendUniqueCsv(o.Colors, val);
+      renderColorAndSizeOptions(o);
+      document.getElementById("entryColor").value = val;
+      document.getElementById("quickColorInp").value = "";
+      if (state.isAdmin) pushOrderUpdate(o);
+      notify("Color added: " + val);
+    }
+
+    function quickAddSize() {
+      var styleVal = document.getElementById("entryStyle").value;
+      var o = styleVal !== "" ? state.orders[Number(styleVal)] : null;
+      var val = document.getElementById("quickSizeInp").value.replace(/^\s+|\s+$/g, "");
+      if (!o || !val) {
+        setStatus("entryStatus", "Select Order/Style and enter a size.", true);
+        return;
+      }
+      o.Sizes = appendUniqueCsv(o.Sizes, val);
+      renderColorAndSizeOptions(o);
+      document.getElementById("quickSizeInp").value = "";
+      if (state.isAdmin) pushOrderUpdate(o);
+      notify("Size added: " + val);
+    }
+
+    function loadOrderForEdit() {
+      var sel = document.getElementById("editOrderSelect");
+      var btn = document.getElementById("saveOrderBtn");
+      var ordNoInp = document.getElementById("ordNo");
+      if (!sel) return;
+
+      if (sel.value === "") {
+        ordNoInp.readOnly = false;
+        if (btn) btn.textContent = "Save Order";
+        return;
+      }
+      var o = state.orders[Number(sel.value)];
+      if (!o) return;
+      ordNoInp.value = o.OrderNo || "";
+      ordNoInp.readOnly = true;
+      document.getElementById("ordBuyer").value = o.Buyer || "";
+      document.getElementById("ordStyle").value = o.Style || "";
+      document.getElementById("ordColors").value = o.Colors || "";
+      document.getElementById("ordSizes").value = o.Sizes || "";
+      if (btn) btn.textContent = "Update Order";
+      setStatus("orderStatus", "Editing " + (o.OrderNo || "") + " — update Colors/Sizes and click Update Order.", false);
+    }
+
+    function clearOrderForm() {
+      var sel = document.getElementById("editOrderSelect");
+      var ordNoInp = document.getElementById("ordNo");
+      var btn = document.getElementById("saveOrderBtn");
+      if (sel) sel.value = "";
+      ordNoInp.value = "";
+      ordNoInp.readOnly = false;
+      document.getElementById("ordBuyer").value = "";
+      document.getElementById("ordStyle").value = "";
+      document.getElementById("ordColors").value = "";
+      document.getElementById("ordSizes").value = "";
+      if (btn) btn.textContent = "Save Order";
+      setStatus("orderStatus", "", false);
+    }
+
     function openPreview() {
       if (!state.user) return;
-      var idx = Number(document.getElementById("entryOrder").value || 0);
-      var o = state.orders[idx];
+      var styleVal = document.getElementById("entryStyle").value;
+      var o = styleVal !== "" ? state.orders[Number(styleVal)] : null;
       if (!o) {
-        setStatus("entryStatus", "Select an order first.", true);
+        setStatus("entryStatus", "Type a valid Order No and select a Style first.", true);
         return;
       }
       var line = state.isAdmin ? document.getElementById("adminLineSelect").value : state.user;
@@ -617,8 +847,10 @@
 
     function submitOrder() {
       if (!state.isAdmin) return;
+      var sel = document.getElementById("editOrderSelect");
+      var isEdit = !!(sel && sel.value !== "");
       var payload = {
-        action: "addOrder",
+        action: isEdit ? "updateOrder" : "addOrder",
         orderNo: document.getElementById("ordNo").value.replace(/^\s+|\s+$/g, ""),
         buyer: document.getElementById("ordBuyer").value.replace(/^\s+|\s+$/g, ""),
         style: document.getElementById("ordStyle").value.replace(/^\s+|\s+$/g, ""),
@@ -635,8 +867,8 @@
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify(payload)
       }).then(function () {
-        document.getElementById("ordNo").value = "";
-        notify("Order sent to sheet!");
+        notify(isEdit ? "Order update sent!" : "Order sent to sheet!");
+        if (!isEdit) clearOrderForm();
         setTimeout(syncData, 1500);
       });
     }
