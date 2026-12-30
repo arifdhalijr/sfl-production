@@ -376,6 +376,14 @@
       }
     };
 
+    window.addEventListener("unhandledrejection", function (e) {
+      var box = document.getElementById("globalErr");
+      if (box) {
+        box.textContent = "Promise Error: " + (e.reason && e.reason.message ? e.reason.message : e.reason);
+        box.className = "card";
+      }
+    });
+
     var API_URL = "https://script.google.com/macros/s/AKfycbxuAE88K-UjWAG2Sc7uvAJDWIugmlFumRr2_ZWaG3je9xhmnDdktzKEpig92vrCM0ts8Q/exec";
 
     var PASS = {
@@ -400,7 +408,21 @@
       editSnapshot: null
     };
 
+    var lockedError = { entryStatus: false, orderStatus: false, reportStatus: false };
     var toastTimer = null;
+
+    function cleanText(v) {
+      return String(v == null ? "" : v).replace(/^\s+|\s+$/g, "");
+    }
+
+    function cleanCsvText(v) {
+      return String(v == null ? "" : v)
+        .split(",")
+        .map(function (x) { return cleanText(x); })
+        .filter(Boolean)
+        .join(", ");
+    }
+
     function notify(msg) {
       var t = document.getElementById("toast");
       t.textContent = msg;
@@ -412,6 +434,8 @@
     function setStatus(id, msg, isErr) {
       var el = document.getElementById(id);
       if (!el) return;
+      if (lockedError[id] && !isErr && msg.indexOf("Syncing") === -1) return;
+      lockedError[id] = !!isErr;
       el.textContent = msg;
       el.className = "status " + (isErr ? "err" : "ok");
     }
@@ -451,8 +475,8 @@
     }
 
     function doLogin() {
-      var rawU = document.getElementById("loginUserId").value.replace(/^\s+|\s+$/g, "");
-      var p = document.getElementById("loginPass").value.replace(/^\s+|\s+$/g, "");
+      var rawU = cleanText(document.getElementById("loginUserId").value);
+      var p = cleanText(document.getElementById("loginPass").value);
       if (!rawU || !p) {
         setStatus("loginStatus", "Please enter User ID and password.", true);
         return;
@@ -475,6 +499,7 @@
 
       state.user = matchedUser;
       state.isAdmin = matchedUser === "Admin";
+      lockedError = { entryStatus: false, orderStatus: false, reportStatus: false };
       document.getElementById("loginUserId").value = "";
       document.getElementById("loginPass").value = "";
       document.getElementById("userBadge").textContent = matchedUser;
@@ -497,6 +522,7 @@
       state.pendingRows = [];
       state.lastOrderNo = "";
       state.editSnapshot = null;
+      lockedError = { entryStatus: false, orderStatus: false, reportStatus: false };
       document.getElementById("reportBody").innerHTML = "";
       document.getElementById("userBadge").textContent = "Locked";
       document.getElementById("logoutBtn").className = "btn ghost hidden";
@@ -513,11 +539,11 @@
 
     function normalizeOrder(o) {
       return {
-        OrderNo: String(o.OrderNo || o.orderNo || "").trim(),
-        Buyer: String(o.Buyer || o.buyer || "").trim(),
-        Style: String(o.Style || o.style || "").trim(),
-        Colors: String(o.Colors || o.colors || "").trim(),
-        Sizes: String(o.Sizes || o.sizes || "").trim()
+        OrderNo: cleanText(o.OrderNo || o.orderNo),
+        Buyer: cleanText(o.Buyer || o.buyer),
+        Style: cleanText(o.Style || o.style),
+        Colors: cleanCsvText(o.Colors || o.colors),
+        Sizes: cleanCsvText(o.Sizes || o.sizes)
       };
     }
 
@@ -533,6 +559,8 @@
           state.entries = Array.isArray(data.entries) ? data.entries : [];
           populateOrders();
           renderReport();
+          lockedError.entryStatus = false;
+          lockedError.reportStatus = false;
           setStatus("entryStatus", "Synced: " + state.orders.length + " orders.", false);
           setStatus("reportStatus", "Synced: " + state.entries.length + " rows.", false);
         })
@@ -572,7 +600,7 @@
 
       for (var i = 0; i < state.orders.length; i++) {
         var o = state.orders[i];
-        var ordNo = String(o.OrderNo || "").trim();
+        var ordNo = cleanText(o.OrderNo);
         if (editSel) {
           var eOpt = document.createElement("option");
           eOpt.value = String(i);
@@ -602,12 +630,12 @@
     }
 
     function getOrdersByNo(ordNo) {
-      var q = String(ordNo || "").replace(/^\s+|\s+$/g, "").toLowerCase();
+      var q = cleanText(ordNo).toLowerCase();
       if (!q) return [];
       var matches = [];
       for (var i = 0; i < state.orders.length; i++) {
         var o = state.orders[i];
-        if (String(o.OrderNo || "").trim().toLowerCase() === q) {
+        if (cleanText(o.OrderNo).toLowerCase() === q) {
           matches.push({ idx: i, order: o });
         }
       }
@@ -626,7 +654,7 @@
     }
 
     function onOrderChange() {
-      var raw = document.getElementById("entryOrder").value.replace(/^\s+|\s+$/g, "");
+      var raw = cleanText(document.getElementById("entryOrder").value);
       var matches = getOrdersByNo(raw);
       var styleSel = document.getElementById("entryStyle");
 
@@ -665,7 +693,7 @@
       var colors = String(o.Colors || "Default").split(",");
       var colorHtml = "";
       for (var c = 0; c < colors.length; c++) {
-        var ct = colors[c].replace(/^\s+|\s+$/g, "");
+        var ct = cleanText(colors[c]);
         if (ct) colorHtml += "<option>" + ct + "</option>";
       }
       colorSel.innerHTML = colorHtml;
@@ -681,7 +709,7 @@
       var sizes = String(o.Sizes || "S,M,L,XL").split(",");
       var sizeHtml = "";
       for (var s = 0; s < sizes.length; s++) {
-        var st = sizes[s].replace(/^\s+|\s+$/g, "");
+        var st = cleanText(sizes[s]);
         if (st) {
           var v = prevVals[st] ? ' value="' + prevVals[st] + '"' : "";
           sizeHtml += '<div class="size-box"><span>' + st + '</span><input type="number" min="0" data-size="' + st + '" placeholder="0"' + v + ' oninput="updateEntryTotal()" /></div>';
@@ -706,7 +734,7 @@
     }
 
     function appendUniqueCsv(existing, newItem) {
-      var list = String(existing || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+      var list = String(existing || "").split(",").map(function (x) { return cleanText(x); }).filter(Boolean);
       var exists = list.some(function (x) { return x.toLowerCase() === newItem.toLowerCase(); });
       if (!exists) list.push(newItem);
       return list.join(", ");
@@ -726,49 +754,52 @@
     }
 
     function pushOrderUpdate(o, prevMeta) {
+      var meta = prevMeta || state.editSnapshot || null;
       postToSheet({
         action: "updateOrder",
-        orderNo: o.OrderNo || "",
-        prevOrderNo: prevMeta && prevMeta.OrderNo ? prevMeta.OrderNo : (o.OrderNo || ""),
-        buyer: o.Buyer || "",
-        style: o.Style || "",
-        prevStyle: prevMeta && prevMeta.Style ? prevMeta.Style : (o.Style || ""),
-        colors: o.Colors || "",
-        sizes: o.Sizes || ""
+        orderNo: cleanText(o.OrderNo),
+        prevOrderNo: cleanText((meta && meta.OrderNo) || o.OrderNo),
+        buyer: cleanText(o.Buyer),
+        style: cleanText(o.Style),
+        prevStyle: cleanText((meta && meta.Style) || o.Style),
+        colors: cleanCsvText(o.Colors),
+        sizes: cleanCsvText(o.Sizes)
       });
     }
 
     function quickAddColor() {
       var styleVal = document.getElementById("entryStyle").value;
       var o = styleVal !== "" ? state.orders[Number(styleVal)] : null;
-      var val = document.getElementById("quickColorInp").value.replace(/^\s+|\s+$/g, "");
+      var val = cleanText(document.getElementById("quickColorInp").value);
       if (!o || !val) {
         setStatus("entryStatus", "Select Order/Style and enter a color.", true);
         return;
       }
+      var prevMeta = { OrderNo: o.OrderNo, Style: o.Style };
       o.Colors = appendUniqueCsv(o.Colors, val);
       renderColorAndSizeOptions(o);
       document.getElementById("entryColor").value = val;
       document.getElementById("quickColorInp").value = "";
-      pushOrderUpdate(o, null);
+      pushOrderUpdate(o, prevMeta);
       notify("Color added: " + val);
-      setTimeout(syncData, 2500);
+      setTimeout(syncData, 3500);
     }
 
     function quickAddSize() {
       var styleVal = document.getElementById("entryStyle").value;
       var o = styleVal !== "" ? state.orders[Number(styleVal)] : null;
-      var val = document.getElementById("quickSizeInp").value.replace(/^\s+|\s+$/g, "");
+      var val = cleanText(document.getElementById("quickSizeInp").value);
       if (!o || !val) {
         setStatus("entryStatus", "Select Order/Style and enter a size.", true);
         return;
       }
+      var prevMeta = { OrderNo: o.OrderNo, Style: o.Style };
       o.Sizes = appendUniqueCsv(o.Sizes, val);
       renderColorAndSizeOptions(o);
       document.getElementById("quickSizeInp").value = "";
-      pushOrderUpdate(o, null);
+      pushOrderUpdate(o, prevMeta);
       notify("Size added: " + val);
-      setTimeout(syncData, 2500);
+      setTimeout(syncData, 3500);
     }
 
     function loadOrderForEdit() {
@@ -796,6 +827,7 @@
       document.getElementById("ordColors").value = o.Colors || "";
       document.getElementById("ordSizes").value = o.Sizes || "";
       if (btn) btn.textContent = "Update Order";
+      lockedError.orderStatus = false;
       setStatus("orderStatus", "Editing " + (o.OrderNo || "") + " — update Colors/Sizes and click Update Order.", false);
     }
 
@@ -812,6 +844,7 @@
       document.getElementById("ordColors").value = "";
       document.getElementById("ordSizes").value = "";
       if (btn) btn.textContent = "Save Order";
+      lockedError.orderStatus = false;
       setStatus("orderStatus", "", false);
     }
 
@@ -884,7 +917,7 @@
         for (var i = 0; i < inputs.length; i++) inputs[i].value = "";
         updateEntryTotal();
         notify(state.entryType + " confirmed & saved!");
-        setTimeout(syncData, 2000);
+        setTimeout(syncData, 2500);
       });
     }
 
@@ -897,13 +930,13 @@
 
       var payload = {
         action: isEdit ? "updateOrder" : "addOrder",
-        orderNo: document.getElementById("ordNo").value.replace(/^\s+|\s+$/g, ""),
-        prevOrderNo: prevOrder ? (prevOrder.OrderNo || "") : "",
-        buyer: document.getElementById("ordBuyer").value.replace(/^\s+|\s+$/g, ""),
-        style: document.getElementById("ordStyle").value.replace(/^\s+|\s+$/g, ""),
-        prevStyle: prevOrder ? (prevOrder.Style || "") : "",
-        colors: document.getElementById("ordColors").value.replace(/^\s+|\s+$/g, ""),
-        sizes: document.getElementById("ordSizes").value.replace(/^\s+|\s+$/g, "")
+        orderNo: cleanText(document.getElementById("ordNo").value),
+        prevOrderNo: prevOrder ? cleanText(prevOrder.OrderNo) : "",
+        buyer: cleanText(document.getElementById("ordBuyer").value),
+        style: cleanText(document.getElementById("ordStyle").value),
+        prevStyle: prevOrder ? cleanText(prevOrder.Style) : "",
+        colors: cleanCsvText(document.getElementById("ordColors").value),
+        sizes: cleanCsvText(document.getElementById("ordSizes").value)
       };
 
       if (!payload.orderNo) {
@@ -917,8 +950,7 @@
         prevOrder.Style = payload.style;
         prevOrder.Colors = payload.colors;
         prevOrder.Sizes = payload.sizes;
-        state.lastOrderNo = "";
-        populateOrders();
+        state.editSnapshot = { OrderNo: payload.orderNo, Style: payload.style };
       } else {
         state.orders.push({
           OrderNo: payload.orderNo,
@@ -927,15 +959,17 @@
           Colors: payload.colors,
           Sizes: payload.sizes
         });
-        state.lastOrderNo = "";
-        populateOrders();
       }
+
+      state.lastOrderNo = "";
+      populateOrders();
 
       postToSheet(payload, function () {
         notify(isEdit ? "Order update sent!" : "Order sent to sheet!");
-        setStatus("orderStatus", isEdit ? "Update sent. Syncing sheet..." : "Order sent. Syncing sheet...", false);
+        lockedError.orderStatus = false;
+        setStatus("orderStatus", "Saved request sent. Verifying from Orders sheet...", false);
         if (!isEdit) clearOrderForm();
-        setTimeout(syncData, 2500);
+        setTimeout(syncData, 3500);
       });
     }
 
@@ -967,10 +1001,10 @@
       var buyers = {}, styles = {}, orders = {}, users = {};
       for (var i = 0; i < state.entries.length; i++) {
         var r = state.entries[i];
-        if (r.Buyer) buyers[String(r.Buyer).trim()] = 1;
-        if (r.Style) styles[String(r.Style).trim()] = 1;
-        if (r.OrderNo) orders[String(r.OrderNo).trim()] = 1;
-        if (r.User) users[String(r.User).trim()] = 1;
+        if (r.Buyer) buyers[cleanText(r.Buyer)] = 1;
+        if (r.Style) styles[cleanText(r.Style)] = 1;
+        if (r.OrderNo) orders[cleanText(r.OrderNo)] = 1;
+        if (r.User) users[cleanText(r.User)] = 1;
       }
       fillSelect("filterBuyer", buyers, "All Buyers");
       fillSelect("filterStyle", styles, "All Styles");
@@ -1029,12 +1063,12 @@
         var d = parseRowDate(r.Timestamp);
         if (fFrom && (!d || d < fFrom)) return false;
         if (fTo && (!d || d > fTo)) return false;
-        if (fBuyer && String(r.Buyer || "").trim() !== fBuyer) return false;
-        if (fStyle && String(r.Style || "").trim() !== fStyle) return false;
-        if (fOrder && String(r.OrderNo || "").trim() !== fOrder) return false;
-        if (fLine && String(r.Line || "").trim() !== fLine) return false;
-        if (!ignoreType && fType && !isBalanceMode(fType) && String(r.EntryType || "").trim() !== fType) return false;
-        if (fUser && String(r.User || "").trim() !== fUser) return false;
+        if (fBuyer && cleanText(r.Buyer) !== fBuyer) return false;
+        if (fStyle && cleanText(r.Style) !== fStyle) return false;
+        if (fOrder && cleanText(r.OrderNo) !== fOrder) return false;
+        if (fLine && cleanText(r.Line) !== fLine) return false;
+        if (!ignoreType && fType && !isBalanceMode(fType) && cleanText(r.EntryType) !== fType) return false;
+        if (fUser && cleanText(r.User) !== fUser) return false;
         return true;
       });
     }
@@ -1044,7 +1078,7 @@
       sizeOrder.forEach(function (s) { seen[s] = 1; });
       var present = {};
       for (var i = 0; i < rows.length; i++) {
-        var sz = String(rows[i].Size || "Other").trim() || "Other";
+        var sz = cleanText(rows[i].Size) || "Other";
         present[sz] = 1;
         if (!seen[sz]) { seen[sz] = 1; sizeOrder.push(sz); }
       }
@@ -1055,9 +1089,9 @@
       var groups = {};
       for (var i = 0; i < rows.length; i++) {
         var r = rows[i];
-        var t = String(r.EntryType || "").trim();
+        var t = cleanText(r.EntryType);
         if (t !== cfg.typeA && t !== cfg.typeB) continue;
-        var sz = String(r.Size || "Other").trim() || "Other";
+        var sz = cleanText(r.Size) || "Other";
         var key = [r.Line, r.OrderNo, r.Buyer, r.Style, r.Color].join("|");
         if (!groups[key]) {
           groups[key] = {
@@ -1141,7 +1175,7 @@
       var groups = {};
       for (var i = 0; i < rows.length; i++) {
         var r = rows[i];
-        var sz = String(r.Size || "Other").trim() || "Other";
+        var sz = cleanText(r.Size) || "Other";
         var key = [r.EntryType, r.Line, r.OrderNo, r.Buyer, r.Style, r.Color, r.User].join("|");
         if (!groups[key]) {
           groups[key] = {
