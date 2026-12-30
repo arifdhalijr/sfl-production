@@ -3,19 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SFL Production Manager (Lines 115–121)</title>
+  <title>SFL Production Manager (Lines 115-121)</title>
   <style>
     :root {
-      --bg: #f1f5f9;
-      --card: #ffffff;
-      --primary: #0f4c81;
-      --accent: #0d9488;
-      --warn: #b45309;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #cbd5e1;
-      --ok: #15803d;
-      --err: #b91c1c;
+      --bg: #f1f5f9; --card: #ffffff; --primary: #0f4c81; --accent: #0d9488;
+      --text: #0f172a; --muted: #64748b; --border: #cbd5e1; --ok: #15803d; --err: #b91c1c;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); }
@@ -52,26 +44,16 @@
       padding: 9px 14px; border-radius: 10px; font-weight: 700; cursor: pointer;
     }
     .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-
-    .big-hub {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 12px; margin-bottom: 14px;
-    }
-    .hub-card {
-      border: 2px solid var(--border); border-radius: 16px; padding: 20px;
-      background: #fff; cursor: pointer; text-align: left; transition: .15s;
-    }
-    .hub-card:hover { transform: translateY(-2px); }
+    .big-hub { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .hub-card { border: 2px solid var(--border); border-radius: 16px; padding: 20px; background: #fff; cursor: pointer; text-align: left; }
     .hub-card.input-c { border-color: #0f4c81; background: #eff6ff; }
     .hub-card.output-c { border-color: #0d9488; background: #f0fdfa; }
     .hub-card.iron-c { border-color: #b45309; background: #fffbeb; }
     .hub-card .title { font-size: 20px; font-weight: 800; margin-bottom: 6px; }
     .hub-card .sub { font-size: 13px; color: var(--muted); }
-
     .size-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(95px, 1fr)); gap: 8px; margin-top: 12px; }
     .size-box { border: 1px solid var(--border); border-radius: 10px; padding: 8px; background: #f8fafc; }
     .size-box span { display: block; font-size: 12px; font-weight: 800; margin-bottom: 4px; }
-
     table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
     th, td { border: 1px solid var(--border); padding: 8px; text-align: left; }
     th { background: #f1f5f9; }
@@ -79,119 +61,105 @@
     .status { font-size: 13px; font-weight: 700; margin-top: 8px; }
     .ok { color: var(--ok); }
     .err { color: var(--err); }
-
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6);
-      display: flex; align-items: center; justify-content: center;
-      padding: 14px; z-index: 90;
+      display: flex; align-items: center; justify-content: center; padding: 14px; z-index: 90;
     }
     .modal-card {
       background: #fff; border-radius: 16px; max-width: 720px; width: 100%;
       max-height: 88vh; overflow-y: auto; padding: 18px;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
     }
-    .summary-meta {
-      background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
-      padding: 10px 12px; font-size: 13px; line-height: 1.6;
-    }
-
+    .summary-meta { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 13px; }
     #toast {
       position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
       background: #0f172a; color: #fff; padding: 11px 18px; border-radius: 999px;
-      font-size: 13px; font-weight: 700; z-index: 120; box-shadow: 0 6px 20px rgba(0,0,0,0.25);
-      opacity: 0; pointer-events: none; transition: opacity .2s;
+      font-size: 13px; font-weight: 700; z-index: 120; opacity: 0; pointer-events: none; transition: opacity .2s;
     }
     #toast.show { opacity: 1; }
-
     .hidden { display: none !important; }
   </style>
 </head>
 <body>
   <header>
-    <h1>SFL Production (115–121)</h1>
+    <h1>SFL Production (115-121)</h1>
     <div style="display:flex;gap:8px;align-items:center;">
-      <span id="userBadge" class="badge">Locked (Login Required)</span>
-      <button id="logoutBtn" class="btn ghost hidden" style="padding:6px 10px;font-size:12px;" onclick="logout()">Logout</button>
+      <span id="userBadge" class="badge">Locked</span>
+      <button id="logoutBtn" class="btn ghost hidden" style="padding:6px 10px;font-size:12px;" type="button">Logout</button>
     </div>
   </header>
 
   <div id="toast"></div>
 
-  <div id="previewModal" class="modal-backdrop hidden" aria-hidden="true">
+  <div id="previewModal" class="modal-backdrop hidden">
     <div class="modal-card">
       <h2>Confirm Entry Before Submit</h2>
       <div id="previewMeta" class="summary-meta"></div>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr>
-              <th>#</th><th>Type</th><th>Line</th><th>OrderNo</th><th>Buyer</th><th>Style</th><th>Color</th><th>Size</th><th>Qty</th>
-            </tr>
+            <tr><th>#</th><th>Type</th><th>Line</th><th>OrderNo</th><th>Buyer</th><th>Style</th><th>Color</th><th>Size</th><th>Qty</th></tr>
           </thead>
           <tbody id="previewBody"></tbody>
         </table>
       </div>
       <div class="row-actions">
-        <button class="btn" onclick="confirmAndSubmitEntries()">Confirm & Submit</button>
-        <button class="btn ghost" onclick="closePreviewModal()">Cancel / Edit</button>
+        <button id="confirmSubmitBtn" class="btn" type="button">Confirm &amp; Submit</button>
+        <button id="cancelPreviewBtn" class="btn ghost" type="button">Cancel / Edit</button>
       </div>
     </div>
   </div>
 
   <div class="wrap">
+    <div id="globalErr" class="card hidden" style="border-color:var(--err);color:var(--err);font-weight:700;"></div>
+
     <div id="authNav" class="tabs hidden">
-      <button class="tab-btn active" id="navPortal" onclick="showSection('portal')">User Portal</button>
-      <button class="tab-btn" id="navReport" onclick="showSection('report')">Reports (Authorized Only)</button>
+      <button class="tab-btn active" id="navPortal" type="button">User Portal</button>
+      <button class="tab-btn" id="navReport" type="button">Reports (Authorized Only)</button>
     </div>
 
     <div id="loginSection">
       <div class="card">
         <h2>Authorized User Portal Login</h2>
-        <p style="margin:0 0 12px;font-size:13px;color:var(--muted);">
-          Guest access is disabled. Only Line 115–121 and Admin accounts can enter data or view reports.
-        </p>
-        <form onsubmit="event.preventDefault(); login();">
-          <div class="grid">
-            <div>
-              <label>User ID (Lines 115–121 & Admin)</label>
-              <select id="loginUserId">
-                <option value="Line 115">Line 115</option>
-                <option value="Line 116">Line 116</option>
-                <option value="Line 117">Line 117</option>
-                <option value="Line 118">Line 118</option>
-                <option value="Line 119">Line 119</option>
-                <option value="Line 120">Line 120</option>
-                <option value="Line 121">Line 121</option>
-                <option value="Admin">Admin</option>
-              </select>
-            </div>
-            <div>
-              <label>Password</label>
-              <div class="pass-row">
-                <input id="loginPass" type="password" placeholder="Enter user/admin password" autocomplete="current-password" />
-                <button type="button" class="btn ghost" style="padding:11px 12px;" onclick="togglePass()">Show</button>
-              </div>
+        <div class="grid">
+          <div>
+            <label>User ID</label>
+            <select id="loginUserId">
+              <option value="Line 115">Line 115</option>
+              <option value="Line 116">Line 116</option>
+              <option value="Line 117">Line 117</option>
+              <option value="Line 118">Line 118</option>
+              <option value="Line 119">Line 119</option>
+              <option value="Line 120">Line 120</option>
+              <option value="Line 121">Line 121</option>
+              <option value="Admin">Admin</option>
+            </select>
+          </div>
+          <div>
+            <label>Password</label>
+            <div class="pass-row">
+              <input id="loginPass" type="password" placeholder="Enter password" autocomplete="off" />
+              <button id="togglePassBtn" class="btn ghost" style="padding:11px 12px;" type="button">Show</button>
             </div>
           </div>
-          <div class="row-actions">
-            <button type="submit" class="btn">Login</button>
-          </div>
-        </form>
+        </div>
+        <div class="row-actions">
+          <button id="loginBtn" class="btn" type="button">Login</button>
+        </div>
         <div id="loginStatus" class="status"></div>
       </div>
     </div>
 
     <div id="workspaceSection" class="hidden">
       <div class="big-hub">
-        <button class="hub-card input-c" onclick="selectEntryMode('Input')">
+        <button class="hub-card input-c" data-mode="Input" type="button">
           <div class="title">Input Entry</div>
           <div class="sub">Line Input size-wise entry</div>
         </button>
-        <button class="hub-card output-c" onclick="selectEntryMode('Output')">
+        <button class="hub-card output-c" data-mode="Output" type="button">
           <div class="title">Output Entry</div>
           <div class="sub">Line Output size-wise entry</div>
         </button>
-        <button class="hub-card iron-c" onclick="selectEntryMode('Iron Pass')">
+        <button class="hub-card iron-c" data-mode="Iron Pass" type="button">
           <div class="title">Iron Pass Entry</div>
           <div class="sub">Iron Pass size-wise entry</div>
         </button>
@@ -200,10 +168,7 @@
       <div id="entryCard" class="card">
         <h2 id="entryHeading">Input Entry</h2>
         <div class="grid">
-          <div>
-            <label>Active Line / User</label>
-            <input id="activeLineDisplay" readonly />
-          </div>
+          <div><label>Active User</label><input id="activeLineDisplay" readonly /></div>
           <div id="adminLineWrap" class="hidden">
             <label>Select Line (Admin)</label>
             <select id="adminLineSelect">
@@ -212,26 +177,17 @@
               <option>Line 121</option><option>Admin</option>
             </select>
           </div>
-          <div>
-            <label>Order No</label>
-            <select id="entryOrder" onchange="onOrderChange()"></select>
-          </div>
-          <div>
-            <label>Color</label>
-            <select id="entryColor"></select>
-          </div>
+          <div><label>Order No</label><select id="entryOrder"></select></div>
+          <div><label>Color</label><select id="entryColor"></select></div>
         </div>
-
         <div class="grid" style="margin-top:10px;">
           <div><label>Buyer</label><input id="entryBuyer" readonly /></div>
           <div><label>Style</label><input id="entryStyle" readonly /></div>
         </div>
-
         <div id="sizeInputs" class="size-grid"></div>
-
         <div class="row-actions">
-          <button class="btn" onclick="openPreviewModal()">Preview & Save Entry</button>
-          <button class="btn secondary" onclick="syncData()">Sync Orders</button>
+          <button id="previewBtn" class="btn" type="button">Preview &amp; Save Entry</button>
+          <button id="syncBtn" class="btn secondary" type="button">Sync Orders</button>
         </div>
         <div id="entryStatus" class="status"></div>
       </div>
@@ -242,22 +198,22 @@
           <div><label>Order No</label><input id="ordNo" placeholder="e.g. SFL-11501" /></div>
           <div><label>Buyer</label><input id="ordBuyer" placeholder="e.g. Wrangler / PUMA" /></div>
           <div><label>Style</label><input id="ordStyle" placeholder="e.g. ST-900" /></div>
-          <div><label>Colors (comma separated)</label><input id="ordColors" placeholder="Black, Navy, Olive" /></div>
-          <div><label>Sizes (comma separated)</label><input id="ordSizes" placeholder="S, M, L, XL, XXL" /></div>
+          <div><label>Colors</label><input id="ordColors" placeholder="Black, Navy" /></div>
+          <div><label>Sizes</label><input id="ordSizes" placeholder="S, M, L, XL" /></div>
         </div>
         <div class="row-actions">
-          <button class="btn secondary" onclick="submitOrder()">Save Order</button>
+          <button id="saveOrderBtn" class="btn secondary" type="button">Save Order</button>
         </div>
         <div id="orderStatus" class="status"></div>
       </div>
     </div>
 
     <div id="reportSection" class="card hidden">
-      <h2>Production Reports (Authorized Users Only)</h2>
+      <h2>Production Reports (Authorized Only)</h2>
       <div class="grid" style="margin-bottom:8px;">
         <div>
           <label>Filter by Line</label>
-          <select id="filterLine" onchange="renderReport()">
+          <select id="filterLine">
             <option value="">All Lines</option>
             <option>Line 115</option><option>Line 116</option><option>Line 117</option>
             <option>Line 118</option><option>Line 119</option><option>Line 120</option>
@@ -266,7 +222,7 @@
         </div>
         <div>
           <label>Filter by Type</label>
-          <select id="filterType" onchange="renderReport()">
+          <select id="filterType">
             <option value="">All Types</option>
             <option value="Input">Input</option>
             <option value="Output">Output</option>
@@ -275,16 +231,14 @@
         </div>
       </div>
       <div class="row-actions">
-        <button class="btn secondary" onclick="syncData()">Reload Reports</button>
-        <button class="btn ghost" onclick="exportCsv()">Download CSV</button>
+        <button id="reloadReportBtn" class="btn secondary" type="button">Reload Reports</button>
+        <button id="exportCsvBtn" class="btn ghost" type="button">Download CSV</button>
       </div>
       <div id="reportStatus" class="status"></div>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr>
-              <th>EntryType</th><th>Line</th><th>OrderNo</th><th>Buyer</th><th>Style</th><th>Color</th><th>Total Qty</th>
-            </tr>
+            <tr><th>EntryType</th><th>Line</th><th>OrderNo</th><th>Buyer</th><th>Style</th><th>Color</th><th>Total Qty</th></tr>
           </thead>
           <tbody id="reportBody"></tbody>
         </table>
@@ -293,6 +247,14 @@
   </div>
 
   <script>
+    window.addEventListener("error", function (e) {
+      const box = document.getElementById("globalErr");
+      if (box) {
+        box.textContent = "Script Error: " + e.message;
+        box.classList.remove("hidden");
+      }
+    });
+
     const API_URL = "https://script.google.com/macros/s/AKfycbxuAE88K-UjWAG2Sc7uvAJDWIugmlFumRr2_ZWaG3je9xhmnDdktzKEpig92vrCM0ts8Q/exec";
 
     const AUTH = {
@@ -303,10 +265,10 @@
       "Line 119": "cloud83",
       "Line 120": "stone46",
       "Line 121": "lamp61",
-      "Admin":    "sflboss99"
+      "Admin": "sflboss99"
     };
 
-    let state = {
+    const state = {
       loggedInUser: null,
       isAdmin: false,
       entryType: "Input",
@@ -315,27 +277,24 @@
       pendingRows: []
     };
 
-    function togglePass() {
-      const inp = document.getElementById("loginPass");
-      const btn = inp.nextElementSibling;
-      const isPwd = inp.type === "password";
-      inp.type = isPwd ? "text" : "password";
-      btn.textContent = isPwd ? "Hide" : "Show";
-    }
-
     function notify(msg) {
       const t = document.getElementById("toast");
       t.textContent = msg;
       t.classList.add("show");
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+      clearTimeout(window._tt);
+      window._tt = setTimeout(() => t.classList.remove("show"), 2500);
     }
 
-    function setStatus(id, msg, isErr = false) {
+    function setStatus(id, msg, isErr) {
       const el = document.getElementById(id);
       if (!el) return;
       el.textContent = msg;
       el.className = "status " + (isErr ? "err" : "ok");
+    }
+
+    function closePreviewModal() {
+      document.getElementById("previewModal").classList.add("hidden");
+      state.pendingRows = [];
     }
 
     function showSection(name) {
@@ -356,17 +315,16 @@
       if (isReport) renderReport();
     }
 
-    function login() {
+    function handleLogin() {
       const userId = document.getElementById("loginUserId").value.trim();
       const pass = document.getElementById("loginPass").value.trim();
       if (!pass) {
         setStatus("loginStatus", "Please enter password.", true);
-        notify("Password required");
         return;
       }
       if (AUTH[userId] !== pass) {
-        setStatus("loginStatus", `Wrong password for ${userId}. Check spaces/case.`, true);
-        notify("Login failed: wrong password");
+        setStatus("loginStatus", "Wrong password for " + userId + ".", true);
+        notify("Wrong password");
         return;
       }
       state.loggedInUser = userId;
@@ -378,45 +336,38 @@
       document.getElementById("adminLineWrap").classList.toggle("hidden", !state.isAdmin);
       document.getElementById("activeLineDisplay").value = userId;
       closePreviewModal();
-      setStatus("loginStatus", "");
-      notify(`Logged in as ${userId}`);
+      setStatus("loginStatus", "", false);
+      notify("Logged in as " + userId);
       showSection("portal");
       syncData();
     }
 
-    function logout() {
+    function handleLogout() {
       state.loggedInUser = null;
       state.isAdmin = false;
       state.orders = [];
       state.entries = [];
-      state.pendingRows = [];
       document.getElementById("reportBody").innerHTML = "";
-      document.getElementById("userBadge").textContent = "Locked (Login Required)";
+      document.getElementById("userBadge").textContent = "Locked";
       document.getElementById("logoutBtn").classList.add("hidden");
       closePreviewModal();
       showSection("portal");
       notify("Logged out");
     }
 
-    function selectEntryMode(type) {
-      state.entryType = type;
-      document.getElementById("entryHeading").textContent = `${type} Entry`;
-      notify(`${type} Entry selected`);
-    }
-
     async function syncData() {
       if (!state.loggedInUser) return;
-      setStatus("entryStatus", "Syncing...");
-      setStatus("reportStatus", "Syncing...");
+      setStatus("entryStatus", "Syncing...", false);
+      setStatus("reportStatus", "Syncing...", false);
       try {
-        const res = await fetch(`${API_URL}?action=getAll&t=${Date.now()}`);
+        const res = await fetch(API_URL + "?action=getAll&t=" + Date.now());
         const data = await res.json();
         state.orders = Array.isArray(data.orders) ? data.orders : [];
         state.entries = Array.isArray(data.entries) ? data.entries : [];
         populateOrders();
         renderReport();
-        setStatus("entryStatus", `Synced: ${state.orders.length} orders loaded.`);
-        setStatus("reportStatus", `Synced: ${state.entries.length} entry rows.`);
+        setStatus("entryStatus", "Synced: " + state.orders.length + " orders.", false);
+        setStatus("reportStatus", "Synced: " + state.entries.length + " rows.", false);
       } catch (err) {
         setStatus("entryStatus", "Sync error: " + err.message, true);
         setStatus("reportStatus", "Sync error: " + err.message, true);
@@ -427,13 +378,13 @@
       const sel = document.getElementById("entryOrder");
       sel.innerHTML = "";
       if (!state.orders.length) {
-        sel.innerHTML = `<option value="">No orders found</option>`;
+        sel.innerHTML = '<option value="">No orders found</option>';
         return;
       }
       state.orders.forEach((o, i) => {
         const opt = document.createElement("option");
-        opt.value = i;
-        opt.textContent = `${o.OrderNo || ""} - ${o.Style || ""}`;
+        opt.value = String(i);
+        opt.textContent = (o.OrderNo || "") + " - " + (o.Style || "");
         sel.appendChild(opt);
       });
       onOrderChange();
@@ -445,16 +396,20 @@
       document.getElementById("entryBuyer").value = o.Buyer || "";
       document.getElementById("entryStyle").value = o.Style || "";
       const colors = String(o.Colors || "Default").split(",").map(s => s.trim()).filter(Boolean);
-      document.getElementById("entryColor").innerHTML = colors.map(c => `<option>${c}</option>`).join("");
+      document.getElementById("entryColor").innerHTML = colors.map(c => "<option>" + c + "</option>").join("");
       const sizes = String(o.Sizes || "S,M,L,XL").split(",").map(s => s.trim()).filter(Boolean);
-      document.getElementById("sizeInputs").innerHTML = sizes.map(sz => `
-        <div class="size-box"><span>${sz}</span><input type="number" min="0" data-size="${sz}" placeholder="0" /></div>
-      `).join("");
+      document.getElementById("sizeInputs").innerHTML = sizes.map(sz =>
+        '<div class="size-box"><span>' + sz + '</span><input type="number" min="0" data-size="' + sz + '" placeholder="0" /></div>'
+      ).join("");
     }
 
-    function collectEntryRows() {
+    function openPreviewModal() {
+      if (!state.loggedInUser) return;
       const o = state.orders[Number(document.getElementById("entryOrder").value || 0)];
-      if (!o) return { error: "Select an order first." };
+      if (!o) {
+        setStatus("entryStatus", "Select an order first.", true);
+        return;
+      }
       const line = state.isAdmin ? document.getElementById("adminLineSelect").value : state.loggedInUser;
       const color = document.getElementById("entryColor").value;
       const rows = [];
@@ -468,17 +423,31 @@
           });
         }
       });
-      if (!rows.length) return { error: "Enter qty > 0 in at least one size." };
-      return { rows, order: o, line, color };
-    }
-
-    function openPreviewModal() {
-      if (!state.loggedInUser) return;
-      const res = collectEntryRows();
-      if (res.error) {
-        setStatus("entryStatus", res.error, true);
-        notify(res.error);
+      if (!rows.length) {
+        setStatus("entryStatus", "Enter qty > 0 in at least one size.", true);
         return;
       }
-      state.pendingRows = res.rows;
-      const totalQty = res.rows.reduce((sum, r)
+      state.pendingRows = rows;
+      const totalQty = rows.reduce((s, r) => s + Number(r.qty || 0), 0);
+      document.getElementById("previewMeta").innerHTML =
+        "<strong>Type:</strong> " + state.entryType + " | <strong>Line:</strong> " + line +
+        " | <strong>Order:</strong> " + (o.OrderNo || "") + " | <strong>Total Qty:</strong> " + totalQty;
+      document.getElementById("previewBody").innerHTML = rows.map((r, i) =>
+        "<tr><td>" + (i + 1) + "</td><td>" + r.entryType + "</td><td>" + r.line + "</td><td>" +
+        r.orderNo + "</td><td>" + r.buyer + "</td><td>" + r.style + "</td><td>" +
+        r.color + "</td><td>" + r.size + "</td><td><strong>" + r.qty + "</strong></td></tr>"
+      ).join("");
+      document.getElementById("previewModal").classList.remove("hidden");
+    }
+
+    async function confirmSubmit() {
+      if (!state.loggedInUser || !state.pendingRows.length) return;
+      const rows = state.pendingRows.slice();
+      closePreviewModal();
+      setStatus("entryStatus", "Submitting...", false);
+      await fetch(API_URL, {
+        method: "POST", mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "addEntries", rows })
+      });
+      document.querySelectorA
