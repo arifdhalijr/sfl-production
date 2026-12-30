@@ -91,10 +91,20 @@
     .notice-banner.ok { border-color: #86efac; background: #f0fdf4; color: var(--ok); }
     .notice-banner.err { border-color: #fca5a5; background: #fef2f2; color: var(--err); }
 
+    .print-header {
+      display: none;
+      margin-bottom: 10px;
+      border-bottom: 2px solid #0f4c81;
+      padding-bottom: 8px;
+    }
+    .print-header h3 { margin: 0 0 4px; font-size: 16px; color: #0f4c81; }
+    .print-meta { font-size: 11px; color: #334155; line-height: 1.45; }
+
     table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
     th, td { border: 1px solid var(--border); padding: 8px; text-align: left; white-space: nowrap; }
     th { background: #f1f5f9; }
     tr.bal-row td { background: #f8fafc; font-weight: 700; border-bottom: 2px solid #94a3b8; }
+    tbody.group-block { break-inside: avoid; page-break-inside: avoid; }
     .table-wrap { overflow-x: auto; }
     .status { font-size: 13px; font-weight: 700; margin-top: 8px; }
     .ok { color: var(--ok); }
@@ -124,6 +134,29 @@
     }
     #toast.show { opacity: 1; }
     .hidden { display: none; }
+
+    @page {
+      size: A4 landscape;
+      margin: 10mm;
+    }
+    @media print {
+      body { background: #fff; color: #000; }
+      header, #authNav, #liveNotice, #toast, #previewModal, #globalErr,
+      #reportSection .grid, #reportSection .row-actions, #reportStatus {
+        display: none !important;
+      }
+      .wrap { max-width: none; padding: 0; margin: 0; }
+      .card { border: 0; box-shadow: none; padding: 0; margin: 0; border-radius: 0; }
+      #reportSection h2 { display: none; }
+      .print-header { display: block; }
+      .table-wrap { overflow: visible; }
+      table { margin-top: 0; font-size: 10px; width: 100%; }
+      thead { display: table-header-group; }
+      th, td { padding: 4px 5px; white-space: normal; border-color: #334155; }
+      th { background: #e2e8f0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      tr.bal-row td { background: #f1f5f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .neg, .pos { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
   </style>
 </head>
 <body>
@@ -378,12 +411,19 @@
 
       <div class="row-actions">
         <button class="btn secondary" type="button" onclick="syncData()">Reload Reports</button>
+        <button class="btn" type="button" onclick="printReport()">Print Report</button>
         <button class="btn ghost" type="button" onclick="resetReportFilters()">Reset Filters</button>
         <button class="btn ghost" type="button" onclick="exportCsv()">Download CSV</button>
       </div>
       <div id="reportStatus" class="status"></div>
+
+      <div id="printHeader" class="print-header">
+        <h3 id="printTitle">SFL Production Report (Lines 115-121)</h3>
+        <div id="printMeta" class="print-meta"></div>
+      </div>
+
       <div class="table-wrap">
-        <table>
+        <table id="reportTable">
           <thead id="reportHead"></thead>
           <tbody id="reportBody"></tbody>
         </table>
@@ -1229,7 +1269,7 @@
         grandB += g.totalB;
         grandBal += bal;
 
-        // Row 1: Input
+        bodyHtml += '<tbody class="group-block">';
         bodyHtml += "<tr><td><strong>" + cfg.labelA + "</strong></td><td>" + g.Line + "</td><td>" + g.OrderNo +
           "</td><td>" + g.Buyer + "</td><td>" + g.Style + "</td><td><strong>" + g.Color + "</strong></td>";
         for (var s = 0; s < activeSizes.length; s++) {
@@ -1240,7 +1280,6 @@
         }
         bodyHtml += "<td><strong>" + g.totalA + "</strong></td></tr>";
 
-        // Row 2: Output / Iron Pass
         bodyHtml += "<tr><td><strong>" + cfg.labelB + "</strong></td><td>" + g.Line + "</td><td>" + g.OrderNo +
           "</td><td>" + g.Buyer + "</td><td>" + g.Style + "</td><td><strong>" + g.Color + "</strong></td>";
         for (var s = 0; s < activeSizes.length; s++) {
@@ -1251,7 +1290,6 @@
         }
         bodyHtml += "<td><strong>" + g.totalB + "</strong></td></tr>";
 
-        // Row 3: Balance (Input - Output/Iron Pass)
         bodyHtml += '<tr class="bal-row"><td>Balance</td><td>' + g.Line + "</td><td>" + g.OrderNo +
           "</td><td>" + g.Buyer + "</td><td>" + g.Style + "</td><td><strong>" + g.Color + "</strong></td>";
         for (var s = 0; s < activeSizes.length; s++) {
@@ -1263,9 +1301,10 @@
         }
         var totalCls = bal < 0 ? "neg" : (bal > 0 ? "pos" : "");
         bodyHtml += '<td class="' + totalCls + '">' + bal + "</td></tr>";
+        bodyHtml += "</tbody>";
       }
 
-      // Grand totals: 3 summary rows
+      bodyHtml += '<tbody class="group-block">';
       bodyHtml += "<tr><td colspan='6'><strong>Grand Total " + cfg.labelA + "</strong></td>";
       for (var s = 0; s < activeSizes.length; s++) {
         var sz = activeSizes[s];
@@ -1287,6 +1326,7 @@
         bodyHtml += '<td class="' + (v < 0 ? "neg" : (v > 0 ? "pos" : "")) + '"><strong>' + v + "</strong></td>";
       }
       bodyHtml += '<td class="' + (grandBal < 0 ? "neg" : (grandBal > 0 ? "pos" : "")) + '"><strong>' + grandBal + "</strong></td></tr>";
+      bodyHtml += "</tbody>";
 
       document.getElementById("reportBody").innerHTML = bodyHtml;
     }
@@ -1333,7 +1373,7 @@
         return;
       }
 
-      var bodyHtml = "", grandTotal = 0, colTotals = {};
+      var bodyHtml = '<tbody class="group-block">', grandTotal = 0, colTotals = {};
       for (var k = 0; k < keys.length; k++) {
         var g = groups[keys[k]];
         grandTotal += g.total;
@@ -1350,8 +1390,43 @@
 
       bodyHtml += "<tr><td colspan='7'><strong>Total</strong></td>";
       for (var s = 0; s < activeSizes.length; s++) bodyHtml += "<td><strong>" + (colTotals[activeSizes[s]] || 0) + "</strong></td>";
-      bodyHtml += "<td><strong>" + grandTotal + "</strong></td></tr>";
+      bodyHtml += "<td><strong>" + grandTotal + "</strong></td></tr></tbody>";
       document.getElementById("reportBody").innerHTML = bodyHtml;
+    }
+
+    function printReport() {
+      if (!state.user) return;
+      renderReport();
+      var fType = document.getElementById("filterType").value;
+      var title = "SFL Production Report (Lines 115-121)";
+      if (fType === "BALANCE_IO") title = "Input - Output Balance Report (Lines 115-121)";
+      else if (fType === "BALANCE_II") title = "Input - Iron Pass Balance Report (Lines 115-121)";
+      else if (fType) title = fType + " Report (Lines 115-121)";
+
+      var parts = [];
+      var fFrom = document.getElementById("filterFromDate").value;
+      var fTo = document.getElementById("filterToDate").value;
+      var fBuyer = document.getElementById("filterBuyer").value;
+      var fStyle = document.getElementById("filterStyle").value;
+      var fColor = document.getElementById("filterColor").value;
+      var fOrder = document.getElementById("filterOrder").value;
+      var fLine = document.getElementById("filterLine").value;
+      var fUser = document.getElementById("filterUser").value;
+
+      if (fFrom || fTo) parts.push("Date: " + (fFrom || "Start") + " to " + (fTo || "Today"));
+      if (fBuyer) parts.push("Buyer: " + fBuyer);
+      if (fStyle) parts.push("Style: " + fStyle);
+      if (fColor) parts.push("Color: " + fColor);
+      if (fOrder) parts.push("Order: " + fOrder);
+      if (fLine) parts.push("Line: " + fLine);
+      if (fUser) parts.push("User: " + fUser);
+      parts.push("Printed By: " + state.user);
+      parts.push("Printed At: " + new Date().toLocaleString());
+
+      document.getElementById("printTitle").textContent = title;
+      document.getElementById("printMeta").textContent = parts.join(" | ");
+      notify("Preparing print setup...", "info");
+      setTimeout(function () { window.print(); }, 150);
     }
 
     function exportCsv() {
