@@ -253,10 +253,24 @@
 
     <!-- Authorized Reports -->
     <div id="reportSection" class="card hidden">
-      <h2>Production Reports (Authorized Users Only)</h2>
+      <h2>Production Reports (Color-wise Size Breakdown)</h2>
       <div class="grid" style="margin-bottom:8px;">
         <div>
-          <label>Filter by Line</label>
+          <label>From Date</label>
+          <input id="filterFromDate" type="date" onchange="renderReport()" />
+        </div>
+        <div>
+          <label>To Date</label>
+          <input id="filterToDate" type="date" onchange="renderReport()" />
+        </div>
+        <div>
+          <label>Order / SFL</label>
+          <select id="filterOrder" onchange="renderReport()">
+            <option value="">All Orders</option>
+          </select>
+        </div>
+        <div>
+          <label>Line</label>
           <select id="filterLine" onchange="renderReport()">
             <option value="">All Lines</option>
             <option>Line 115</option><option>Line 116</option><option>Line 117</option>
@@ -265,7 +279,7 @@
           </select>
         </div>
         <div>
-          <label>Filter by Type</label>
+          <label>Type</label>
           <select id="filterType" onchange="renderReport()">
             <option value="">All Types</option>
             <option value="Input">Input</option>
@@ -273,19 +287,22 @@
             <option value="Iron Pass">Iron Pass</option>
           </select>
         </div>
+        <div>
+          <label>User</label>
+          <select id="filterUser" onchange="renderReport()">
+            <option value="">All Users</option>
+          </select>
+        </div>
       </div>
       <div class="row-actions">
         <button class="btn secondary" type="button" onclick="syncData()">Reload Reports</button>
+        <button class="btn ghost" type="button" onclick="resetReportFilters()">Reset Filters</button>
         <button class="btn ghost" type="button" onclick="exportCsv()">Download CSV</button>
       </div>
       <div id="reportStatus" class="status"></div>
       <div class="table-wrap">
         <table>
-          <thead>
-            <tr>
-              <th>EntryType</th><th>Line</th><th>OrderNo</th><th>Buyer</th><th>Style</th><th>Color</th><th>Total Qty</th>
-            </tr>
-          </thead>
+          <thead id="reportHead"></thead>
           <tbody id="reportBody"></tbody>
         </table>
       </div>
@@ -585,63 +602,150 @@
       });
     }
 
-    function renderReport() {
-      if (!state.user) return;
-      var fLine = document.getElementById("filterLine").value;
-      var fType = document.getElementById("filterType").value;
-      var groups = {};
+    function parseRowDate(ts) {
+      if (!ts) return "";
+      var s = String(ts);
+      var iso = s.match(/\d{4}-\d{2}-\d{2}/);
+      if (iso) return iso[0];
+      var dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+      if (dmy) {
+        return dmy[3] + "-" + String(dmy[2]).padStart(2, "0") + "-" + String(dmy[1]).padStart(2, "0");
+      }
+      var d = new Date(s);
+      if (isNaN(d.getTime())) return "";
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
 
+    function populateReportFilters() {
+      var orders = {}, users = {};
       for (var i = 0; i < state.entries.length; i++) {
         var r = state.entries[i];
-        if (fLine && r.Line !== fLine) continue;
-        if (fType && r.EntryType !== fType) continue;
-        var key = [r.EntryType, r.Line, r.OrderNo, r.Buyer, r.Style, r.Color].join("|");
+        if (r.OrderNo) orders[r.OrderNo] = 1;
+        if (r.User) users[r.User] = 1;
+      }
+      var oSel = document.getElementById("filterOrder");
+      var curO = oSel.value;
+      oSel.innerHTML = '<option value="">All Orders</option>';
+      Object.keys(orders).sort().forEach(function (k) {
+        oSel.innerHTML += '<option value="' + k + '">' + k + '</option>';
+      });
+      oSel.value = orders[curO] ? curO : "";
+
+      var uSel = document.getElementById("filterUser");
+      var curU = uSel.value;
+      uSel.innerHTML = '<option value="">All Users</option>';
+      Object.keys(users).sort().forEach(function (k) {
+        uSel.innerHTML += '<option value="' + k + '">' + k + '</option>';
+      });
+      uSel.value = users[curU] ? curU : "";
+    }
+
+    function resetReportFilters() {
+      document.getElementById("filterFromDate").value = "";
+      document.getElementById("filterToDate").value = "";
+      document.getElementById("filterOrder").value = "";
+      document.getElementById("filterLine").value = "";
+      document.getElementById("filterType").value = "";
+      document.getElementById("filterUser").value = "";
+      renderReport();
+    }
+
+    function getFilteredEntries() {
+      var fFrom = document.getElementById("filterFromDate").value;
+      var fTo = document.getElementById("filterToDate").value;
+      var fOrder = document.getElementById("filterOrder").value;
+      var fLine = document.getElementById("filterLine").value;
+      var fType = document.getElementById("filterType").value;
+      var fUser = document.getElementById("filterUser").value;
+
+      return state.entries.filter(function (r) {
+        var d = parseRowDate(r.Timestamp);
+        if (fFrom && (!d || d < fFrom)) return false;
+        if (fTo && (!d || d > fTo)) return false;
+        if (fOrder && String(r.OrderNo || "") !== fOrder) return false;
+        if (fLine && String(r.Line || "") !== fLine) return false;
+        if (fType && String(r.EntryType || "") !== fType) return false;
+        if (fUser && String(r.User || "") !== fUser) return false;
+        return true;
+      });
+    }
+
+    function renderReport() {
+      if (!state.user) return;
+      populateReportFilters();
+      var rows = getFilteredEntries();
+      var sizeOrder = ["XS","S","M","L","XL","XXL","2XL","3XL"], sizeSet = {};
+      sizeOrder.forEach(function (s) { sizeSet[s] = 1; });
+
+      var groups = {};
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        var sz = String(r.Size || "Other").replace(/^\s+|\s+$/g, "") || "Other";
+        if (!sizeSet[sz]) { sizeSet[sz] = 1; sizeOrder.push(sz); }
+
+        var key = [r.EntryType, r.Line, r.OrderNo, r.Buyer, r.Style, r.Color, r.User].join("|");
         if (!groups[key]) {
           groups[key] = {
-            EntryType: r.EntryType || "",
-            Line: r.Line || "",
-            OrderNo: r.OrderNo || "",
-            Buyer: r.Buyer || "",
-            Style: r.Style || "",
-            Color: r.Color || "",
-            Qty: 0
+            EntryType: r.EntryType || "", Line: r.Line || "", OrderNo: r.OrderNo || "",
+            Buyer: r.Buyer || "", Style: r.Style || "", Color: r.Color || "",
+            User: r.User || "", sizes: {}, total: 0
           };
         }
-        groups[key].Qty += Number(r.Qty || 0);
+        var q = Number(r.Qty || 0);
+        groups[key].sizes[sz] = (groups[key].sizes[sz] || 0) + q;
+        groups[key].total += q;
       }
 
       var keys = Object.keys(groups);
+      var activeSizes = sizeOrder.filter(function (sz) {
+        return keys.some(function (k) { return (groups[k].sizes[sz] || 0) > 0; });
+      });
+
+      var headHtml = "<tr><th>Type</th><th>Line</th><th>OrderNo</th><th>Buyer</th><th>Style</th><th>Color</th><th>User</th>";
+      for (var s = 0; s < activeSizes.length; s++) headHtml += "<th>" + activeSizes[s] + "</th>";
+      headHtml += "<th>Total</th></tr>";
+      document.getElementById("reportHead").innerHTML = headHtml;
+
       if (!keys.length) {
-        document.getElementById("reportBody").innerHTML = '<tr><td colspan="7">No matching entries.</td></tr>';
+        document.getElementById("reportBody").innerHTML = '<tr><td colspan="' + (8 + activeSizes.length) + '">No matching entries.</td></tr>';
         return;
       }
 
-      var html = "";
+      var bodyHtml = "", grandTotal = 0, colTotals = {};
       for (var k = 0; k < keys.length; k++) {
         var g = groups[keys[k]];
-        html += "<tr><td>" + g.EntryType + "</td><td>" + g.Line + "</td><td>" + g.OrderNo +
-          "</td><td>" + g.Buyer + "</td><td>" + g.Style + "</td><td>" + g.Color +
-          "</td><td><strong>" + g.Qty + "</strong></td></tr>";
+        grandTotal += g.total;
+        bodyHtml += "<tr><td>" + g.EntryType + "</td><td>" + g.Line + "</td><td>" + g.OrderNo +
+          "</td><td>" + g.Buyer + "</td><td>" + g.Style + "</td><td><strong>" + g.Color +
+          "</strong></td><td>" + g.User + "</td>";
+        for (var s = 0; s < activeSizes.length; s++) {
+          var sz = activeSizes[s], v = g.sizes[sz] || 0;
+          colTotals[sz] = (colTotals[sz] || 0) + v;
+          bodyHtml += "<td>" + (v || "-") + "</td>";
+        }
+        bodyHtml += "<td><strong>" + g.total + "</strong></td></tr>";
       }
-      document.getElementById("reportBody").innerHTML = html;
+
+      bodyHtml += "<tr><td colspan='7'><strong>Total</strong></td>";
+      for (var s = 0; s < activeSizes.length; s++) bodyHtml += "<td><strong>" + (colTotals[activeSizes[s]] || 0) + "</strong></td>";
+      bodyHtml += "<td><strong>" + grandTotal + "</strong></td></tr>";
+      document.getElementById("reportBody").innerHTML = bodyHtml;
     }
 
     function exportCsv() {
-      if (!state.user || !state.entries.length) return;
+      if (!state.user) return;
+      var rows = getFilteredEntries();
+      if (!rows.length) return;
       var headers = ["Timestamp","EntryType","Line","OrderNo","Buyer","Style","Color","Size","Qty","User"];
       var lines = [headers.join(",")];
-      for (var i = 0; i < state.entries.length; i++) {
-        var r = state.entries[i];
-        var row = [];
-        for (var h = 0; h < headers.length; h++) {
-          var val = r[headers[h]];
-          row.push('"' + String(val == null ? "" : val).replace(/"/g, '""') + '"');
-        }
-        lines.push(row.join(","));
+      for (var i = 0; i < rows.length; i++) {
+        lines.push(headers.map(function (h) {
+          return '"' + String(rows[i][h] == null ? "" : rows[i][h]).replace(/"/g, '""') + '"';
+        }).join(","));
       }
       var a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" }));
-      a.download = "sfl_115_121_entries.csv";
+      a.download = "sfl_115_121_filtered_report.csv";
       a.click();
     }
 
