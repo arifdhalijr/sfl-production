@@ -284,7 +284,7 @@
         </button>
         <button class="hub-box hourly-c" type="button" onclick="openHourlyView()">
           <div class="title">Hourly Production</div>
-          <div class="sub">যেকোনো আইডি দিয়ে সব লাইনের আওয়ারলি এন্ট্রি</div>
+          <div class="sub">১ আইডি দিয়ে সব লাইনের আওয়ারলি এন্ট্রি</div>
         </button>
         <button class="hub-box report-c" type="button" onclick="openReportView('summary')">
           <div class="title">Report Analysis</div>
@@ -411,7 +411,7 @@
       </div>
     </div>
 
-    <!-- Hourly Production Entry Page (No Time/Hour Slot input; auto-timestamped for reports) -->
+    <!-- Hourly Production Entry Page (7:00-4:00 General + OT up to 10:00 PM; auto timestamp) -->
     <div id="hourlySection" class="hidden">
       <div class="top-bar">
         <button class="btn ghost" type="button" onclick="goDashboard()">← Dashboard</button>
@@ -422,7 +422,7 @@
       </div>
 
       <div class="card">
-        <h2>Hourly Production Entry (সব লাইনের জন্য ১ আইডি)</h2>
+        <h2>Hourly Production Entry (General 7:00-4:00 + OT up to 10:00 PM)</h2>
         <div class="grid">
           <div>
             <label>Date</label>
@@ -442,31 +442,32 @@
             </select>
           </div>
           <div>
+            <label>Hour / Slot (Select)</label>
+            <select id="hourlySlot">
+              <option value="7:00-8:00">7:00-8:00</option>
+              <option value="8:00-9:00">8:00-9:00</option>
+              <option value="9:00-10:00">9:00-10:00</option>
+              <option value="10:00-11:00">10:00-11:00</option>
+              <option value="11:00-12:00">11:00-12:00</option>
+              <option value="12:00-1:00">12:00-1:00</option>
+              <option value="1:00-2:00">1:00-2:00</option>
+              <option value="2:00-3:00">2:00-3:00</option>
+              <option value="3:00-4:00">3:00-4:00</option>
+              <option value="OT 4:00-5:00">OT 4:00-5:00</option>
+              <option value="OT 5:00-6:00">OT 5:00-6:00</option>
+              <option value="OT 6:00-7:00">OT 6:00-7:00</option>
+              <option value="OT 7:00-8:00">OT 7:00-8:00</option>
+              <option value="OT 8:00-9:00">OT 8:00-9:00</option>
+              <option value="OT 9:00-10:00">OT 9:00-10:00</option>
+            </select>
+          </div>
+          <div>
             <label>Target / Hour</label>
             <input id="hourlyTarget" type="number" min="0" value="60" oninput="updateHourlyVariancePreview()" />
           </div>
           <div>
             <label>Actual Production Qty</label>
             <input id="hourlyQty" type="number" min="0" placeholder="0" oninput="updateHourlyVariancePreview()" />
-          </div>
-        </div>
-
-        <div class="grid" style="margin-top:10px;">
-          <div>
-            <label>Master No (Optional Auto)</label>
-            <input id="hourlyMasterNo" list="masterList" placeholder="Type Master No..." autocomplete="off" oninput="onHourlyOrderAuto()" />
-          </div>
-          <div>
-            <label>Order No (Optional Auto)</label>
-            <input id="hourlyOrderNo" list="orderList" placeholder="Type Order No..." autocomplete="off" oninput="onHourlyOrderAuto()" />
-          </div>
-          <div>
-            <label>Buyer</label>
-            <input id="hourlyBuyer" placeholder="Auto or optional" />
-          </div>
-          <div>
-            <label>Style</label>
-            <input id="hourlyStyle" list="styleList" placeholder="Auto or optional" />
           </div>
         </div>
 
@@ -485,7 +486,7 @@
           <table>
             <thead>
               <tr>
-                <th>Date</th><th>Entry Time</th><th>Line</th><th>Hour</th><th>MasterNo</th><th>OrderNo</th><th>Buyer</th><th>Style</th><th>Target</th><th>Actual</th><th>Short / Var</th><th>User</th>
+                <th>Date</th><th>Entry Time</th><th>Line</th><th>Slot</th><th>Target</th><th>Actual</th><th>Short / Var</th><th>User</th>
               </tr>
             </thead>
             <tbody id="hourlyRecentBody"></tbody>
@@ -666,7 +667,7 @@
           </div>
         </div>
 
-        <!-- Hourly Production Sub-panel -->
+        <!-- Hourly Production Sub-panel (Date & Line only) -->
         <div id="hourlyReportPanel" class="hidden">
           <div id="hourlyReportFilters" class="grid" style="margin-bottom:8px;">
             <div>
@@ -686,10 +687,6 @@
                 <option value="Line 121">Line 121</option>
                 <option value="Finishing">Finishing</option>
               </select>
-            </div>
-            <div>
-              <label>Master No</label>
-              <input id="hourlyFilterMaster" list="reportMasterList" placeholder="All Masters" onchange="onHourlyFilterChange()" />
             </div>
           </div>
 
@@ -764,9 +761,10 @@
     };
 
     var HOUR_SLOTS = [
-      "Hour 1 (08-09)", "Hour 2 (09-10)", "Hour 3 (10-11)", "Hour 4 (11-12)",
-      "Hour 5 (12-01)", "Hour 6 (01-02)", "Hour 7 (02-03)", "Hour 8 (03-04)",
-      "Hour 9 (04-05)", "Hour 10 (05-06)", "OT 1 (06-07)", "OT 2 (07-08)"
+      "7:00-8:00", "8:00-9:00", "9:00-10:00", "10:00-11:00",
+      "11:00-12:00", "12:00-1:00", "1:00-2:00", "2:00-3:00",
+      "3:00-4:00", "OT 4:00-5:00", "OT 5:00-6:00", "OT 6:00-7:00",
+      "OT 7:00-8:00", "OT 8:00-9:00", "OT 9:00-10:00"
     ];
 
     var state = {
@@ -814,19 +812,21 @@
     }
     function autoSlotFromDate(d) {
       var h = d.getHours();
-      if (h === 8) return "Hour 1 (08-09)";
-      if (h === 9) return "Hour 2 (09-10)";
-      if (h === 10) return "Hour 3 (10-11)";
-      if (h === 11) return "Hour 4 (11-12)";
-      if (h === 12) return "Hour 5 (12-01)";
-      if (h === 13) return "Hour 6 (01-02)";
-      if (h === 14) return "Hour 7 (02-03)";
-      if (h === 15) return "Hour 8 (03-04)";
-      if (h === 16) return "Hour 9 (04-05)";
-      if (h === 17) return "Hour 10 (05-06)";
-      if (h === 18) return "OT 1 (06-07)";
-      if (h >= 19) return "OT 2 (07-08)";
-      return "Hour 1 (08-09)";
+      if (h < 8) return "7:00-8:00";
+      if (h === 8) return "8:00-9:00";
+      if (h === 9) return "9:00-10:00";
+      if (h === 10) return "10:00-11:00";
+      if (h === 11) return "11:00-12:00";
+      if (h === 12) return "12:00-1:00";
+      if (h === 13) return "1:00-2:00";
+      if (h === 14) return "2:00-3:00";
+      if (h === 15) return "3:00-4:00";
+      if (h === 16) return "OT 4:00-5:00";
+      if (h === 17) return "OT 5:00-6:00";
+      if (h === 18) return "OT 6:00-7:00";
+      if (h === 19) return "OT 7:00-8:00";
+      if (h === 20) return "OT 8:00-9:00";
+      return "OT 9:00-10:00";
     }
     function extractEntryTime(r) {
       if (r && r.EntryTime) return cleanText(r.EntryTime);
@@ -854,11 +854,7 @@
       var ts = r.Timestamp || r.timestamp || "";
       var entryTime = extractEntryTime(r);
       var hour = cleanText(r.Hour || r.hour || r.Slot || r.slot);
-      if (!hour && ts) {
-        var d = new Date(ts);
-        if (!isNaN(d.getTime())) hour = autoSlotFromDate(d);
-      }
-      if (!hour) hour = "Hour 1 (08-09)";
+      if (!hour) hour = "7:00-8:00";
       var target = Number(r.Target != null ? r.Target : (r.target != null ? r.target : 60)) || 0;
       var qty = Number(r.Qty != null ? r.Qty : (r.Actual != null ? r.Actual : (r.qty != null ? r.qty : 0))) || 0;
       var variance = (r.Variance != null && r.Variance !== "") ? Number(r.Variance) : (qty - target);
@@ -867,10 +863,6 @@
         EntryTime: entryTime,
         Hour: hour,
         Line: line,
-        MasterNo: cleanText(r.MasterNo || r.masterNo),
-        OrderNo: cleanText(r.OrderNo || r.orderNo),
-        Buyer: cleanText(r.Buyer || r.buyer),
-        Style: cleanText(r.Style || r.style),
         Target: target,
         Qty: qty,
         Variance: variance,
@@ -883,7 +875,7 @@
       var cached = loadHourlyCache();
       var map = {};
       function keyOf(x) {
-        return [x.Date, x.EntryTime, x.Line, x.Hour, x.OrderNo, x.Style, x.Qty, x.User].join("|").toLowerCase();
+        return [x.Date, x.Line, x.Hour, x.User, x.Timestamp || x.EntryTime].join("|").toLowerCase();
       }
       cached.forEach(function (c) {
         var n = normalizeHourlyRow(c);
@@ -955,9 +947,12 @@
       }
       document.getElementById("entryHeading").textContent = (state.entryType || "Input") + " Entry";
 
+      var now = new Date();
       var t = todayIso();
       if (!document.getElementById("hourlyDate").value) document.getElementById("hourlyDate").value = t;
       if (!document.getElementById("hourlyFilterDate").value) document.getElementById("hourlyFilterDate").value = t;
+      var slotSel = document.getElementById("hourlySlot");
+      if (slotSel && !slotSel.dataset.touched) slotSel.value = autoSlotFromDate(now);
       updateHourlyVariancePreview();
     }
 
@@ -1002,7 +997,10 @@
     function openHourlyView() {
       if (!state.user) return;
       state.activeView = "hourly";
+      var now = new Date();
       if (!document.getElementById("hourlyDate").value) document.getElementById("hourlyDate").value = todayIso();
+      var slotSel = document.getElementById("hourlySlot");
+      if (slotSel) { slotSel.value = autoSlotFromDate(now); slotSel.dataset.touched = ""; }
       updateHourlyVariancePreview();
       saveSession();
       renderActiveView();
@@ -1458,24 +1456,7 @@
       setStatus("orderStatus", "", false);
     }
 
-    /* Hourly Entry Functions (Auto Timestamp) */
-    function onHourlyOrderAuto() {
-      var m = cleanText(document.getElementById("hourlyMasterNo").value).toLowerCase();
-      var ord = cleanText(document.getElementById("hourlyOrderNo").value).toLowerCase();
-      var match = null;
-      for (var i = 0; i < state.orders.length; i++) {
-        var o = state.orders[i];
-        if (ord && cleanText(o.OrderNo).toLowerCase() === ord) { match = o; break; }
-        if (!match && m && cleanText(o.MasterNo).toLowerCase() === m) { match = o; }
-      }
-      if (match) {
-        if (match.MasterNo) document.getElementById("hourlyMasterNo").value = match.MasterNo;
-        if (match.OrderNo) document.getElementById("hourlyOrderNo").value = match.OrderNo;
-        document.getElementById("hourlyBuyer").value = match.Buyer || "";
-        document.getElementById("hourlyStyle").value = match.Style || "";
-      }
-    }
-
+    /* Hourly Entry Functions (Hour slot selectable; Actual Timestamp auto-recorded) */
     function updateHourlyVariancePreview() {
       var target = Number(document.getElementById("hourlyTarget").value || 0);
       var qty = Number(document.getElementById("hourlyQty").value || 0);
@@ -1497,7 +1478,7 @@
       var now = new Date();
       var dt = document.getElementById("hourlyDate").value || todayIso();
       var line = normalizeLineName(document.getElementById("hourlyLine").value);
-      var hour = autoSlotFromDate(now);
+      var hour = cleanText(document.getElementById("hourlySlot").value) || autoSlotFromDate(now);
       var entryTime = formatTimeNow(now);
       var target = Number(document.getElementById("hourlyTarget").value || 0);
       var qty = Number(document.getElementById("hourlyQty").value || 0);
@@ -1509,10 +1490,6 @@
         EntryTime: entryTime,
         Hour: hour,
         Line: line,
-        MasterNo: cleanText(document.getElementById("hourlyMasterNo").value),
-        OrderNo: cleanText(document.getElementById("hourlyOrderNo").value),
-        Buyer: cleanText(document.getElementById("hourlyBuyer").value),
-        Style: cleanText(document.getElementById("hourlyStyle").value),
         Target: target,
         Qty: qty,
         Variance: qty - target,
@@ -1525,9 +1502,9 @@
       if (state.activeView === "report" && state.reportTab === "hourly" && state.hourlyExecuted) renderHourlyReport();
 
       lockedError.hourlyStatus = false;
-      setStatus("hourlyStatus", "Saved " + line + " at " + entryTime + " (" + hour + ")", false);
+      setStatus("hourlyStatus", "Saved " + line + " (" + hour + ") at actual time " + entryTime, false);
       postToSheet({ action: "addHourly", row: row, rows: [row] }, function () {
-        notify("Hourly saved at " + entryTime + ": " + line, "ok");
+        notify("Hourly saved at " + entryTime + " for " + hour, "ok");
         document.getElementById("hourlyQty").value = "";
         updateHourlyVariancePreview();
         setTimeout(syncData, 2500);
@@ -1540,15 +1517,14 @@
       var dt = document.getElementById("hourlyFilterDate").value || document.getElementById("hourlyDate").value || todayIso();
       var rows = state.hourly.filter(function (r) { return r.Date === dt; }).slice(-25).reverse();
       if (!rows.length) {
-        body.innerHTML = '<tr><td colspan="12">No hourly entries for ' + dt + '.</td></tr>';
+        body.innerHTML = '<tr><td colspan="8">No hourly entries for ' + dt + '.</td></tr>';
         return;
       }
       body.innerHTML = rows.map(function (r) {
         var v = Number(r.Qty || 0) - Number(r.Target || 0);
         var cls = v < 0 ? "neg" : (v > 0 ? "pos" : "");
         var et = extractEntryTime(r);
-        return "<tr><td>" + r.Date + "</td><td><strong>" + et + "</strong></td><td>" + r.Line + "</td><td>" + r.Hour + "</td><td>" + (r.MasterNo || "-") +
-          "</td><td>" + (r.OrderNo || "-") + "</td><td>" + (r.Buyer || "-") + "</td><td>" + (r.Style || "-") +
+        return "<tr><td>" + r.Date + "</td><td><strong>" + et + "</strong></td><td>" + r.Line + "</td><td>" + r.Hour +
           "</td><td>" + r.Target + "</td><td><strong>" + r.Qty + "</strong></td><td class='" + cls + "'>" + (v > 0 ? "+" : "") + v +
           "</td><td>" + (r.User || "-") + "</td></tr>";
       }).join("");
@@ -1589,11 +1565,9 @@
     function getFilteredHourlyRows() {
       var dt = document.getElementById("hourlyFilterDate").value;
       var line = document.getElementById("hourlyFilterLine").value;
-      var master = cleanText(document.getElementById("hourlyFilterMaster").value).toLowerCase();
       return state.hourly.filter(function (r) {
         if (dt && r.Date !== dt) return false;
         if (line && normalizeLineName(r.Line) !== line) return false;
-        if (master && cleanText(r.MasterNo).toLowerCase().indexOf(master) === -1) return false;
         return true;
       });
     }
@@ -1603,25 +1577,22 @@
       syncHourlyReportVisibility();
       var rows = getFilteredHourlyRows();
       var linesOrder = ["Line 115","Line 116","Line 117","Line 118","Line 119","Line 120","Line 121","Finishing"];
-      var lineMap = {}, slotTotals = {}, slotTargets = {}, activeLinesSet = {};
+      var lineMap = {}, slotTotals = {}, activeLinesSet = {};
       var grandTarget = 0, grandActual = 0;
 
       rows.forEach(function (r) {
         var ln = normalizeLineName(r.Line) || "Other";
-        var hr = r.Hour || "Hour 1 (08-09)";
+        var hr = r.Hour || "7:00-8:00";
         var et = extractEntryTime(r);
         var t = Number(r.Target || 0);
         var q = Number(r.Qty || 0);
         activeLinesSet[ln] = 1;
-        if (!lineMap[ln]) lineMap[ln] = { slots: {}, targetSum: 0, actualSum: 0, masters: {}, orders: {}, lastTime: "" };
+        if (!lineMap[ln]) lineMap[ln] = { slots: {}, targetSum: 0, actualSum: 0, lastTime: "" };
         lineMap[ln].slots[hr] = (lineMap[ln].slots[hr] || 0) + q;
         lineMap[ln].targetSum += t;
         lineMap[ln].actualSum += q;
         if (et && et !== "-" && et > lineMap[ln].lastTime) lineMap[ln].lastTime = et;
-        if (r.MasterNo) lineMap[ln].masters[r.MasterNo] = 1;
-        if (r.OrderNo) lineMap[ln].orders[r.OrderNo] = 1;
         slotTotals[hr] = (slotTotals[hr] || 0) + q;
-        slotTargets[hr] = (slotTargets[hr] || 0) + t;
         grandTarget += t;
         grandActual += q;
       });
@@ -1634,7 +1605,7 @@
       kVar.className = "k-val " + (grandVar < 0 ? "neg" : (grandVar > 0 ? "pos" : ""));
       document.getElementById("kpiHourlyLines").textContent = String(Object.keys(activeLinesSet).length);
 
-      var headHtml = "<tr><th>Line</th><th>Last Time</th><th>Master / Order</th>";
+      var headHtml = "<tr><th>Line</th><th>Entry Time</th>";
       HOUR_SLOTS.forEach(function (h) { headHtml += "<th>" + h + "</th>"; });
       headHtml += "<th>Target</th><th>Actual</th><th>Short / Var</th></tr>";
       document.getElementById("hourlyReportHead").innerHTML = headHtml;
@@ -1643,7 +1614,7 @@
         .concat(Object.keys(lineMap).filter(function (l) { return linesOrder.indexOf(l) === -1; }));
 
       if (!orderedLines.length) {
-        document.getElementById("hourlyReportBody").innerHTML = '<tr><td colspan="' + (HOUR_SLOTS.length + 6) + '">No hourly entries for selected filter.</td></tr>';
+        document.getElementById("hourlyReportBody").innerHTML = '<tr><td colspan="' + (HOUR_SLOTS.length + 5) + '">No hourly entries for selected filter.</td></tr>';
         return;
       }
 
@@ -1652,13 +1623,12 @@
         var g = lineMap[ln];
         var v = g.actualSum - g.targetSum;
         var cls = v < 0 ? "neg" : (v > 0 ? "pos" : "");
-        var mo = Object.keys(g.masters).concat(Object.keys(g.orders)).slice(0, 2).join(" / ") || "-";
-        bodyHtml += "<tr><td><strong>" + ln + "</strong></td><td>" + (g.lastTime || "-") + "</td><td>" + mo + "</td>";
+        bodyHtml += "<tr><td><strong>" + ln + "</strong></td><td>" + (g.lastTime || "-") + "</td>";
         HOUR_SLOTS.forEach(function (h) { bodyHtml += "<td>" + (g.slots[h] || "-") + "</td>"; });
         bodyHtml += "<td>" + g.targetSum + "</td><td><strong>" + g.actualSum + "</strong></td><td class='" + cls + "'>" + (v > 0 ? "+" : "") + v + "</td></tr>";
       });
 
-      bodyHtml += '<tr class="bal-row"><td colspan="3"><strong>Grand Total</strong></td>';
+      bodyHtml += '<tr class="bal-row"><td colspan="2"><strong>Grand Total</strong></td>';
       HOUR_SLOTS.forEach(function (h) { bodyHtml += "<td><strong>" + (slotTotals[h] || 0) + "</strong></td>"; });
       bodyHtml += "<td><strong>" + grandTarget + "</strong></td><td><strong>" + grandActual + "</strong></td><td class='" + (grandVar < 0 ? "neg" : (grandVar > 0 ? "pos" : "")) + "'><strong>" + (grandVar > 0 ? "+" : "") + grandVar + "</strong></td></tr></tbody>";
       document.getElementById("hourlyReportBody").innerHTML = bodyHtml;
@@ -1677,7 +1647,7 @@
       if (!state.user || !state.hourlyExecuted) { notify("আগে Date সিলেক্ট করে Execute Hourly Report চাপুন", "err"); return; }
       var rows = getFilteredHourlyRows();
       if (!rows.length) { notify("No hourly rows to export", "err"); return; }
-      var headers = ["Date","EntryTime","Line","Hour","MasterNo","OrderNo","Buyer","Style","Target","Qty","Variance","User","Timestamp"];
+      var headers = ["Date","EntryTime","Line","Hour","Target","Qty","Variance","User","Timestamp"];
       var csv = [headers.join(",")].concat(rows.map(function (r) {
         var v = Number(r.Qty || 0) - Number(r.Target || 0);
         var copy = Object.assign({}, r, { EntryTime: extractEntryTime(r), Variance: v });
@@ -1955,6 +1925,10 @@
       a.download = "sfl_115_121_filtered_report.csv"; a.click();
       notify("CSV downloaded", "ok");
     }
+
+    document.getElementById("hourlySlot").addEventListener("change", function () {
+      this.dataset.touched = "1";
+    });
 
     closePreview();
     if (!restoreSession()) renderActiveView();
