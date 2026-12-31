@@ -118,15 +118,22 @@
     }
     .entry-total-bar strong { font-size: 17px; }
 
-    .tab-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+    .tab-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
     .tab-btn {
       display: inline-flex; align-items: center; gap: 6px;
-      padding: 9px 14px; border-radius: 10px; border: 1px solid var(--border);
+      padding: 10px 15px; border-radius: 10px; border: 1px solid var(--border);
       background: #f8fafc; color: var(--text); font-weight: 700; cursor: pointer; font-size: 13px;
     }
     .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     .tab-btn.hourly-tab.active { background: var(--hourly); border-color: var(--hourly); }
+    .tab-btn.warn-tab.active { background: var(--warn); border-color: var(--warn); }
     .view-pill { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+
+    .sub-card {
+      border: 1.5px solid var(--border); border-radius: 14px; padding: 16px;
+      background: #f8fafc; margin-top: 8px;
+    }
+    .sub-card-title { font-size: 15px; font-weight: 800; color: var(--primary); margin: 0 0 10px; display: flex; align-items: center; gap: 7px; }
 
     .kpi-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
     .kpi-card { border: 1.5px solid var(--border); border-radius: 14px; padding: 14px 16px; background: #f8fafc; }
@@ -355,7 +362,7 @@
         </button>
         <button class="hub-box admin-c" type="button" onclick="openAdminView()">
           <div class="hub-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
-          <div><div class="title">Admin Section</div><div class="sub">নতুন অর্ডার তৈরি (শুধু Admin)</div></div>
+          <div><div class="title">Admin Section</div><div class="sub">নতুন অর্ডার ও পুরনো অর্ডার এডিট (Admin)</div></div>
         </button>
       </div>
     </div>
@@ -512,14 +519,19 @@
       </div>
     </div>
 
-    <!-- Admin Section (Icons matched to Entry) -->
+    <!-- Admin Section (Split: New Order vs Edit Existing Order by Master Order No) -->
     <div id="adminSection" class="hidden">
       <div class="top-bar">
         <button class="btn ghost" type="button" onclick="goDashboard()">
           <span class="ico"><svg viewBox="0 0 24 24"><path d="M19 12H5m0 0l7 7m-7-7l7-7"/></svg></span>
           Dashboard
         </button>
+        <button class="btn secondary sm" type="button" onclick="syncData()">
+          <span class="ico"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg></span>
+          Sync Orders
+        </button>
       </div>
+
       <div id="adminDeniedCard" class="card hidden" style="border-color:#b91c1c;">
         <h2 class="err">
           <span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg></span>
@@ -527,78 +539,173 @@
         </h2>
         <p style="margin:0;font-weight:700;color:#b91c1c;">Admin Section শুধু Admin আইডি দিয়ে প্রবেশ করা যাবে।</p>
       </div>
+
       <div id="adminOrderCard" class="card hidden">
         <h2>
           <span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
-          Admin Section — নতুন অর্ডার তৈরি / এডিট
+          Admin Section
         </h2>
-        <div class="grid" style="margin-bottom:10px;">
-          <div>
-            <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></span>Edit Existing Order / Style</label>
-            <select id="editOrderSelect" onchange="loadOrderForEdit()"><option value="">-- New Order --</option></select>
-          </div>
-          <div>
-            <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></span>Master Order No</label>
-            <input id="ordMasterNo" placeholder="e.g. M-101" />
-          </div>
+
+        <div class="tab-bar">
+          <button id="adminTabNew" class="tab-btn active" type="button" onclick="switchAdminMode('new')">
+            <span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></span>
+            নতুন অর্ডার তৈরি
+          </button>
+          <button id="adminTabEdit" class="tab-btn warn-tab" type="button" onclick="switchAdminMode('edit')">
+            <span class="ico"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></span>
+            পুরনো অর্ডার এডিট
+          </button>
         </div>
-        <div class="grid">
-          <div>
-            <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>Order No</label>
-            <input id="ordNo" placeholder="e.g. SFL-11501" />
+
+        <!-- Section 1: New Order -->
+        <div id="adminNewPanel" class="sub-card">
+          <div class="sub-card-title">
+            <span class="ico"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M12 11v6M9 14h6"/></svg></span>
+            নতুন অর্ডার তৈরি
           </div>
-          <div>
-            <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg></span>Buyer</label>
-            <input id="ordBuyer" placeholder="e.g. Wrangler / PUMA" />
-          </div>
-          <div>
-            <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/></svg></span>Style</label>
-            <input id="ordStyle" placeholder="e.g. ST-900" />
-          </div>
-          <div>
-            <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></span>Colors (comma)</label>
-            <input id="ordColors" placeholder="Black, Navy, Olive" />
-          </div>
-          <div>
-            <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><path d="M21 6H3M21 12H9M21 18H5"/></svg></span>Sizes (comma)</label>
-            <input id="ordSizes" placeholder="S, M, L, XL, XXL, 7XL" />
-          </div>
-        </div>
-        <div style="margin-top:8px;">
-          <label class="check-row">
-            <input id="ordTogglePo" type="checkbox" onchange="toggleOrderPoCountry()" />
-            <span class="ico"><svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg></span>
-            Add PO(s) (Optional)
-          </label>
-          <label class="check-row">
-            <input id="ordToggleCountry" type="checkbox" onchange="toggleOrderPoCountry()" />
-            <span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
-            Add Country(s) (Optional)
-          </label>
-        </div>
-        <div id="ordPoCountryBox" class="optional-box hidden">
           <div class="grid">
-            <div id="ordPoField" class="hidden">
-              <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg></span>PO No(s)</label>
-              <input id="ordPo" placeholder="e.g. PO-4410, PO-4411" />
+            <div>
+              <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></span>Master Order No</label>
+              <input id="newMasterNo" placeholder="e.g. M-101" />
             </div>
-            <div id="ordCountryField" class="hidden">
-              <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>Country(s)</label>
-              <input id="ordCountry" list="countryList" placeholder="e.g. Germany, UK" />
+            <div>
+              <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>Order No</label>
+              <input id="newOrderNo" placeholder="e.g. SFL-11501" />
+            </div>
+            <div>
+              <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg></span>Buyer</label>
+              <input id="newBuyer" placeholder="e.g. Wrangler / PUMA" />
+            </div>
+            <div>
+              <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/></svg></span>Style</label>
+              <input id="newStyle" placeholder="e.g. ST-900" />
+            </div>
+            <div>
+              <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></span>Colors (comma)</label>
+              <input id="newColors" placeholder="Black, Navy, Olive" />
+            </div>
+            <div>
+              <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><path d="M21 6H3M21 12H9M21 18H5"/></svg></span>Sizes (comma)</label>
+              <input id="newSizes" placeholder="S, M, L, XL, XXL, 7XL" />
             </div>
           </div>
+          <div style="margin-top:8px;">
+            <label class="check-row">
+              <input id="newTogglePo" type="checkbox" onchange="toggleAdminPoCountry('new')" />
+              <span class="ico"><svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg></span>
+              Add PO(s) (Optional)
+            </label>
+            <label class="check-row">
+              <input id="newToggleCountry" type="checkbox" onchange="toggleAdminPoCountry('new')" />
+              <span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
+              Add Country(s) (Optional)
+            </label>
+          </div>
+          <div id="newPoCountryBox" class="optional-box hidden">
+            <div class="grid">
+              <div id="newPoField" class="hidden">
+                <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg></span>PO No(s)</label>
+                <input id="newPo" placeholder="e.g. PO-4410, PO-4411" />
+              </div>
+              <div id="newCountryField" class="hidden">
+                <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>Country(s)</label>
+                <input id="newCountry" list="countryList" placeholder="e.g. Germany, UK" />
+              </div>
+            </div>
+          </div>
+          <div class="row-actions">
+            <button class="btn secondary" type="button" onclick="submitNewOrder()">
+              <span class="ico"><svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg></span>
+              Save New Order
+            </button>
+            <button class="btn ghost" type="button" onclick="clearNewOrderForm()">
+              <span class="ico"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></span>
+              Clear
+            </button>
+          </div>
+          <div id="newOrderStatus" class="status"></div>
         </div>
-        <div class="row-actions">
-          <button id="saveOrderBtn" class="btn secondary" type="button" onclick="submitOrder()">
-            <span class="ico"><svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg></span>
-            Save Order
-          </button>
-          <button class="btn ghost" type="button" onclick="clearOrderForm()">
-            <span class="ico"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></span>
-            Clear / New
-          </button>
+
+        <!-- Section 2: Edit Existing Order by Master Order No -->
+        <div id="adminEditPanel" class="sub-card hidden">
+          <div class="sub-card-title">
+            <span class="ico"><svg viewBox="0 0 24 24"><path d="M21 21l-4.35-4.35"/><circle cx="11" cy="11" r="8"/></svg></span>
+            পুরনো অর্ডার এডিট (Master Order No দিয়ে খুঁজুন)
+          </div>
+          <div class="grid" style="margin-bottom:10px;">
+            <div>
+              <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></span>Search Master Order No</label>
+              <input id="editMasterLookup" list="adminMasterList" placeholder="Master Order No লিখুন বা সিলেক্ট করুন..." autocomplete="off" oninput="onEditMasterLookup()" onchange="onEditMasterLookup()" />
+              <datalist id="adminMasterList"></datalist>
+            </div>
+            <div id="editStyleMatchWrap" class="hidden">
+              <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/></svg></span>Matching Order / Style</label>
+              <select id="editStyleMatchSelect" onchange="onEditStyleMatchChange()"></select>
+            </div>
+          </div>
+
+          <div class="grid">
+            <div>
+              <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></span>Master Order No</label>
+              <input id="editMasterNo" placeholder="Master No" />
+            </div>
+            <div>
+              <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>Order No</label>
+              <input id="editOrderNo" placeholder="Order No" />
+            </div>
+            <div>
+              <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg></span>Buyer</label>
+              <input id="editBuyer" placeholder="Buyer" />
+            </div>
+            <div>
+              <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/></svg></span>Style</label>
+              <input id="editStyle" placeholder="Style" />
+            </div>
+            <div>
+              <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></span>Colors (comma)</label>
+              <input id="editColors" placeholder="Black, Navy, Olive" />
+            </div>
+            <div>
+              <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><path d="M21 6H3M21 12H9M21 18H5"/></svg></span>Sizes (comma)</label>
+              <input id="editSizes" placeholder="S, M, L, XL, XXL, 7XL" />
+            </div>
+          </div>
+          <div style="margin-top:8px;">
+            <label class="check-row">
+              <input id="editTogglePo" type="checkbox" onchange="toggleAdminPoCountry('edit')" />
+              <span class="ico"><svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg></span>
+              PO(s)
+            </label>
+            <label class="check-row">
+              <input id="editToggleCountry" type="checkbox" onchange="toggleAdminPoCountry('edit')" />
+              <span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
+              Country(s)
+            </label>
+          </div>
+          <div id="editPoCountryBox" class="optional-box hidden">
+            <div class="grid">
+              <div id="editPoField" class="hidden">
+                <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg></span>PO No(s)</label>
+                <input id="editPo" placeholder="e.g. PO-4410, PO-4411" />
+              </div>
+              <div id="editCountryField" class="hidden">
+                <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>Country(s)</label>
+                <input id="editCountry" list="countryList" placeholder="e.g. Germany, UK" />
+              </div>
+            </div>
+          </div>
+          <div class="row-actions">
+            <button class="btn warn" type="button" onclick="submitEditOrder()">
+              <span class="ico"><svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg></span>
+              Update Order
+            </button>
+            <button class="btn ghost" type="button" onclick="clearEditOrderForm()">
+              <span class="ico"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></span>
+              Clear Search
+            </button>
+          </div>
+          <div id="editOrderStatus" class="status"></div>
         </div>
-        <div id="orderStatus" class="status"></div>
       </div>
     </div>
 
@@ -752,13 +859,13 @@
 
     var state = {
       user: null, isAdmin: false, entryType: "Input", activeView: "dashboard", reportTab: "summary",
-      shortReport: window.innerWidth <= 768, hourlyShortMode: window.innerWidth <= 768,
+      adminMode: "new", shortReport: window.innerWidth <= 768, hourlyShortMode: window.innerWidth <= 768,
       orders: [], entries: [], hourly: [], pendingRows: [], pendingHourlyRow: null,
       editSnapshot: null, currentOrderPoRequired: false, selectedOrderIdx: -1,
       reportExecuted: false, hourlyExecuted: false
     };
 
-    var lockedError = { entryStatus: false, orderStatus: false, reportStatus: false, hourlyStatus: false, hourlyReportStatus: false };
+    var lockedError = { entryStatus: false, newOrderStatus: false, editOrderStatus: false, reportStatus: false, hourlyStatus: false, hourlyReportStatus: false };
     var toastTimer = null;
 
     function cleanText(v) { return String(v == null ? "" : v).replace(/^\s+|\s+$/g, ""); }
@@ -879,7 +986,8 @@
         localStorage.setItem(SESSION_KEY, JSON.stringify({
           user: state.user, isAdmin: !!state.isAdmin, entryType: state.entryType || "Input",
           activeView: state.activeView || "dashboard", reportTab: state.reportTab || "summary",
-          shortReport: !!state.shortReport, adminLine: adminLine ? adminLine.value : "Line 115"
+          adminMode: state.adminMode || "new", shortReport: !!state.shortReport,
+          adminLine: adminLine ? adminLine.value : "Line 115"
         }));
       } catch (e) {}
     }
@@ -914,6 +1022,7 @@
       else if (state.activeView === "admin") {
         document.getElementById("adminOrderCard").className = state.isAdmin ? "card" : "hidden";
         document.getElementById("adminDeniedCard").className = state.isAdmin ? "hidden" : "card";
+        if (state.isAdmin) switchAdminMode(state.adminMode || "new", true);
       } else if (state.activeView === "report") switchReportTab(state.reportTab || "summary", true);
     }
 
@@ -954,29 +1063,43 @@
     }
     function openAdminView() { if (state.user) { state.activeView = "admin"; saveSession(); renderActiveView(); if (!state.isAdmin) notify("পারমিশন নেই: Admin Section শুধু Admin আইডির জন্য", "err"); } }
 
+    function switchAdminMode(mode, silent) {
+      state.adminMode = mode === "edit" ? "edit" : "new";
+      saveSession();
+      var isEdit = state.adminMode === "edit";
+      document.getElementById("adminTabNew").className = isEdit ? "tab-btn" : "tab-btn active";
+      document.getElementById("adminTabEdit").className = isEdit ? "tab-btn warn-tab active" : "tab-btn warn-tab";
+      document.getElementById("adminNewPanel").className = isEdit ? "sub-card hidden" : "sub-card";
+      document.getElementById("adminEditPanel").className = isEdit ? "sub-card" : "sub-card hidden";
+      if (!silent) notify(isEdit ? "পুরনো অর্ডার এডিট সেকশন" : "নতুন অর্ডার তৈরি সেকশন", "info");
+    }
+
+    function toggleAdminPoCountry(prefix, showPo, showCountry) {
+      var chkPo = document.getElementById(prefix + "TogglePo");
+      var chkCountry = document.getElementById(prefix + "ToggleCountry");
+      if (typeof showPo === "boolean") chkPo.checked = showPo;
+      if (typeof showCountry === "boolean") chkCountry.checked = showCountry;
+      document.getElementById(prefix + "PoField").className = chkPo.checked ? "" : "hidden";
+      document.getElementById(prefix + "CountryField").className = chkCountry.checked ? "" : "hidden";
+      document.getElementById(prefix + "PoCountryBox").className = (chkPo.checked || chkCountry.checked) ? "optional-box" : "optional-box hidden";
+    }
+
     function restoreSession() {
       try {
         var raw = localStorage.getItem(SESSION_KEY); if (!raw) return false;
         var sess = JSON.parse(raw); if (!sess || !sess.user || !PASS.hasOwnProperty(sess.user)) return false;
         state.user = sess.user; state.isAdmin = sess.user === "Admin"; state.entryType = sess.entryType || "Input";
         state.activeView = sess.activeView || "dashboard"; state.reportTab = sess.reportTab || "summary";
+        state.adminMode = sess.adminMode || "new";
         if (typeof sess.shortReport === "boolean") state.shortReport = sess.shortReport;
         state.reportExecuted = false; state.hourlyExecuted = false; state.hourly = loadHourlyCache();
         if (state.activeView === "admin" && !state.isAdmin) state.activeView = "dashboard";
-        lockedError = { entryStatus: false, orderStatus: false, reportStatus: false, hourlyStatus: false, hourlyReportStatus: false };
+        lockedError = { entryStatus: false, newOrderStatus: false, editOrderStatus: false, reportStatus: false, hourlyStatus: false, hourlyReportStatus: false };
         closePreview(); closeHourlyPreview(); applyLoggedInUi(sess.adminLine); renderActiveView(); syncData();
         return true;
       } catch (e) { return false; }
     }
 
-    function toggleOrderPoCountry(showPo, showCountry) {
-      var chkPo = document.getElementById("ordTogglePo"), chkCountry = document.getElementById("ordToggleCountry");
-      if (typeof showPo === "boolean") chkPo.checked = showPo;
-      if (typeof showCountry === "boolean") chkCountry.checked = showCountry;
-      document.getElementById("ordPoField").className = chkPo.checked ? "" : "hidden";
-      document.getElementById("ordCountryField").className = chkCountry.checked ? "" : "hidden";
-      document.getElementById("ordPoCountryBox").className = (chkPo.checked || chkCountry.checked) ? "optional-box" : "optional-box hidden";
-    }
     function onEntryPoSelectChange() { var sel = document.getElementById("entryPoSelect"), inp = document.getElementById("entryPoCustom"); if (sel.value === "__CUSTOM__") { inp.className = ""; inp.focus(); } else { inp.className = "hidden"; inp.value = ""; } }
     function getEntryPoValue() { var sel = document.getElementById("entryPoSelect"), inp = document.getElementById("entryPoCustom"); return sel.value === "__CUSTOM__" ? cleanText(inp.value) : cleanText(sel.value); }
     function onEntryCountrySelectChange() { var sel = document.getElementById("entryCountrySelect"), inp = document.getElementById("entryCountryCustom"); if (sel.value === "__CUSTOM__") { inp.className = ""; inp.focus(); } else { inp.className = "hidden"; inp.value = ""; } }
@@ -1034,9 +1157,9 @@
       var rawU = cleanText(document.getElementById("loginUserId").value), p = cleanText(document.getElementById("loginPass").value), matchedUser = null;
       Object.keys(PASS).forEach(function (k) { if (k.toLowerCase() === rawU.toLowerCase()) matchedUser = k; });
       if (!matchedUser || PASS[matchedUser] !== p) { setStatus("loginStatus", "Invalid User ID or password.", true); return; }
-      state.user = matchedUser; state.isAdmin = matchedUser === "Admin"; state.entryType = "Input"; state.activeView = "dashboard"; state.reportTab = "summary";
+      state.user = matchedUser; state.isAdmin = matchedUser === "Admin"; state.entryType = "Input"; state.activeView = "dashboard"; state.reportTab = "summary"; state.adminMode = "new";
       state.reportExecuted = false; state.hourlyExecuted = false; state.hourly = loadHourlyCache();
-      lockedError = { entryStatus: false, orderStatus: false, reportStatus: false, hourlyStatus: false, hourlyReportStatus: false };
+      lockedError = { entryStatus: false, newOrderStatus: false, editOrderStatus: false, reportStatus: false, hourlyStatus: false, hourlyReportStatus: false };
       document.getElementById("loginUserId").value = ""; document.getElementById("loginPass").value = "";
       applyLoggedInUi("Line 115"); saveSession(); closePreview(); closeHourlyPreview(); setStatus("loginStatus", "", false);
       notify(state.isAdmin ? "Logged in as Admin" : ("Logged in as " + matchedUser), "ok"); renderActiveView(); syncData();
@@ -1084,20 +1207,126 @@
     }
 
     function populateOrders() {
-      var mList = document.getElementById("masterList"), oList = document.getElementById("orderList"), sList = document.getElementById("styleList"), editSel = document.getElementById("editOrderSelect");
+      var mList = document.getElementById("masterList"), oList = document.getElementById("orderList"), sList = document.getElementById("styleList");
+      var adminMList = document.getElementById("adminMasterList");
       mList.innerHTML = ""; oList.innerHTML = ""; sList.innerHTML = "";
-      if (editSel) editSel.innerHTML = '<option value="">-- New Order --</option>';
+      if (adminMList) adminMList.innerHTML = "";
       if (!state.orders.length) { clearEntrySelection(); return; }
       var seenM = {}, seenO = {}, seenS = {};
       for (var i = 0; i < state.orders.length; i++) {
         var o = state.orders[i];
-        if (editSel) { var op = document.createElement("option"); op.value = String(i); op.textContent = o.OrderNo + (o.Style ? " - " + o.Style : ""); editSel.appendChild(op); }
-        if (o.MasterNo && !seenM[o.MasterNo.toLowerCase()]) { seenM[o.MasterNo.toLowerCase()] = 1; var m = document.createElement("option"); m.value = o.MasterNo; mList.appendChild(m); }
+        if (o.MasterNo && !seenM[o.MasterNo.toLowerCase()]) {
+          seenM[o.MasterNo.toLowerCase()] = 1;
+          var m = document.createElement("option"); m.value = o.MasterNo; mList.appendChild(m);
+          if (adminMList) { var am = document.createElement("option"); am.value = o.MasterNo; adminMList.appendChild(am); }
+        }
         if (o.OrderNo && !seenO[o.OrderNo.toLowerCase()]) { seenO[o.OrderNo.toLowerCase()] = 1; var ord = document.createElement("option"); ord.value = o.OrderNo; oList.appendChild(ord); }
         if (o.Style && !seenS[o.Style.toLowerCase()]) { seenS[o.Style.toLowerCase()] = 1; var st = document.createElement("option"); st.value = o.Style; sList.appendChild(st); }
       }
       if (state.selectedOrderIdx >= 0 && state.orders[state.selectedOrderIdx]) applyOrderToEntry(state.selectedOrderIdx, true);
       else clearEntrySelection();
+    }
+
+    /* Admin: New Order */
+    function clearNewOrderForm() {
+      ["newMasterNo","newOrderNo","newBuyer","newStyle","newPo","newCountry","newColors","newSizes"].forEach(function (id) { document.getElementById(id).value = ""; });
+      toggleAdminPoCountry("new", false, false);
+    }
+    function submitNewOrder() {
+      if (!state.isAdmin) return;
+      var payload = {
+        action: "addOrder",
+        masterNo: cleanText(document.getElementById("newMasterNo").value),
+        orderNo: cleanText(document.getElementById("newOrderNo").value),
+        buyer: cleanText(document.getElementById("newBuyer").value),
+        style: cleanText(document.getElementById("newStyle").value),
+        po: document.getElementById("newTogglePo").checked ? cleanCsvText(document.getElementById("newPo").value) : "",
+        country: document.getElementById("newToggleCountry").checked ? cleanCsvText(document.getElementById("newCountry").value) : "",
+        colors: cleanCsvText(document.getElementById("newColors").value),
+        sizes: cleanCsvText(document.getElementById("newSizes").value)
+      };
+      if (!payload.orderNo) { setStatus("newOrderStatus", "Order No required.", true); return; }
+      lockedError.newOrderStatus = false;
+      setStatus("newOrderStatus", "Saving new order...", false);
+      postToSheet(payload, function () {
+        notify("New order saved!", "ok");
+        setStatus("newOrderStatus", "New order saved.", false);
+        clearNewOrderForm();
+        setTimeout(syncData, 3500);
+      });
+    }
+
+    /* Admin: Edit Existing Order by Master Order No */
+    function fillEditFormFromOrder(o) {
+      if (!o) return;
+      state.editSnapshot = { MasterNo: o.MasterNo, OrderNo: o.OrderNo, Style: o.Style };
+      document.getElementById("editMasterNo").value = o.MasterNo || "";
+      document.getElementById("editOrderNo").value = o.OrderNo || "";
+      document.getElementById("editBuyer").value = o.Buyer || "";
+      document.getElementById("editStyle").value = o.Style || "";
+      document.getElementById("editPo").value = o.PO || "";
+      document.getElementById("editCountry").value = o.Country || "";
+      toggleAdminPoCountry("edit", !!o.PO, !!o.Country);
+      document.getElementById("editColors").value = o.Colors || "";
+      document.getElementById("editSizes").value = o.Sizes || "";
+    }
+    function onEditMasterLookup() {
+      var q = cleanText(document.getElementById("editMasterLookup").value).toLowerCase();
+      var matchWrap = document.getElementById("editStyleMatchWrap");
+      var matchSel = document.getElementById("editStyleMatchSelect");
+      if (!q) { matchWrap.className = "hidden"; matchSel.innerHTML = ""; return; }
+      var matches = [];
+      state.orders.forEach(function (o, idx) {
+        if (cleanText(o.MasterNo).toLowerCase() === q) matches.push({ idx: idx, order: o });
+      });
+      if (!matches.length) { matchWrap.className = "hidden"; matchSel.innerHTML = ""; return; }
+      matchSel.innerHTML = matches.map(function (m) {
+        var label = (m.order.OrderNo || "-") + (m.order.Style ? " — " + m.order.Style : "") + (m.order.Buyer ? " (" + m.order.Buyer + ")" : "");
+        return '<option value="' + m.idx + '">' + label.replace(/"/g, "&quot;") + '</option>';
+      }).join("");
+      matchWrap.className = matches.length > 1 ? "" : "hidden";
+      fillEditFormFromOrder(matches[0].order);
+      lockedError.editOrderStatus = false;
+      setStatus("editOrderStatus", "Loaded " + matches.length + " matching order(s) for Master No: " + matches[0].order.MasterNo, false);
+    }
+    function onEditStyleMatchChange() {
+      var idx = Number(document.getElementById("editStyleMatchSelect").value);
+      if (!isNaN(idx) && state.orders[idx]) fillEditFormFromOrder(state.orders[idx]);
+    }
+    function clearEditOrderForm() {
+      state.editSnapshot = null;
+      document.getElementById("editMasterLookup").value = "";
+      document.getElementById("editStyleMatchWrap").className = "hidden";
+      document.getElementById("editStyleMatchSelect").innerHTML = "";
+      ["editMasterNo","editOrderNo","editBuyer","editStyle","editPo","editCountry","editColors","editSizes"].forEach(function (id) { document.getElementById(id).value = ""; });
+      toggleAdminPoCountry("edit", false, false);
+      lockedError.editOrderStatus = false;
+      setStatus("editOrderStatus", "", false);
+    }
+    function submitEditOrder() {
+      if (!state.isAdmin) return;
+      var prev = state.editSnapshot;
+      var payload = {
+        action: "updateOrder",
+        masterNo: cleanText(document.getElementById("editMasterNo").value),
+        orderNo: cleanText(document.getElementById("editOrderNo").value),
+        prevOrderNo: prev ? prev.OrderNo : cleanText(document.getElementById("editOrderNo").value),
+        buyer: cleanText(document.getElementById("editBuyer").value),
+        style: cleanText(document.getElementById("editStyle").value),
+        prevStyle: prev ? prev.Style : cleanText(document.getElementById("editStyle").value),
+        po: document.getElementById("editTogglePo").checked ? cleanCsvText(document.getElementById("editPo").value) : "",
+        country: document.getElementById("editToggleCountry").checked ? cleanCsvText(document.getElementById("editCountry").value) : "",
+        colors: cleanCsvText(document.getElementById("editColors").value),
+        sizes: cleanCsvText(document.getElementById("editSizes").value)
+      };
+      if (!payload.orderNo) { setStatus("editOrderStatus", "Order No required.", true); return; }
+      lockedError.editOrderStatus = false;
+      setStatus("editOrderStatus", "Updating order...", false);
+      postToSheet(payload, function () {
+        notify("Order updated!", "ok");
+        setStatus("editOrderStatus", "Order updated.", false);
+        setTimeout(syncData, 3500);
+      });
     }
 
     function updateEntryTotal() {
@@ -1391,37 +1620,6 @@
         document.querySelectorAll("#sizeInputs input[data-size]").forEach(function (inp) { inp.value = ""; });
         updateEntryTotal(); notify(state.entryType + " confirmed & saved!", "ok"); setTimeout(syncData, 2500);
       });
-    }
-    function loadOrderForEdit() {
-      var sel = document.getElementById("editOrderSelect"), btn = document.getElementById("saveOrderBtn");
-      if (sel.value === "") { state.editSnapshot = null; btn.textContent = "Save Order"; return; }
-      var o = state.orders[Number(sel.value)]; if (!o) return;
-      state.editSnapshot = { MasterNo: o.MasterNo, OrderNo: o.OrderNo, Style: o.Style };
-      document.getElementById("ordMasterNo").value = o.MasterNo; document.getElementById("ordNo").value = o.OrderNo;
-      document.getElementById("ordBuyer").value = o.Buyer; document.getElementById("ordStyle").value = o.Style;
-      document.getElementById("ordPo").value = o.PO; document.getElementById("ordCountry").value = o.Country;
-      toggleOrderPoCountry(!!o.PO, !!o.Country); document.getElementById("ordColors").value = o.Colors; document.getElementById("ordSizes").value = o.Sizes;
-      btn.textContent = "Update Order";
-    }
-    function clearOrderForm() {
-      state.editSnapshot = null; document.getElementById("editOrderSelect").value = "";
-      ["ordMasterNo","ordNo","ordBuyer","ordStyle","ordPo","ordCountry","ordColors","ordSizes"].forEach(function (id) { document.getElementById(id).value = ""; });
-      toggleOrderPoCountry(false, false); document.getElementById("saveOrderBtn").textContent = "Save Order";
-    }
-    function submitOrder() {
-      if (!state.isAdmin) return;
-      var sel = document.getElementById("editOrderSelect"), isEdit = sel.value !== "", prev = isEdit ? state.orders[Number(sel.value)] : null;
-      var payload = {
-        action: isEdit ? "updateOrder" : "addOrder",
-        masterNo: cleanText(document.getElementById("ordMasterNo").value), orderNo: cleanText(document.getElementById("ordNo").value),
-        prevOrderNo: prev ? prev.OrderNo : "", buyer: cleanText(document.getElementById("ordBuyer").value),
-        style: cleanText(document.getElementById("ordStyle").value), prevStyle: prev ? prev.Style : "",
-        po: document.getElementById("ordTogglePo").checked ? cleanCsvText(document.getElementById("ordPo").value) : "",
-        country: document.getElementById("ordToggleCountry").checked ? cleanCsvText(document.getElementById("ordCountry").value) : "",
-        colors: cleanCsvText(document.getElementById("ordColors").value), sizes: cleanCsvText(document.getElementById("ordSizes").value)
-      };
-      if (!payload.orderNo) { setStatus("orderStatus", "Order No required.", true); return; }
-      postToSheet(payload, function () { notify(isEdit ? "Order updated!" : "Order saved!", "ok"); if (!isEdit) clearOrderForm(); setTimeout(syncData, 3500); });
     }
 
     function parseRowDate(ts) {
