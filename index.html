@@ -129,7 +129,7 @@
     .tab-btn.hourly-tab.active { background: var(--hourly); border-color: var(--hourly); }
     .view-pill { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 
-    /* Big KPI Boxes (used in Summary/Balance Report & Hourly Report) */
+    /* Big KPI Boxes */
     .kpi-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
     .kpi-card { border: 1.5px solid var(--border); border-radius: 14px; padding: 14px 16px; background: #f8fafc; }
     .kpi-card .k-lbl { font-size: 12px; color: var(--muted); font-weight: 800; text-transform: uppercase; letter-spacing: .3px; }
@@ -172,7 +172,7 @@
     .slot-chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .slot-chip { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; font-size: 12px; }
 
-    .status { font-size: 13px; font-weight: 700; margin-top: 8px; }
+    .status { font-size: 13px; font-weight: 700; margin-top: 8px; white-space: pre-line; }
     .ok { color: var(--ok); }
     .err { color: var(--err); }
     .neg { color: var(--err); font-weight: 700; }
@@ -257,7 +257,7 @@
 
   <div id="toast"></div>
 
-  <!-- Confirmation Preview Modal (Simple & Clean) -->
+  <!-- Confirmation Preview Modal -->
   <div id="previewModal" class="modal-backdrop hidden">
     <div class="modal-card">
       <h2>
@@ -609,7 +609,6 @@
           </div>
           <div id="reportStatus" class="status"></div>
 
-          <!-- Big KPI Boxes for Selected Type / Balance -->
           <div id="reportKpiStrip" class="kpi-strip hidden"></div>
 
           <div id="printHeader" class="print-header">
@@ -1237,6 +1236,67 @@
       var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv.join("\n")], { type: "text/csv;charset=utf-8;" })); a.download = "sfl_hourly_" + (document.getElementById("hourlyFilterDate").value || todayIso()) + ".csv"; a.click();
     }
 
+    /* Input Cap Validation (Blocks Output / Iron Pass exceeding Input) */
+    function getCumulativeQtyByKey(matchMeta, entryType) {
+      var targetOrder = cleanText(matchMeta.orderNo).toLowerCase();
+      var targetStyle = cleanText(matchMeta.style).toLowerCase();
+      var targetColor = cleanText(matchMeta.color).toLowerCase();
+      var targetPo = cleanCsvText(matchMeta.po).toLowerCase();
+      var targetCountry = cleanCsvText(matchMeta.country).toLowerCase();
+      var targetLine = normalizeLineName(matchMeta.line).toLowerCase();
+      var sumBySize = {};
+
+      (state.entries || []).forEach(function (r) {
+        if (cleanText(r.EntryType) !== entryType) return;
+        if (cleanText(r.OrderNo).toLowerCase() !== targetOrder) return;
+        if (cleanText(r.Style).toLowerCase() !== targetStyle) return;
+        if (cleanText(r.Color).toLowerCase() !== targetColor) return;
+        if (targetPo && cleanCsvText(r.PO || r.Po).toLowerCase() !== targetPo) return;
+        if (targetCountry && cleanCsvText(r.Country).toLowerCase() !== targetCountry) return;
+        if (entryType === "Input" && targetLine && targetLine !== "finishing" && normalizeLineName(r.Line).toLowerCase() !== targetLine) return;
+
+        var sz = cleanText(r.Size) || "Other";
+        sumBySize[sz] = (sumBySize[sz] || 0) + (Number(r.Qty) || 0);
+      });
+      return sumBySize;
+    }
+
+    function validateAgainstInputCap(entryType, meta, rows) {
+      if (entryType !== "Output" && entryType !== "Iron Pass") return { ok: true, errors: [] };
+
+      var inputMap = getCumulativeQtyByKey(meta, "Input");
+      var existingMap = getCumulativeQtyByKey(meta, entryType);
+      var outputMap = entryType === "Iron Pass" ? getCumulativeQtyByKey(meta, "Output") : null;
+      var errors = [];
+
+      rows.forEach(function (row) {
+        var sz = cleanText(row.size) || "Other";
+        var inputQty = inputMap[sz] || 0;
+        var prevQty = existingMap[sz] || 0;
+        var nextTotal = prevQty + (Number(row.qty) || 0);
+
+        if (nextTotal > inputQty) {
+          var excess = nextTotal - inputQty;
+          errors.push(
+            "Size " + sz + ": Input " + inputQty +
+            ", আগের " + entryType + " " + prevQty +
+            ", নতুন " + row.qty + " → মোট " + nextTotal +
+            " (Input-এর চেয়ে " + excess + " pcs বেশি)"
+          );
+        } else if (outputMap && nextTotal > (outputMap[sz] || 0)) {
+          var outQty = outputMap[sz] || 0;
+          errors.push(
+            "Size " + sz + ": Output " + outQty +
+            ", আগের Iron Pass " + prevQty +
+            ", নতুন " + row.qty + " → মোট " + nextTotal +
+            " (Output-এর চেয়ে " + (nextTotal - outQty) + " pcs বেশি)"
+          );
+        }
+      });
+
+      return { ok: errors.length === 0, errors: errors };
+    }
+
     function openPreview() {
       if (!state.user) return;
       var o = state.selectedOrderIdx >= 0 ? state.orders[state.selectedOrderIdx] : null;
@@ -1252,6 +1312,19 @@
       var inputs = document.querySelectorAll("#sizeInputs input[data-size]"), rows = [], totalQty = 0;
       for (var i = 0; i < inputs.length; i++) { var q = Number(inputs[i].value || 0); if (q > 0) { totalQty += q; rows.push({ entryType: state.entryType, line: line, masterNo: masterNo, orderNo: orderNo, buyer: buyer, style: style, po: po, country: country, color: color, size: inputs[i].getAttribute("data-size"), qty: q, user: state.user }); } }
       if (!rows.length) { setStatus("entryStatus", "Enter qty > 0 in at least one size.", true); return; }
+
+      var capCheck = validateAgainstInputCap(
+        state.entryType,
+        { line: line, orderNo: orderNo, style: style, color: color, po: po, country: country },
+        rows
+      );
+      if (!capCheck.ok) {
+        var detail = capCheck.errors.join("\n• ");
+        setStatus("entryStatus", state.entryType + " পোস্ট ব্লকড:\n• " + detail, true);
+        alert(state.entryType + " এর পরিমাণ অনুমোদিত সীমার বেশি হতে পারবে না:\n• " + detail);
+        return;
+      }
+
       state.pendingRows = rows;
       document.getElementById("previewMeta").innerHTML =
         "<strong>Type:</strong> " + state.entryType + " | <strong>Line:</strong> " + line +
