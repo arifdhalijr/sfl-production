@@ -127,7 +127,7 @@
     }
     .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     .tab-btn.hourly-tab.active { background: var(--hourly); border-color: var(--hourly); }
-    .view-pill { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; }
+    .view-pill { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 
     .kpi-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-top: 10px; }
     .kpi-card { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: #f8fafc; }
@@ -161,16 +161,17 @@
     th.sticky-col { background: #e2e8f0; z-index: 3; }
     tr.bal-row td.sticky-col { background: #f1f5f9; }
 
-    /* Mobile Shift Split Cards for Hourly */
+    /* Short / Summary Cards for Hourly */
     .shift-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 10px; }
     .shift-card { border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: #f8fafc; }
     .shift-card h4 { margin: 0 0 8px; font-size: 14px; color: var(--primary); }
     .slot-chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .slot-chip { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; font-size: 12px; }
 
-    /* Mobile Modal Cards */
-    .modal-cards { display: none; gap: 8px; margin-top: 8px; }
-    .m-card { border: 1px solid var(--border); border-radius: 10px; padding: 10px; background: #f8fafc; font-size: 13px; }
+    /* Modal Cards (Full details on mobile) */
+    .modal-cards { display: none; gap: 8px; margin-top: 10px; }
+    .m-card { border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; background: #f8fafc; font-size: 13px; line-height: 1.5; }
+    .m-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; margin-top: 6px; font-size: 12.5px; }
 
     .status { font-size: 13px; font-weight: 700; margin-top: 8px; }
     .ok { color: var(--ok); }
@@ -184,7 +185,7 @@
       padding: 14px; z-index: 90;
     }
     .modal-card {
-      background: #fff; border-radius: 16px; max-width: 860px; width: 100%;
+      background: #fff; border-radius: 16px; max-width: 920px; width: 100%;
       max-height: 88vh; overflow-y: auto; padding: 18px;
       box-shadow: 0 18px 44px rgba(0, 0, 0, 0.35);
     }
@@ -201,10 +202,9 @@
     #toast.show { opacity: 1; }
     .hidden { display: none; }
 
-    /* Compact mode toggle for Summary/Balance */
-    body.compact-report .col-extra { display: none; }
+    /* Short mode hides extra metadata columns; Full mode shows everything */
+    body.short-report .col-extra { display: none; }
 
-    /* Responsive Breakpoints: PC vs Mobile */
     @media (max-width: 900px) {
       .hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
@@ -224,7 +224,7 @@
     @page { size: A4 landscape; margin: 10mm; }
     @media print {
       body { background: #fff !important; color: #000 !important; }
-      body.compact-report .col-extra { display: table-cell !important; }
+      body.short-report .col-extra { display: table-cell !important; }
       header, .top-bar, #liveNotice, #toast, #previewModal, #hourlyPreviewModal, #globalErr, #reportIdleBox, #hourlyIdleBox, .tab-bar,
       #reportSection .grid, #reportSection .row-actions, #reportStatus, #hourlyReportFilters, #hourlyReportActions, #hourlyReportStatus, #hourlyShiftCards, .ico {
         display: none !important;
@@ -260,19 +260,19 @@
 
   <div id="toast"></div>
 
-  <!-- Confirmation Preview Modal (Orders / Entries) -->
+  <!-- Confirmation Preview Modal (Orders / Entries — Full details on PC & Mobile) -->
   <div id="previewModal" class="modal-backdrop hidden">
     <div class="modal-card">
       <h2>
         <span class="ico"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
-        Confirm Entry Before Submit
+        Confirm Entry Before Submit (Full Details)
       </h2>
       <div id="previewMeta" class="summary-meta"></div>
       <div class="table-wrap modal-table-wrap">
         <table>
           <thead>
             <tr>
-              <th>#</th><th>Type</th><th>Line</th><th>MasterNo</th><th>OrderNo</th><th>Buyer</th><th>Style</th><th>PO</th><th>Country</th><th>Color</th><th>Size</th><th>Qty</th>
+              <th>#</th><th>Type</th><th>Line</th><th>MasterNo</th><th>OrderNo</th><th>Buyer</th><th>Style</th><th>PO</th><th>Country</th><th>Color</th><th>Size</th><th>Qty</th><th>User</th>
             </tr>
           </thead>
           <tbody id="previewBody"></tbody>
@@ -286,12 +286,12 @@
     </div>
   </div>
 
-  <!-- Confirmation Preview Modal (Hourly Entry) -->
+  <!-- Confirmation Preview Modal (Hourly Entry — Full details on PC & Mobile) -->
   <div id="hourlyPreviewModal" class="modal-backdrop hidden">
     <div class="modal-card">
       <h2>
         <span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
-        Confirm Hourly Entry Before Submit
+        Confirm Hourly Entry Before Submit (Full Details)
       </h2>
       <div id="hourlyPreviewMeta" class="summary-meta"></div>
       <div class="table-wrap modal-table-wrap">
@@ -579,8 +579,8 @@
           <button id="tabSummaryReport" class="tab-btn active" type="button" onclick="switchReportTab('summary')">Summary &amp; Balance</button>
           <button id="tabHourlyReport" class="tab-btn hourly-tab" type="button" onclick="switchReportTab('hourly')">Hourly Production</button>
           <div class="view-pill">
-            <button id="compactToggleBtn" class="btn ghost sm" type="button" onclick="toggleCompactReport()">Compact View: ON</button>
-            <button id="hourlyViewToggleBtn" class="btn ghost sm hidden" type="button" onclick="toggleHourlyViewMode()">Shift Cards</button>
+            <button id="reportDetailToggleBtn" class="btn ghost sm" type="button" onclick="toggleReportDetailMode()">Mode: Short</button>
+            <button id="hourlyViewToggleBtn" class="btn ghost sm hidden" type="button" onclick="toggleHourlyViewMode()">Mode: Short</button>
           </div>
         </div>
 
@@ -628,7 +628,7 @@
           </div>
 
           <div id="reportIdleBox" class="report-idle-box">
-            ফিল্টার সেট করে <strong>Execute Report</strong> চাপুন। মোবাইলে <strong>Compact View</strong> প্রথম কলাম ও Total/Balance ধরে রাখে; প্রিন্টে সব কলাম আসবে।
+            ফিল্টার সেট করে <strong>Execute Report</strong> চাপুন। <strong>Mode: Short</strong>-এ শর্ট ভিউ আর <strong>Mode: Full</strong>-এ সব তথ্য (Line, MasterNo, Order, Buyer, Style, PO, Country, User + Sizes) দেখা যাবে।
           </div>
 
           <div id="reportTableWrap" class="table-wrap hidden">
@@ -715,7 +715,7 @@
 
     var state = {
       user: null, isAdmin: false, entryType: "Input", activeView: "dashboard", reportTab: "summary",
-      compactReport: window.innerWidth <= 768, hourlyCardsMode: window.innerWidth <= 768,
+      shortReport: window.innerWidth <= 768, hourlyShortMode: window.innerWidth <= 768,
       orders: [], entries: [], hourly: [], pendingRows: [], pendingHourlyRow: null,
       editSnapshot: null, currentOrderPoRequired: false, selectedOrderIdx: -1,
       reportExecuted: false, hourlyExecuted: false
@@ -798,20 +798,21 @@
       return current;
     }
 
-    function applyCompactClass() {
-      document.body.classList.toggle("compact-report", !!state.compactReport);
-      var btn = document.getElementById("compactToggleBtn");
-      if (btn) btn.textContent = "Compact View: " + (state.compactReport ? "ON" : "OFF");
+    function applyReportDetailClass() {
+      document.body.classList.toggle("short-report", !!state.shortReport);
+      var btn = document.getElementById("reportDetailToggleBtn");
+      if (btn) btn.textContent = "Mode: " + (state.shortReport ? "Short" : "Full");
     }
-    function toggleCompactReport() {
-      state.compactReport = !state.compactReport;
-      applyCompactClass();
+    function toggleReportDetailMode() {
+      state.shortReport = !state.shortReport;
+      applyReportDetailClass();
+      if (state.reportExecuted) renderReport();
       saveSession();
     }
     function toggleHourlyViewMode() {
-      state.hourlyCardsMode = !state.hourlyCardsMode;
+      state.hourlyShortMode = !state.hourlyShortMode;
       var btn = document.getElementById("hourlyViewToggleBtn");
-      if (btn) btn.textContent = state.hourlyCardsMode ? "Table View" : "Shift Cards";
+      if (btn) btn.textContent = "Mode: " + (state.hourlyShortMode ? "Short" : "Full");
       if (state.hourlyExecuted) renderHourlyReport();
     }
 
@@ -841,7 +842,7 @@
         localStorage.setItem(SESSION_KEY, JSON.stringify({
           user: state.user, isAdmin: !!state.isAdmin, entryType: state.entryType || "Input",
           activeView: state.activeView || "dashboard", reportTab: state.reportTab || "summary",
-          compactReport: !!state.compactReport, adminLine: adminLine ? adminLine.value : "Line 115"
+          shortReport: !!state.shortReport, adminLine: adminLine ? adminLine.value : "Line 115"
         }));
       } catch (e) {}
     }
@@ -859,7 +860,7 @@
       if (!document.getElementById("hourlyFilterDate").value) document.getElementById("hourlyFilterDate").value = t;
       var slotSel = document.getElementById("hourlySlot");
       if (slotSel && !slotSel.dataset.touched) slotSel.value = autoSlotFromDate(now);
-      applyCompactClass();
+      applyReportDetailClass();
       updateHourlyVariancePreview();
     }
 
@@ -903,10 +904,12 @@
       document.getElementById("tabHourlyReport").className = isHourly ? "tab-btn hourly-tab active" : "tab-btn hourly-tab";
       document.getElementById("summaryReportPanel").className = isHourly ? "hidden" : "";
       document.getElementById("hourlyReportPanel").className = isHourly ? "" : "hidden";
-      document.getElementById("compactToggleBtn").className = isHourly ? "btn ghost sm hidden" : "btn ghost sm";
+      var rBtn = document.getElementById("reportDetailToggleBtn");
       var hBtn = document.getElementById("hourlyViewToggleBtn");
+      rBtn.className = isHourly ? "btn ghost sm hidden" : "btn ghost sm";
+      rBtn.textContent = "Mode: " + (state.shortReport ? "Short" : "Full");
       hBtn.className = isHourly ? "btn ghost sm" : "btn ghost sm hidden";
-      hBtn.textContent = state.hourlyCardsMode ? "Table View" : "Shift Cards";
+      hBtn.textContent = "Mode: " + (state.hourlyShortMode ? "Short" : "Full");
       populateReportFilters();
       if (isHourly) { syncHourlyReportVisibility(); if (state.hourlyExecuted) renderHourlyReport(); }
       else { syncReportVisibility(); if (state.reportExecuted) renderReport(); }
@@ -920,7 +923,7 @@
         var sess = JSON.parse(raw); if (!sess || !sess.user || !PASS.hasOwnProperty(sess.user)) return false;
         state.user = sess.user; state.isAdmin = sess.user === "Admin"; state.entryType = sess.entryType || "Input";
         state.activeView = sess.activeView || "dashboard"; state.reportTab = sess.reportTab || "summary";
-        if (typeof sess.compactReport === "boolean") state.compactReport = sess.compactReport;
+        if (typeof sess.shortReport === "boolean") state.shortReport = sess.shortReport;
         state.reportExecuted = false; state.hourlyExecuted = false; state.hourly = loadHourlyCache();
         if (state.activeView === "admin" && !state.isAdmin) state.activeView = "dashboard";
         lockedError = { entryStatus: false, orderStatus: false, reportStatus: false, hourlyStatus: false, hourlyReportStatus: false };
@@ -1127,9 +1130,13 @@
       var cls = diff < 0 ? "neg" : (diff > 0 ? "pos" : "");
       var row = { Date: dt, EntryTime: entryTime, "Entry Time": entryTime, Hour: hour, "Hour Slot": hour, Line: line, Target: target, Achieve: qty, Qty: qty, Variance: diff, User: state.user, Timestamp: now.toISOString() };
       state.pendingHourlyRow = row;
-      document.getElementById("hourlyPreviewMeta").innerHTML = "<strong>Date:</strong> " + dt + " | <strong>Time:</strong> " + entryTime + " | <strong>Line:</strong> " + line + " | <strong>Slot:</strong> " + hour + " | <strong>Target:</strong> " + target + " | <strong>Achieve:</strong> " + qty + " | <strong>Variance:</strong> <span class='" + cls + "'>" + (diff > 0 ? "+" : "") + diff + "</span>";
+      document.getElementById("hourlyPreviewMeta").innerHTML = "<strong>Date:</strong> " + dt + " | <strong>Time:</strong> " + entryTime + " | <strong>Line:</strong> " + line + " | <strong>Slot:</strong> " + hour + " | <strong>Target:</strong> " + target + " | <strong>Achieve:</strong> " + qty + " | <strong>Variance:</strong> <span class='" + cls + "'>" + (diff > 0 ? "+" : "") + diff + "</span> | <strong>User:</strong> " + state.user;
       document.getElementById("hourlyPreviewBody").innerHTML = "<tr><td>" + dt + "</td><td><strong>" + entryTime + "</strong></td><td>" + line + "</td><td>" + hour + "</td><td>" + target + "</td><td><strong>" + qty + "</strong></td><td class='" + cls + "'>" + (diff > 0 ? "+" : "") + diff + "</td><td>" + state.user + "</td></tr>";
-      document.getElementById("hourlyPreviewCards").innerHTML = '<div class="m-card"><div><strong>' + line + '</strong> • ' + hour + ' (' + entryTime + ')</div><div>Date: ' + dt + ' • User: ' + state.user + '</div><div>Target: <strong>' + target + '</strong> | Achieve: <strong>' + qty + '</strong> | Var: <span class="' + cls + '">' + (diff > 0 ? "+" : "") + diff + '</span></div></div>';
+      document.getElementById("hourlyPreviewCards").innerHTML =
+        '<div class="m-card"><div><strong>' + line + '</strong> • ' + hour + '</div>' +
+        '<div class="m-grid"><div>Date: <strong>' + dt + '</strong></div><div>Time: <strong>' + entryTime + '</strong></div>' +
+        '<div>Target: <strong>' + target + '</strong></div><div>Achieve: <strong>' + qty + '</strong></div>' +
+        '<div>Variance: <strong class="' + cls + '">' + (diff > 0 ? "+" : "") + diff + '</strong></div><div>User: <strong>' + state.user + '</strong></div></div></div>';
       document.getElementById("hourlyPreviewModal").className = "modal-backdrop";
     }
 
@@ -1163,8 +1170,8 @@
         idle.className = "report-idle-box"; wrap.className = "table-wrap hidden"; kpi.className = "kpi-strip hidden"; cards.className = "shift-cards hidden";
       } else {
         idle.className = "report-idle-box hidden"; kpi.className = "kpi-strip";
-        cards.className = state.hourlyCardsMode ? "shift-cards" : "shift-cards hidden";
-        wrap.className = state.hourlyCardsMode ? "table-wrap hidden" : "table-wrap";
+        cards.className = state.hourlyShortMode ? "shift-cards" : "shift-cards hidden";
+        wrap.className = state.hourlyShortMode ? "table-wrap hidden" : "table-wrap";
       }
     }
     function onHourlyFilterChange() { if (state.hourlyExecuted) renderHourlyReport(); }
@@ -1205,7 +1212,7 @@
 
       var orderedLines = linesOrder.filter(function (l) { return !!lineMap[l]; }).concat(Object.keys(lineMap).filter(function (l) { return linesOrder.indexOf(l) === -1; }));
 
-      // Shift cards for mobile
+      // Short mode cards
       var genSlots = HOUR_SLOTS.slice(0, 9), otSlots = HOUR_SLOTS.slice(9);
       document.getElementById("hourlyShiftCards").innerHTML = orderedLines.length ? orderedLines.map(function (ln) {
         var g = lineMap[ln], v = g.actualSum - g.targetSum, cls = v < 0 ? "neg" : (v > 0 ? "pos" : "");
@@ -1214,7 +1221,7 @@
           '<div class="slot-chips">' + genSlots.concat(otSlots).filter(function (h) { return g.slots[h]; }).map(function (h) { return '<span class="slot-chip">' + h + ': <strong>' + g.slots[h] + '</strong></span>'; }).join("") + '</div></div>';
       }).join("") : '<div class="shift-card">No hourly entries for selected filter.</div>';
 
-      // Table view
+      // Full table view
       var headHtml = '<tr><th class="sticky-col">Line</th><th>Entry Time</th>' + HOUR_SLOTS.map(function (h) { return "<th>" + h + "</th>"; }).join("") + "<th>Target</th><th>Achieve</th><th>Variance</th></tr>";
       document.getElementById("hourlyReportHead").innerHTML = headHtml;
       if (!orderedLines.length) { document.getElementById("hourlyReportBody").innerHTML = '<tr><td colspan="' + (HOUR_SLOTS.length + 5) + '">No hourly entries for selected filter.</td></tr>'; return; }
@@ -1229,11 +1236,11 @@
 
     function printHourlyReport() {
       if (!state.user || !state.hourlyExecuted) { notify("আগে Date সিলেক্ট করে Execute Hourly Report চাপুন", "err"); return; }
-      var prevCards = state.hourlyCardsMode; state.hourlyCardsMode = false; renderHourlyReport();
+      var prev = state.hourlyShortMode; state.hourlyShortMode = false; renderHourlyReport();
       var dt = document.getElementById("hourlyFilterDate").value || todayIso();
       document.getElementById("printTitle").textContent = "Live Hourly Production Report — " + dt;
       document.getElementById("printMeta").textContent = "Date: " + dt + " | Printed By: " + state.user + " | Printed At: " + new Date().toLocaleString();
-      setTimeout(function () { window.print(); state.hourlyCardsMode = prevCards; syncHourlyReportVisibility(); }, 150);
+      setTimeout(function () { window.print(); state.hourlyShortMode = prev; syncHourlyReportVisibility(); }, 150);
     }
     function exportHourlyCsv() {
       if (!state.user || !state.hourlyExecuted) return;
@@ -1263,9 +1270,29 @@
       for (var i = 0; i < inputs.length; i++) { var q = Number(inputs[i].value || 0); if (q > 0) { totalQty += q; rows.push({ entryType: state.entryType, line: line, masterNo: masterNo, orderNo: orderNo, buyer: buyer, style: style, po: po, country: country, color: color, size: inputs[i].getAttribute("data-size"), qty: q, user: state.user }); } }
       if (!rows.length) { setStatus("entryStatus", "Enter qty > 0 in at least one size.", true); return; }
       state.pendingRows = rows;
-      document.getElementById("previewMeta").innerHTML = "<strong>" + state.entryType + "</strong> | Line: <strong>" + line + "</strong> | Order: <strong>" + orderNo + "</strong> | Style: <strong>" + style + "</strong> | Color: <strong>" + color + "</strong> | Total: <strong>" + totalQty + "</strong>";
-      document.getElementById("previewBody").innerHTML = rows.map(function (row, r) { return "<tr><td>" + (r + 1) + "</td><td>" + row.entryType + "</td><td>" + row.line + "</td><td>" + (row.masterNo || "-") + "</td><td>" + row.orderNo + "</td><td>" + row.buyer + "</td><td>" + row.style + "</td><td>" + (row.po || "-") + "</td><td>" + (row.country || "-") + "</td><td>" + row.color + "</td><td>" + row.size + "</td><td><strong>" + row.qty + "</strong></td></tr>"; }).join("") + '<tr><td colspan="11"><strong>Total</strong></td><td><strong>' + totalQty + '</strong></td></tr>';
-      document.getElementById("previewCards").innerHTML = rows.map(function (row) { return '<div class="m-card"><strong>' + row.color + '</strong> • Size ' + row.size + ' → <strong>' + row.qty + '</strong></div>'; }).join("");
+
+      document.getElementById("previewMeta").innerHTML =
+        "<strong>Type:</strong> " + state.entryType + " | <strong>Line:</strong> " + line +
+        " | <strong>MasterNo:</strong> " + (masterNo || "-") + " | <strong>OrderNo:</strong> " + orderNo +
+        " | <strong>Buyer:</strong> " + buyer + " | <strong>Style:</strong> " + style +
+        " | <strong>PO:</strong> " + (po || "-") + " | <strong>Country:</strong> " + (country || "-") +
+        " | <strong>Color:</strong> " + color + " | <strong>User:</strong> " + state.user +
+        " | <strong>Total Qty:</strong> " + totalQty;
+
+      document.getElementById("previewBody").innerHTML = rows.map(function (row, r) {
+        return "<tr><td>" + (r + 1) + "</td><td>" + row.entryType + "</td><td>" + row.line + "</td><td>" + (row.masterNo || "-") + "</td><td>" + row.orderNo + "</td><td>" + row.buyer + "</td><td>" + row.style + "</td><td>" + (row.po || "-") + "</td><td>" + (row.country || "-") + "</td><td>" + row.color + "</td><td>" + row.size + "</td><td><strong>" + row.qty + "</strong></td><td>" + row.user + "</td></tr>";
+      }).join("") + '<tr><td colspan="11"><strong>Total</strong></td><td><strong>' + totalQty + '</strong></td><td></td></tr>';
+
+      document.getElementById("previewCards").innerHTML = rows.map(function (row, r) {
+        return '<div class="m-card"><div><strong>#' + (r + 1) + ' • ' + row.entryType + '</strong> — ' + row.line + '</div>' +
+          '<div class="m-grid">' +
+          '<div>Master: <strong>' + (row.masterNo || "-") + '</strong></div><div>Order: <strong>' + row.orderNo + '</strong></div>' +
+          '<div>Buyer: <strong>' + row.buyer + '</strong></div><div>Style: <strong>' + row.style + '</strong></div>' +
+          '<div>PO: <strong>' + (row.po || "-") + '</strong></div><div>Country: <strong>' + (row.country || "-") + '</strong></div>' +
+          '<div>Color: <strong>' + row.color + '</strong></div><div>Size: <strong>' + row.size + '</strong></div>' +
+          '<div>Qty: <strong>' + row.qty + '</strong></div><div>User: <strong>' + row.user + '</strong></div>' +
+          '</div></div>';
+      }).join("");
       document.getElementById("previewModal").className = "modal-backdrop";
     }
     function confirmAndSubmit() {
@@ -1391,7 +1418,7 @@
           body += '<tr><td><strong>' + cfg.labelB + '</strong></td><td class="col-extra">' + g.Line + '</td><td class="col-extra">' + (g.MasterNo || '-') + '</td><td class="col-extra">' + g.OrderNo + '</td><td class="col-extra">' + g.Buyer + '</td><td class="col-extra">' + g.Style + '</td><td class="col-extra">' + (g.PO || '-') + '</td><td class="col-extra">' + (g.Country || '-') + '</td><td class="sticky-col"><strong>' + g.Color + '</strong></td>' + sizes.map(function (s) { var v = g.b[s] || 0; cB[s] = (cB[s] || 0) + v; return "<td>" + (v || "-") + "</td>"; }).join("") + "<td><strong>" + g.totalB + "</strong></td></tr>";
           body += '<tr class="bal-row"><td>Balance</td><td class="col-extra">' + g.Line + '</td><td class="col-extra">' + (g.MasterNo || '-') + '</td><td class="col-extra">' + g.OrderNo + '</td><td class="col-extra">' + g.Buyer + '</td><td class="col-extra">' + g.Style + '</td><td class="col-extra">' + (g.PO || '-') + '</td><td class="col-extra">' + (g.Country || '-') + '</td><td class="sticky-col"><strong>' + g.Color + '</strong></td>' + sizes.map(function (s) { var b = (g.a[s] || 0) - (g.b[s] || 0); cBal[s] = (cBal[s] || 0) + b; return '<td class="' + (b < 0 ? "neg" : (b > 0 ? "pos" : "")) + '">' + b + "</td>"; }).join("") + '<td class="' + (bal < 0 ? "neg" : (bal > 0 ? "pos" : "")) + '">' + bal + "</td></tr></tbody>";
         });
-        body += '<tbody class="group-block"><tr class="bal-row"><td class="sticky-col" colspan="' + (state.compactReport ? 2 : 9) + '"><strong>Grand Balance</strong></td>' + sizes.map(function (s) { var v = cBal[s] || 0; return '<td class="' + (v < 0 ? "neg" : (v > 0 ? "pos" : "")) + '"><strong>' + v + '</strong></td>'; }).join("") + '<td class="' + (gBal < 0 ? "neg" : (gBal > 0 ? "pos" : "")) + '"><strong>' + gBal + '</strong></td></tr></tbody>';
+        body += '<tbody class="group-block"><tr class="bal-row"><td class="sticky-col" colspan="' + (state.shortReport ? 2 : 9) + '"><strong>Grand Balance</strong></td>' + sizes.map(function (s) { var v = cBal[s] || 0; return '<td class="' + (v < 0 ? "neg" : (v > 0 ? "pos" : "")) + '"><strong>' + v + '</strong></td>'; }).join("") + '<td class="' + (gBal < 0 ? "neg" : (gBal > 0 ? "pos" : "")) + '"><strong>' + gBal + '</strong></td></tr></tbody>';
         document.getElementById("reportBody").innerHTML = body || '<tr><td colspan="12">No Input/Output entries found.</td></tr>';
         return;
       }
@@ -1408,15 +1435,15 @@
         var g = groups[k]; grand += g.total;
         body += '<tr><td>' + g.EntryType + '</td><td class="col-extra">' + g.Line + '</td><td class="col-extra">' + (g.MasterNo || '-') + '</td><td class="col-extra">' + g.OrderNo + '</td><td class="col-extra">' + g.Buyer + '</td><td class="col-extra">' + g.Style + '</td><td class="col-extra">' + (g.PO || '-') + '</td><td class="col-extra">' + (g.Country || '-') + '</td><td class="sticky-col"><strong>' + g.Color + '</strong></td><td class="col-extra">' + g.User + '</td>' + sizes.map(function (s) { var v = g.sizes[s] || 0; colT[s] = (colT[s] || 0) + v; return "<td>" + (v || "-") + "</td>"; }).join("") + "<td><strong>" + g.total + "</strong></td></tr>";
       });
-      body += '<tr class="bal-row"><td class="sticky-col" colspan="' + (state.compactReport ? 2 : 10) + '"><strong>Total</strong></td>' + sizes.map(function (s) { return "<td><strong>" + (colT[s] || 0) + "</strong></td>"; }).join("") + "<td><strong>" + grand + "</strong></td></tr></tbody>";
+      body += '<tr class="bal-row"><td class="sticky-col" colspan="' + (state.shortReport ? 2 : 10) + '"><strong>Total</strong></td>' + sizes.map(function (s) { return "<td><strong>" + (colT[s] || 0) + "</strong></td>"; }).join("") + "<td><strong>" + grand + "</strong></td></tr></tbody>";
       document.getElementById("reportBody").innerHTML = keys.length ? body : '<tr><td colspan="12">No matching entries.</td></tr>';
     }
     function printReport() {
       if (!state.user || !state.reportExecuted) { notify("আগে Execute Report চাপুন", "err"); return; }
-      var prev = state.compactReport; state.compactReport = false; applyCompactClass(); renderReport();
+      var prev = state.shortReport; state.shortReport = false; applyReportDetailClass(); renderReport();
       document.getElementById("printTitle").textContent = "SFL Production Report (Lines 115-121)";
       document.getElementById("printMeta").textContent = "Printed By: " + state.user + " | Printed At: " + new Date().toLocaleString();
-      setTimeout(function () { window.print(); state.compactReport = prev; applyCompactClass(); }, 150);
+      setTimeout(function () { window.print(); state.shortReport = prev; applyReportDetailClass(); renderReport(); }, 150);
     }
     function exportCsv() {
       if (!state.user || !state.reportExecuted) return;
