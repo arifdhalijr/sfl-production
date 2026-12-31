@@ -6,36 +6,44 @@
   <title>SFL Production Manager (Lines 115-121)</title>
   <style>
     :root {
-      --bg: #f1f5f9;
+      --bg: #eef2f6;
       --card: #ffffff;
       --primary: #0f4c81;
+      --primary-2: #1d6fa5;
       --accent: #0d9488;
       --warn: #b45309;
       --purple: #4338ca;
       --hourly: #0369a1;
       --text: #0f172a;
-      --muted: #64748b;
+      --muted: #475569;
       --border: #cbd5e1;
       --ok: #15803d;
       --err: #b91c1c;
     }
-    * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
+    * { box-sizing: border-box; font-family: "Segoe UI", Arial, Helvetica, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); }
+
     header {
-      background: var(--primary); color: #fff; padding: 14px 16px;
+      background: linear-gradient(90deg, var(--primary), var(--primary-2));
+      color: #fff; padding: 12px 16px;
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      position: sticky; top: 0; z-index: 30;
+      position: sticky; top: 0; z-index: 40; box-shadow: 0 2px 10px rgba(15,23,42,0.12);
     }
-    header h1 { margin: 0; font-size: 17px; }
-    .badge { font-size: 12px; background: rgba(255,255,255,0.18); padding: 4px 10px; border-radius: 999px; }
-    .wrap { max-width: 1120px; margin: 0 auto; padding: 14px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    header h1 { margin: 0; font-size: 17px; letter-spacing: .2px; }
+    .badge { font-size: 12px; background: rgba(255,255,255,0.18); padding: 4px 10px; border-radius: 999px; font-weight: 700; }
+
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 14px; }
     .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-      padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(15,23,42,0.05);
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 18px; margin-bottom: 14px; box-shadow: 0 4px 14px rgba(15,23,42,0.05);
     }
-    h2 { margin: 0 0 10px; font-size: 17px; color: var(--primary); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
-    label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    h2 { margin: 0 0 12px; font-size: 18px; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+    .ico { width: 18px; height: 18px; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; }
+    .ico svg { width: 100%; height: 100%; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 12px; }
+    .lbl { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
     .req-tag { color: var(--err); font-weight: 800; }
     .check-row {
       display: inline-flex; align-items: center; gap: 7px; font-size: 13px;
@@ -43,19 +51,25 @@
     }
     .check-row input { width: auto; margin: 0; }
     .optional-box {
-      margin-top: 8px; padding: 10px 12px; border: 1px solid var(--border);
+      margin-top: 8px; padding: 12px; border: 1px solid var(--border);
       border-radius: 12px; background: #f8fafc;
     }
     input, select {
-      width: 100%; padding: 11px; border: 1px solid var(--border); border-radius: 10px;
-      font-size: 14px; background: #fff;
+      width: 100%; padding: 11px 12px; border: 1px solid var(--border); border-radius: 10px;
+      font-size: 14px; background: #fff; color: var(--text); transition: border-color .15s, box-shadow .15s;
     }
+    input:focus, select:focus { outline: none; border-color: var(--primary-2); box-shadow: 0 0 0 3px rgba(29,111,165,0.14); }
+    input[readonly] { background: #f1f5f9; color: #334155; }
     .pass-row { display: flex; gap: 8px; align-items: center; }
     .pass-row input { flex: 1; }
+
     .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
       background: var(--accent); color: #fff; border: 0; padding: 11px 16px;
       border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 14px;
+      transition: transform .08s ease, opacity .15s ease;
     }
+    .btn:active { transform: scale(0.98); }
     .btn.secondary { background: var(--primary); }
     .btn.exec { background: var(--purple); }
     .btn.hourly { background: var(--hourly); }
@@ -63,97 +77,101 @@
     .btn.ghost { background: #e2e8f0; color: var(--text); }
     .btn.sm { padding: 8px 12px; font-size: 12px; }
     .row-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-    .top-bar {
-      display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      flex-wrap: wrap; margin-bottom: 12px;
-    }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
 
-    /* Post-Login Hub */
-    .hub-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 14px;
-    }
+    /* Main Menu Hub */
+    .hub-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
     .hub-box {
-      border: 2px solid var(--border); border-radius: 16px; padding: 22px 18px;
+      border: 1.5px solid var(--border); border-radius: 16px; padding: 18px;
       background: #fff; cursor: pointer; text-align: left;
-      transition: transform .12s ease, box-shadow .12s ease;
+      display: flex; align-items: flex-start; gap: 14px;
+      transition: transform .14s ease, box-shadow .14s ease;
     }
-    .hub-box:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(15,23,42,0.08); }
-    .hub-box.input-c { border-color: #0f4c81; background: #eff6ff; }
-    .hub-box.output-c { border-color: #0d9488; background: #f0fdfa; }
-    .hub-box.iron-c { border-color: #b45309; background: #fffbeb; }
-    .hub-box.hourly-c { border-color: #0369a1; background: #f0f9ff; }
-    .hub-box.report-c { border-color: #4338ca; background: #eef2ff; }
-    .hub-box.admin-c { border-color: #334155; background: #f8fafc; }
-    .hub-box .title { font-size: 19px; font-weight: 800; margin-bottom: 6px; color: var(--text); }
-    .hub-box .sub { font-size: 13px; color: var(--muted); }
+    .hub-box:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(15,23,42,0.08); }
+    .hub-icon {
+      width: 44px; height: 44px; border-radius: 12px; flex: 0 0 auto;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .hub-icon svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; }
+    .hub-box.input-c { border-color: #93c5fd; background: #f8fbff; }
+    .hub-box.input-c .hub-icon { background: #dbeafe; color: #0f4c81; }
+    .hub-box.output-c { border-color: #5eead4; background: #f5fdfa; }
+    .hub-box.output-c .hub-icon { background: #ccfbf1; color: #0f766e; }
+    .hub-box.iron-c { border-color: #fcd34d; background: #fffdf5; }
+    .hub-box.iron-c .hub-icon { background: #fef3c7; color: #b45309; }
+    .hub-box.hourly-c { border-color: #7dd3fc; background: #f5fbff; }
+    .hub-box.hourly-c .hub-icon { background: #e0f2fe; color: #0369a1; }
+    .hub-box.report-c { border-color: #a5b4fc; background: #f7f8ff; }
+    .hub-box.report-c .hub-icon { background: #e0e7ff; color: #4338ca; }
+    .hub-box.admin-c { border-color: #cbd5e1; background: #f8fafc; }
+    .hub-box.admin-c .hub-icon { background: #e2e8f0; color: #334155; }
+    .hub-box .title { font-size: 17px; font-weight: 800; margin-bottom: 4px; color: var(--text); }
+    .hub-box .sub { font-size: 12.5px; color: var(--muted); line-height: 1.35; }
 
-    .size-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(95px, 1fr)); gap: 8px; margin-top: 12px; }
+    .size-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin-top: 12px; }
     .size-box { border: 1px solid var(--border); border-radius: 10px; padding: 8px; background: #f8fafc; }
-    .size-box span { display: block; font-size: 12px; font-weight: 800; margin-bottom: 4px; }
-    .quick-add-box {
-      margin-top: 10px; padding: 10px 12px; border: 1px dashed var(--border);
-      border-radius: 12px; background: #f8fafc;
-    }
+    .size-box span { display: block; font-size: 12px; font-weight: 800; margin-bottom: 4px; color: var(--primary); }
+    .quick-add-box { margin-top: 12px; padding: 12px; border: 1px dashed #94a3b8; border-radius: 12px; background: #f8fafc; }
     .entry-total-bar {
-      margin-top: 10px; padding: 10px 14px; border-radius: 10px;
+      margin-top: 12px; padding: 11px 14px; border-radius: 12px;
       background: #eff6ff; border: 1px solid #93c5fd; color: var(--primary);
       font-size: 14px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
     }
     .entry-total-bar strong { font-size: 17px; }
 
-    .tab-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .tab-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
     .tab-btn {
+      display: inline-flex; align-items: center; gap: 6px;
       padding: 9px 14px; border-radius: 10px; border: 1px solid var(--border);
       background: #f8fafc; color: var(--text); font-weight: 700; cursor: pointer; font-size: 13px;
     }
     .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     .tab-btn.hourly-tab.active { background: var(--hourly); border-color: var(--hourly); }
+    .view-pill { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; }
 
-    .kpi-strip {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-      gap: 8px; margin-top: 10px;
-    }
-    .kpi-card {
-      border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: #f8fafc;
-    }
+    .kpi-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-top: 10px; }
+    .kpi-card { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: #f8fafc; }
     .kpi-card .k-lbl { font-size: 11px; color: var(--muted); font-weight: 700; }
     .kpi-card .k-val { font-size: 18px; font-weight: 800; margin-top: 2px; }
 
     .notice-banner {
-      padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 700;
+      padding: 10px 14px; border-radius: 12px; font-size: 13px; font-weight: 700;
       margin-bottom: 12px; border: 1px solid #93c5fd; background: #eff6ff; color: var(--primary);
     }
     .notice-banner.ok { border-color: #86efac; background: #f0fdf4; color: var(--ok); }
     .notice-banner.err { border-color: #fca5a5; background: #fef2f2; color: var(--err); }
 
-    .print-header {
-      display: none;
-      margin-bottom: 10px;
-      border-bottom: 2px solid #0f4c81;
-      padding-bottom: 8px;
-    }
+    .print-header { display: none; margin-bottom: 10px; border-bottom: 2px solid #0f4c81; padding-bottom: 8px; }
     .print-header h3 { margin: 0 0 4px; font-size: 16px; color: #0f4c81; }
     .print-meta { font-size: 11px; color: #334155; line-height: 1.45; }
 
     .report-idle-box {
-      margin-top: 12px;
-      padding: 20px 16px;
-      border: 1px dashed #94a3b8;
-      border-radius: 12px;
-      background: #f8fafc;
-      text-align: center;
-      color: var(--muted);
-      font-size: 14px;
-      font-weight: 700;
+      margin-top: 12px; padding: 20px 16px; border: 1px dashed #94a3b8;
+      border-radius: 12px; background: #f8fafc; text-align: center;
+      color: var(--muted); font-size: 14px; font-weight: 700;
     }
 
     table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
     th, td { border: 1px solid var(--border); padding: 8px; text-align: left; white-space: nowrap; }
-    th { background: #f1f5f9; }
+    th { background: #f1f5f9; color: #0f172a; }
     tr.bal-row td { background: #f8fafc; font-weight: 700; border-bottom: 2px solid #94a3b8; }
     tbody.group-block { break-inside: avoid; page-break-inside: avoid; }
-    .table-wrap { overflow-x: auto; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 12px; }
+    .sticky-col { position: sticky; left: 0; background: #fff; z-index: 2; box-shadow: 2px 0 5px rgba(15,23,42,0.06); }
+    th.sticky-col { background: #e2e8f0; z-index: 3; }
+    tr.bal-row td.sticky-col { background: #f1f5f9; }
+
+    /* Mobile Shift Split Cards for Hourly */
+    .shift-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 10px; }
+    .shift-card { border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: #f8fafc; }
+    .shift-card h4 { margin: 0 0 8px; font-size: 14px; color: var(--primary); }
+    .slot-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .slot-chip { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; font-size: 12px; }
+
+    /* Mobile Modal Cards */
+    .modal-cards { display: none; gap: 8px; margin-top: 8px; }
+    .m-card { border: 1px solid var(--border); border-radius: 10px; padding: 10px; background: #f8fafc; font-size: 13px; }
+
     .status { font-size: 13px; font-weight: 700; margin-top: 8px; }
     .ok { color: var(--ok); }
     .err { color: var(--err); }
@@ -166,9 +184,9 @@
       padding: 14px; z-index: 90;
     }
     .modal-card {
-      background: #fff; border-radius: 16px; max-width: 820px; width: 100%;
+      background: #fff; border-radius: 16px; max-width: 860px; width: 100%;
       max-height: 88vh; overflow-y: auto; padding: 18px;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.35);
     }
     .summary-meta {
       background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
@@ -183,14 +201,32 @@
     #toast.show { opacity: 1; }
     .hidden { display: none; }
 
-    @page {
-      size: A4 landscape;
-      margin: 10mm;
+    /* Compact mode toggle for Summary/Balance */
+    body.compact-report .col-extra { display: none; }
+
+    /* Responsive Breakpoints: PC vs Mobile */
+    @media (max-width: 900px) {
+      .hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
+    @media (max-width: 680px) {
+      .wrap { padding: 10px; }
+      .card { padding: 14px; border-radius: 14px; }
+      header h1 { font-size: 15px; }
+      .hub-grid { grid-template-columns: 1fr; }
+      .view-pill { width: 100%; margin-left: 0; justify-content: flex-start; }
+      .row-actions .btn { flex: 1 1 calc(50% - 6px); }
+      .modal-table-wrap { display: none; }
+      .modal-cards { display: grid; }
+      table { font-size: 12px; }
+      th, td { padding: 6px; }
+    }
+
+    @page { size: A4 landscape; margin: 10mm; }
     @media print {
-      body { background: #fff; color: #000; }
+      body { background: #fff !important; color: #000 !important; }
+      body.compact-report .col-extra { display: table-cell !important; }
       header, .top-bar, #liveNotice, #toast, #previewModal, #hourlyPreviewModal, #globalErr, #reportIdleBox, #hourlyIdleBox, .tab-bar,
-      #reportSection .grid, #reportSection .row-actions, #reportStatus, #hourlyReportFilters, #hourlyReportActions, #hourlyReportStatus {
+      #reportSection .grid, #reportSection .row-actions, #reportStatus, #hourlyReportFilters, #hourlyReportActions, #hourlyReportStatus, #hourlyShiftCards, .ico {
         display: none !important;
       }
       .wrap { max-width: none; padding: 0; margin: 0; }
@@ -198,6 +234,7 @@
       #reportSection h2 { display: none; }
       .print-header { display: block; }
       .table-wrap { overflow: visible; }
+      .sticky-col { position: static; box-shadow: none; }
       table { margin-top: 0; font-size: 10px; width: 100%; }
       thead { display: table-header-group; }
       th, td { padding: 4px 5px; white-space: normal; border-color: #334155; }
@@ -209,10 +246,15 @@
 </head>
 <body>
   <header>
-    <h1>SFL Production (Lines 115-121)</h1>
+    <div class="brand">
+      <span class="ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V9l6 4V9l6 4V5h4v16"/></svg>
+      </span>
+      <h1>SFL Production (Lines 115-121)</h1>
+    </div>
     <div style="display:flex;gap:8px;align-items:center;">
       <span id="userBadge" class="badge">Locked</span>
-      <button id="logoutBtn" class="btn ghost hidden" style="padding:6px 10px;font-size:12px;" type="button" onclick="doLogout()">Logout</button>
+      <button id="logoutBtn" class="btn ghost sm hidden" type="button" onclick="doLogout()">Logout</button>
     </div>
   </header>
 
@@ -221,9 +263,12 @@
   <!-- Confirmation Preview Modal (Orders / Entries) -->
   <div id="previewModal" class="modal-backdrop hidden">
     <div class="modal-card">
-      <h2>Confirm Entry Before Submit</h2>
+      <h2>
+        <span class="ico"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+        Confirm Entry Before Submit
+      </h2>
       <div id="previewMeta" class="summary-meta"></div>
-      <div class="table-wrap">
+      <div class="table-wrap modal-table-wrap">
         <table>
           <thead>
             <tr>
@@ -233,6 +278,7 @@
           <tbody id="previewBody"></tbody>
         </table>
       </div>
+      <div id="previewCards" class="modal-cards"></div>
       <div class="row-actions">
         <button class="btn" type="button" onclick="confirmAndSubmit()">Confirm &amp; Submit</button>
         <button class="btn ghost" type="button" onclick="closePreview()">Cancel / Edit</button>
@@ -243,18 +289,22 @@
   <!-- Confirmation Preview Modal (Hourly Entry) -->
   <div id="hourlyPreviewModal" class="modal-backdrop hidden">
     <div class="modal-card">
-      <h2>Confirm Hourly Entry Before Submit</h2>
+      <h2>
+        <span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+        Confirm Hourly Entry Before Submit
+      </h2>
       <div id="hourlyPreviewMeta" class="summary-meta"></div>
-      <div class="table-wrap">
+      <div class="table-wrap modal-table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Date</th><th>Entry Time</th><th>Line</th><th>Hour / Slot</th><th>Target</th><th>Actual Qty</th><th>Short / Var</th><th>User</th>
+              <th>Date</th><th>Entry Time</th><th>Line</th><th>Hour Slot</th><th>Target</th><th>Achieve</th><th>Variance</th><th>User</th>
             </tr>
           </thead>
           <tbody id="hourlyPreviewBody"></tbody>
         </table>
       </div>
+      <div id="hourlyPreviewCards" class="modal-cards"></div>
       <div class="row-actions">
         <button class="btn hourly" type="button" onclick="confirmAndSubmitHourly()">Confirm &amp; Submit</button>
         <button class="btn ghost" type="button" onclick="closeHourlyPreview()">Cancel / Edit</button>
@@ -268,17 +318,20 @@
 
     <!-- Login Section -->
     <div id="loginSection" class="card">
-      <h2>Login</h2>
+      <h2>
+        <span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+        Login
+      </h2>
       <div class="grid">
         <div>
-          <label>User ID</label>
+          <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>User ID</label>
           <input id="loginUserId" type="text" placeholder="Enter User ID (e.g. PROD115)" autocomplete="off" />
         </div>
         <div>
-          <label>Password</label>
+          <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg></span>Password</label>
           <div class="pass-row">
             <input id="loginPass" type="password" placeholder="Enter password" autocomplete="off" />
-            <button class="btn ghost" style="padding:11px 12px;" type="button" onclick="togglePwd(this)">Show</button>
+            <button class="btn ghost" type="button" onclick="togglePwd(this)">Show</button>
           </div>
         </div>
       </div>
@@ -288,33 +341,36 @@
       <div id="loginStatus" class="status"></div>
     </div>
 
-    <!-- Post-Login Hub -->
+    <!-- Main Menu Hub -->
     <div id="dashboardSection" class="card hidden">
-      <h2>Main Menu</h2>
+      <h2>
+        <span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></span>
+        Main Menu
+      </h2>
       <div class="hub-grid">
         <button class="hub-box input-c" type="button" onclick="openEntryView('Input')">
-          <div class="title">Input Entry</div>
-          <div class="sub">Line Input এন্ট্রি পেজ খুলুন</div>
+          <div class="hub-icon"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></div>
+          <div><div class="title">Input Entry</div><div class="sub">Line Input এন্ট্রি পেজ খুলুন</div></div>
         </button>
         <button class="hub-box output-c" type="button" onclick="openEntryView('Output')">
-          <div class="title">Output Entry</div>
-          <div class="sub">Line Output এন্ট্রি পেজ খুলুন</div>
+          <div class="hub-icon"><svg viewBox="0 0 24 24"><path d="M12 15V3m0 0l-4 4m4-4l4 4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></div>
+          <div><div class="title">Output Entry</div><div class="sub">Line Output এন্ট্রি পেজ খুলুন</div></div>
         </button>
         <button class="hub-box iron-c" type="button" onclick="openEntryView('Iron Pass')">
-          <div class="title">Iron Pass Entry</div>
-          <div class="sub">Iron Pass এন্ট্রি পেজ খুলুন</div>
+          <div class="hub-icon"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div>
+          <div><div class="title">Iron Pass Entry</div><div class="sub">Iron Pass এন্ট্রি পেজ খুলুন</div></div>
         </button>
         <button class="hub-box hourly-c" type="button" onclick="openHourlyView()">
-          <div class="title">Hourly Production</div>
-          <div class="sub">১ আইডি দিয়ে সব লাইনের আওয়ারলি এন্ট্রি</div>
+          <div class="hub-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+          <div><div class="title">Hourly Production</div><div class="sub">১ আইডি দিয়ে সব লাইনের আওয়ারলি এন্ট্রি</div></div>
         </button>
         <button class="hub-box report-c" type="button" onclick="openReportView('summary')">
-          <div class="title">Report Analysis</div>
-          <div class="sub">রিপোর্ট, ব্যালেন্স ও আওয়ারলি রিপোর্ট</div>
+          <div class="hub-icon"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/></svg></div>
+          <div><div class="title">Report Analysis</div><div class="sub">রিপোর্ট, ব্যালেন্স ও আওয়ারলি রিপোর্ট</div></div>
         </button>
         <button class="hub-box admin-c" type="button" onclick="openAdminView()">
-          <div class="title">Admin Section</div>
-          <div class="sub">নতুন অর্ডার তৈরি (শুধু Admin)</div>
+          <div class="hub-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
+          <div><div class="title">Admin Section</div><div class="sub">নতুন অর্ডার তৈরি (শুধু Admin)</div></div>
         </button>
       </div>
     </div>
@@ -330,91 +386,68 @@
         <h2 id="entryHeading">Input Entry</h2>
         <div class="grid">
           <div>
-            <label>Active User</label>
+            <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>Active User</label>
             <input id="activeLineDisplay" readonly />
           </div>
           <div id="adminLineWrap" class="hidden">
-            <label>Select Line</label>
+            <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 21h18M6 21V11l6 3v-3l6 3V7h3v14"/></svg></span>Select Line</label>
             <select id="adminLineSelect" onchange="onAdminLineChange()">
-              <option value="Line 115">Line 115</option>
-              <option value="Line 116">Line 116</option>
-              <option value="Line 117">Line 117</option>
-              <option value="Line 118">Line 118</option>
-              <option value="Line 119">Line 119</option>
-              <option value="Line 120">Line 120</option>
-              <option value="Line 121">Line 121</option>
-              <option value="Finishing">Finishing</option>
+              <option value="Line 115">Line 115</option><option value="Line 116">Line 116</option><option value="Line 117">Line 117</option>
+              <option value="Line 118">Line 118</option><option value="Line 119">Line 119</option><option value="Line 120">Line 120</option>
+              <option value="Line 121">Line 121</option><option value="Finishing">Finishing</option>
             </select>
           </div>
           <div>
-            <label>Master Order No (Auto Fill)</label>
+            <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></span>Master Order No</label>
             <input id="entryMasterNo" list="masterList" placeholder="Type Master No..." autocomplete="off" oninput="onMasterNoChange()" onchange="onMasterNoChange()" onfocus="this.select()" />
             <datalist id="masterList"></datalist>
           </div>
           <div>
-            <label>Order No (Auto / Search)</label>
+            <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>Order No</label>
             <input id="entryOrder" list="orderList" placeholder="Auto-filled or type Order No..." autocomplete="off" oninput="onOrderChange()" onchange="onOrderChange()" onfocus="this.select()" />
             <datalist id="orderList"></datalist>
           </div>
           <div>
-            <label>Buyer (Auto Fixed)</label>
+            <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg></span>Buyer (Auto)</label>
             <input id="entryBuyer" readonly placeholder="Auto-filled" />
           </div>
         </div>
 
         <div class="grid" style="margin-top:10px;">
           <div>
-            <label>Style (Auto / Search)</label>
+            <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/></svg></span>Style</label>
             <input id="entryStyle" list="styleList" placeholder="Auto-filled or type Style..." autocomplete="off" oninput="onStyleInputChange()" onchange="onStyleInputChange()" onfocus="this.select()" />
             <datalist id="styleList"></datalist>
           </div>
           <div>
-            <label>Color</label>
-            <select id="entryColor">
-              <option value="">-- Select Color --</option>
-            </select>
+            <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></span>Color</label>
+            <select id="entryColor"><option value="">-- Select Color --</option></select>
           </div>
         </div>
 
         <div class="grid" style="margin-top:10px;">
           <div id="entryPoWrap">
-            <label id="entryPoLabel">PO No (Optional)</label>
+            <label id="entryPoLabel" class="lbl">PO No (Optional)</label>
             <select id="entryPoSelect" onchange="onEntryPoSelectChange()"></select>
             <input id="entryPoCustom" class="hidden" style="margin-top:6px;" placeholder="Type PO No..." />
           </div>
           <div id="entryCountryWrap">
-            <label>Country (Independent / Multiple Allowed)</label>
+            <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>Country</label>
             <select id="entryCountrySelect" onchange="onEntryCountrySelectChange()"></select>
             <input id="entryCountryCustom" class="hidden" style="margin-top:6px;" list="countryList" placeholder="e.g. Germany, UK, France" />
             <datalist id="countryList">
-              <option value="Germany"></option>
-              <option value="United Kingdom"></option>
-              <option value="United States"></option>
-              <option value="France"></option>
-              <option value="Netherlands"></option>
-              <option value="Spain"></option>
-              <option value="Italy"></option>
-              <option value="Canada"></option>
+              <option value="Germany"></option><option value="United Kingdom"></option><option value="United States"></option>
+              <option value="France"></option><option value="Netherlands"></option><option value="Spain"></option><option value="Italy"></option><option value="Canada"></option>
             </datalist>
           </div>
         </div>
 
         <div class="quick-add-box">
           <div class="grid">
-            <div>
-              <label>Missing Color (Add to Style)</label>
-              <input id="quickColorInp" placeholder="e.g. Maroon" />
-            </div>
-            <div style="display:flex;align-items:flex-end;">
-              <button class="btn ghost sm" type="button" onclick="quickAddColor()">+ Add Color</button>
-            </div>
-            <div>
-              <label>Missing Size (Add to Style)</label>
-              <input id="quickSizeInp" placeholder="e.g. 7XL" />
-            </div>
-            <div style="display:flex;align-items:flex-end;">
-              <button class="btn ghost sm" type="button" onclick="quickAddSize()">+ Add Size</button>
-            </div>
+            <div><label class="lbl">Missing Color</label><input id="quickColorInp" placeholder="e.g. Maroon" /></div>
+            <div style="display:flex;align-items:flex-end;"><button class="btn ghost sm" type="button" onclick="quickAddColor()">+ Add Color</button></div>
+            <div><label class="lbl">Missing Size</label><input id="quickSizeInp" placeholder="e.g. 7XL" /></div>
+            <div style="display:flex;align-items:flex-end;"><button class="btn ghost sm" type="button" onclick="quickAddSize()">+ Add Size</button></div>
           </div>
         </div>
 
@@ -433,7 +466,7 @@
       </div>
     </div>
 
-    <!-- Hourly Production Entry Page (7:00-4:00 General + OT up to 10:00 PM; auto timestamp) -->
+    <!-- Hourly Production Entry Page -->
     <div id="hourlySection" class="hidden">
       <div class="top-bar">
         <button class="btn ghost" type="button" onclick="goDashboard()">← Dashboard</button>
@@ -444,58 +477,37 @@
       </div>
 
       <div class="card">
-        <h2>Hourly Production Entry (General 7:00-4:00 + OT up to 10:00 PM)</h2>
+        <h2>
+          <span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+          Hourly Production Entry (General 7:00-4:00 + OT up to 10:00 PM)
+        </h2>
         <div class="grid">
+          <div><label class="lbl">Date</label><input id="hourlyDate" type="date" onchange="updateHourlyVariancePreview()" /></div>
           <div>
-            <label>Date</label>
-            <input id="hourlyDate" type="date" onchange="updateHourlyVariancePreview()" />
-          </div>
-          <div>
-            <label>Line</label>
+            <label class="lbl">Line</label>
             <select id="hourlyLine" onchange="updateHourlyVariancePreview()">
-              <option value="Line 115">Line 115</option>
-              <option value="Line 116">Line 116</option>
-              <option value="Line 117">Line 117</option>
-              <option value="Line 118">Line 118</option>
-              <option value="Line 119">Line 119</option>
-              <option value="Line 120">Line 120</option>
-              <option value="Line 121">Line 121</option>
-              <option value="Finishing">Finishing</option>
+              <option value="Line 115">Line 115</option><option value="Line 116">Line 116</option><option value="Line 117">Line 117</option>
+              <option value="Line 118">Line 118</option><option value="Line 119">Line 119</option><option value="Line 120">Line 120</option>
+              <option value="Line 121">Line 121</option><option value="Finishing">Finishing</option>
             </select>
           </div>
           <div>
-            <label>Hour / Slot (Select)</label>
+            <label class="lbl">Hour Slot</label>
             <select id="hourlySlot">
-              <option value="7:00-8:00">7:00-8:00</option>
-              <option value="8:00-9:00">8:00-9:00</option>
-              <option value="9:00-10:00">9:00-10:00</option>
-              <option value="10:00-11:00">10:00-11:00</option>
-              <option value="11:00-12:00">11:00-12:00</option>
-              <option value="12:00-1:00">12:00-1:00</option>
-              <option value="1:00-2:00">1:00-2:00</option>
-              <option value="2:00-3:00">2:00-3:00</option>
-              <option value="3:00-4:00">3:00-4:00</option>
-              <option value="OT 4:00-5:00">OT 4:00-5:00</option>
-              <option value="OT 5:00-6:00">OT 5:00-6:00</option>
-              <option value="OT 6:00-7:00">OT 6:00-7:00</option>
-              <option value="OT 7:00-8:00">OT 7:00-8:00</option>
-              <option value="OT 8:00-9:00">OT 8:00-9:00</option>
-              <option value="OT 9:00-10:00">OT 9:00-10:00</option>
+              <option value="7:00-8:00">7:00-8:00</option><option value="8:00-9:00">8:00-9:00</option><option value="9:00-10:00">9:00-10:00</option>
+              <option value="10:00-11:00">10:00-11:00</option><option value="11:00-12:00">11:00-12:00</option><option value="12:00-1:00">12:00-1:00</option>
+              <option value="1:00-2:00">1:00-2:00</option><option value="2:00-3:00">2:00-3:00</option><option value="3:00-4:00">3:00-4:00</option>
+              <option value="OT 4:00-5:00">OT 4:00-5:00</option><option value="OT 5:00-6:00">OT 5:00-6:00</option><option value="OT 6:00-7:00">OT 6:00-7:00</option>
+              <option value="OT 7:00-8:00">OT 7:00-8:00</option><option value="OT 8:00-9:00">OT 8:00-9:00</option><option value="OT 9:00-10:00">OT 9:00-10:00</option>
             </select>
           </div>
-          <div>
-            <label>Target / Hour</label>
-            <input id="hourlyTarget" type="number" min="0" value="60" oninput="updateHourlyVariancePreview()" />
-          </div>
-          <div>
-            <label>Actual Production Qty</label>
-            <input id="hourlyQty" type="number" min="0" placeholder="0" oninput="updateHourlyVariancePreview()" />
-          </div>
+          <div><label class="lbl">Target / Hour</label><input id="hourlyTarget" type="number" min="0" value="60" oninput="updateHourlyVariancePreview()" /></div>
+          <div><label class="lbl">Achieve Qty</label><input id="hourlyQty" type="number" min="0" placeholder="0" oninput="updateHourlyVariancePreview()" /></div>
         </div>
 
         <div class="entry-total-bar">
-          <span>Target: <strong id="hourlyTargetDisp">60</strong> &nbsp;|&nbsp; Actual: <strong id="hourlyQtyDisp">0</strong></span>
-          <span>Short / Variance: <strong id="hourlyVarDisp" class="neg">-60</strong></span>
+          <span>Target: <strong id="hourlyTargetDisp">60</strong> &nbsp;|&nbsp; Achieve: <strong id="hourlyQtyDisp">0</strong></span>
+          <span>Variance: <strong id="hourlyVarDisp" class="neg">-60</strong></span>
         </div>
 
         <div class="row-actions">
@@ -507,9 +519,7 @@
         <div class="table-wrap">
           <table>
             <thead>
-              <tr>
-                <th>Date</th><th>Entry Time</th><th>Line</th><th>Slot</th><th>Target</th><th>Actual</th><th>Short / Var</th><th>User</th>
-              </tr>
+              <tr><th>Date</th><th>Entry Time</th><th>Line</th><th>Slot</th><th>Target</th><th>Achieve</th><th>Variance</th><th>User</th></tr>
             </thead>
             <tbody id="hourlyRecentBody"></tbody>
           </table>
@@ -517,59 +527,36 @@
       </div>
     </div>
 
-    <!-- Admin Section (Admin ID Only) -->
+    <!-- Admin Section -->
     <div id="adminSection" class="hidden">
-      <div class="top-bar">
-        <button class="btn ghost" type="button" onclick="goDashboard()">← Dashboard</button>
-      </div>
-
+      <div class="top-bar"><button class="btn ghost" type="button" onclick="goDashboard()">← Dashboard</button></div>
       <div id="adminDeniedCard" class="card hidden" style="border-color:#b91c1c;">
         <h2 class="err">পারমিশন নেই</h2>
         <p style="margin:0;font-weight:700;color:#b91c1c;">Admin Section শুধু Admin আইডি দিয়ে প্রবেশ করা যাবে।</p>
       </div>
-
       <div id="adminOrderCard" class="card hidden">
         <h2>Admin Section — নতুন অর্ডার তৈরি / এডিট</h2>
         <div class="grid" style="margin-bottom:10px;">
-          <div>
-            <label>Edit Existing Order / Style</label>
-            <select id="editOrderSelect" onchange="loadOrderForEdit()">
-              <option value="">-- New Order --</option>
-            </select>
-          </div>
-          <div><label>Master Order No</label><input id="ordMasterNo" placeholder="e.g. M-101" /></div>
+          <div><label class="lbl">Edit Existing Order / Style</label><select id="editOrderSelect" onchange="loadOrderForEdit()"><option value="">-- New Order --</option></select></div>
+          <div><label class="lbl">Master Order No</label><input id="ordMasterNo" placeholder="e.g. M-101" /></div>
         </div>
         <div class="grid">
-          <div><label>Order No</label><input id="ordNo" placeholder="e.g. SFL-11501" /></div>
-          <div><label>Buyer</label><input id="ordBuyer" placeholder="e.g. Wrangler / PUMA" /></div>
-          <div><label>Style</label><input id="ordStyle" placeholder="e.g. ST-900" /></div>
-          <div><label>Colors (comma separated)</label><input id="ordColors" placeholder="Black, Navy, Olive" /></div>
-          <div><label>Sizes (comma separated)</label><input id="ordSizes" placeholder="S, M, L, XL, XXL, 7XL" /></div>
+          <div><label class="lbl">Order No</label><input id="ordNo" placeholder="e.g. SFL-11501" /></div>
+          <div><label class="lbl">Buyer</label><input id="ordBuyer" placeholder="e.g. Wrangler / PUMA" /></div>
+          <div><label class="lbl">Style</label><input id="ordStyle" placeholder="e.g. ST-900" /></div>
+          <div><label class="lbl">Colors (comma)</label><input id="ordColors" placeholder="Black, Navy, Olive" /></div>
+          <div><label class="lbl">Sizes (comma)</label><input id="ordSizes" placeholder="S, M, L, XL, XXL, 7XL" /></div>
         </div>
-
         <div style="margin-top:8px;">
-          <label class="check-row">
-            <input id="ordTogglePo" type="checkbox" onchange="toggleOrderPoCountry()" />
-            Add PO(s) (Optional — multiple POs comma separated)
-          </label>
-          <label class="check-row">
-            <input id="ordToggleCountry" type="checkbox" onchange="toggleOrderPoCountry()" />
-            Add Country(s) (Optional — multiple countries comma separated)
-          </label>
+          <label class="check-row"><input id="ordTogglePo" type="checkbox" onchange="toggleOrderPoCountry()" /> Add PO(s) (Optional)</label>
+          <label class="check-row"><input id="ordToggleCountry" type="checkbox" onchange="toggleOrderPoCountry()" /> Add Country(s) (Optional)</label>
         </div>
         <div id="ordPoCountryBox" class="optional-box hidden">
           <div class="grid">
-            <div id="ordPoField" class="hidden">
-              <label>PO No(s) (Optional)</label>
-              <input id="ordPo" placeholder="e.g. PO-4410, PO-4411" />
-            </div>
-            <div id="ordCountryField" class="hidden">
-              <label>Country(s) (Optional)</label>
-              <input id="ordCountry" list="countryList" placeholder="e.g. Germany, UK, France" />
-            </div>
+            <div id="ordPoField" class="hidden"><label class="lbl">PO No(s)</label><input id="ordPo" placeholder="e.g. PO-4410, PO-4411" /></div>
+            <div id="ordCountryField" class="hidden"><label class="lbl">Country(s)</label><input id="ordCountry" list="countryList" placeholder="e.g. Germany, UK" /></div>
           </div>
         </div>
-
         <div class="row-actions">
           <button id="saveOrderBtn" class="btn secondary" type="button" onclick="submitOrder()">Save Order</button>
           <button class="btn ghost" type="button" onclick="clearOrderForm()">Clear / New</button>
@@ -580,87 +567,50 @@
 
     <!-- Report Analysis Page -->
     <div id="reportSection" class="hidden">
-      <div class="top-bar">
-        <button class="btn ghost" type="button" onclick="goDashboard()">← Dashboard</button>
-      </div>
+      <div class="top-bar"><button class="btn ghost" type="button" onclick="goDashboard()">← Dashboard</button></div>
 
       <div class="card">
-        <h2>Report Analysis</h2>
+        <h2>
+          <span class="ico"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/></svg></span>
+          Report Analysis
+        </h2>
 
         <div class="tab-bar">
-          <button id="tabSummaryReport" class="tab-btn active" type="button" onclick="switchReportTab('summary')">Summary &amp; Balance Report</button>
-          <button id="tabHourlyReport" class="tab-btn hourly-tab" type="button" onclick="switchReportTab('hourly')">Hourly Production Report</button>
+          <button id="tabSummaryReport" class="tab-btn active" type="button" onclick="switchReportTab('summary')">Summary &amp; Balance</button>
+          <button id="tabHourlyReport" class="tab-btn hourly-tab" type="button" onclick="switchReportTab('hourly')">Hourly Production</button>
+          <div class="view-pill">
+            <button id="compactToggleBtn" class="btn ghost sm" type="button" onclick="toggleCompactReport()">Compact View: ON</button>
+            <button id="hourlyViewToggleBtn" class="btn ghost sm hidden" type="button" onclick="toggleHourlyViewMode()">Shift Cards</button>
+          </div>
         </div>
 
         <!-- Summary / Balance Sub-panel -->
         <div id="summaryReportPanel">
           <div class="grid" style="margin-bottom:8px;">
+            <div><label class="lbl">Master No</label><input id="filterMasterNo" list="reportMasterList" placeholder="Type or pick..." autocomplete="off" oninput="onReportMasterChange()" onchange="onReportMasterChange()" /><datalist id="reportMasterList"></datalist></div>
+            <div><label class="lbl">From Date</label><input id="filterFromDate" type="date" onchange="onReportFilterChange()" /></div>
+            <div><label class="lbl">To Date</label><input id="filterToDate" type="date" onchange="onReportFilterChange()" /></div>
+            <div><label class="lbl">Buyer</label><select id="filterBuyer" onchange="onReportFilterChange()"><option value="">All Buyers</option></select></div>
+            <div><label class="lbl">Style</label><select id="filterStyle" onchange="onReportFilterChange()"><option value="">All Styles</option></select></div>
+            <div><label class="lbl">PO</label><select id="filterPo" onchange="onReportFilterChange()"><option value="">All POs</option></select></div>
+            <div><label class="lbl">Country</label><select id="filterCountry" onchange="onReportFilterChange()"><option value="">All Countries</option></select></div>
+            <div><label class="lbl">Color</label><select id="filterColor" onchange="onReportFilterChange()"><option value="">All Colors</option></select></div>
+            <div><label class="lbl">Order / SFL</label><select id="filterOrder" onchange="onReportFilterChange()"><option value="">All Orders</option></select></div>
             <div>
-              <label>Master No (Filter / Auto Scope)</label>
-              <input id="filterMasterNo" list="reportMasterList" placeholder="Type or pick Master No..." autocomplete="off" oninput="onReportMasterChange()" onchange="onReportMasterChange()" />
-              <datalist id="reportMasterList"></datalist>
-            </div>
-            <div>
-              <label>From Date</label>
-              <input id="filterFromDate" type="date" onchange="onReportFilterChange()" />
-            </div>
-            <div>
-              <label>To Date</label>
-              <input id="filterToDate" type="date" onchange="onReportFilterChange()" />
-            </div>
-            <div>
-              <label>Buyer</label>
-              <select id="filterBuyer" onchange="onReportFilterChange()"><option value="">All Buyers</option></select>
-            </div>
-            <div>
-              <label>Style</label>
-              <select id="filterStyle" onchange="onReportFilterChange()"><option value="">All Styles</option></select>
-            </div>
-            <div>
-              <label>PO</label>
-              <select id="filterPo" onchange="onReportFilterChange()"><option value="">All POs</option></select>
-            </div>
-            <div>
-              <label>Country</label>
-              <select id="filterCountry" onchange="onReportFilterChange()"><option value="">All Countries</option></select>
-            </div>
-            <div>
-              <label>Color</label>
-              <select id="filterColor" onchange="onReportFilterChange()"><option value="">All Colors</option></select>
-            </div>
-            <div>
-              <label>Order / SFL</label>
-              <select id="filterOrder" onchange="onReportFilterChange()"><option value="">All Orders</option></select>
-            </div>
-            <div>
-              <label>Line</label>
+              <label class="lbl">Line</label>
               <select id="filterLine" onchange="onReportFilterChange()">
-                <option value="">All Lines</option>
-                <option value="Line 115">Line 115</option>
-                <option value="Line 116">Line 116</option>
-                <option value="Line 117">Line 117</option>
-                <option value="Line 118">Line 118</option>
-                <option value="Line 119">Line 119</option>
-                <option value="Line 120">Line 120</option>
-                <option value="Line 121">Line 121</option>
-                <option value="Finishing">Finishing</option>
+                <option value="">All Lines</option><option value="Line 115">Line 115</option><option value="Line 116">Line 116</option><option value="Line 117">Line 117</option>
+                <option value="Line 118">Line 118</option><option value="Line 119">Line 119</option><option value="Line 120">Line 120</option><option value="Line 121">Line 121</option><option value="Finishing">Finishing</option>
               </select>
             </div>
             <div>
-              <label>Type / Mode</label>
+              <label class="lbl">Type / Mode</label>
               <select id="filterType" onchange="onReportFilterChange()">
-                <option value="">All Types</option>
-                <option value="BALANCE_IO">Input - Output Balance</option>
-                <option value="BALANCE_II">Input - Iron Pass Balance</option>
-                <option value="Input">Input</option>
-                <option value="Output">Output</option>
-                <option value="Iron Pass">Iron Pass</option>
+                <option value="">All Types</option><option value="BALANCE_IO">Input - Output Balance</option><option value="BALANCE_II">Input - Iron Pass Balance</option>
+                <option value="Input">Input</option><option value="Output">Output</option><option value="Iron Pass">Iron Pass</option>
               </select>
             </div>
-            <div>
-              <label>User</label>
-              <select id="filterUser" onchange="onReportFilterChange()"><option value="">All Users</option></select>
-            </div>
+            <div><label class="lbl">User</label><select id="filterUser" onchange="onReportFilterChange()"><option value="">All Users</option></select></div>
           </div>
 
           <div class="row-actions">
@@ -678,7 +628,7 @@
           </div>
 
           <div id="reportIdleBox" class="report-idle-box">
-            উপরে Master No, PO, Style, Buyer বা Date ফিল্টার সেট করে <strong>Execute Report</strong> চাপুন — এরপর এখান থেকেও আবার ফিল্টার বদলাতে পারবেন।
+            ফিল্টার সেট করে <strong>Execute Report</strong> চাপুন। মোবাইলে <strong>Compact View</strong> প্রথম কলাম ও Total/Balance ধরে রাখে; প্রিন্টে সব কলাম আসবে।
           </div>
 
           <div id="reportTableWrap" class="table-wrap hidden">
@@ -689,25 +639,15 @@
           </div>
         </div>
 
-        <!-- Hourly Production Sub-panel (Date & Line only) -->
+        <!-- Hourly Production Sub-panel -->
         <div id="hourlyReportPanel" class="hidden">
           <div id="hourlyReportFilters" class="grid" style="margin-bottom:8px;">
+            <div><label class="lbl">Date (Filter Required)</label><input id="hourlyFilterDate" type="date" onchange="onHourlyFilterChange()" /></div>
             <div>
-              <label>Date (Filter Required)</label>
-              <input id="hourlyFilterDate" type="date" onchange="onHourlyFilterChange()" />
-            </div>
-            <div>
-              <label>Line</label>
+              <label class="lbl">Line</label>
               <select id="hourlyFilterLine" onchange="onHourlyFilterChange()">
-                <option value="">All Lines</option>
-                <option value="Line 115">Line 115</option>
-                <option value="Line 116">Line 116</option>
-                <option value="Line 117">Line 117</option>
-                <option value="Line 118">Line 118</option>
-                <option value="Line 119">Line 119</option>
-                <option value="Line 120">Line 120</option>
-                <option value="Line 121">Line 121</option>
-                <option value="Finishing">Finishing</option>
+                <option value="">All Lines</option><option value="Line 115">Line 115</option><option value="Line 116">Line 116</option><option value="Line 117">Line 117</option>
+                <option value="Line 118">Line 118</option><option value="Line 119">Line 119</option><option value="Line 120">Line 120</option><option value="Line 121">Line 121</option><option value="Finishing">Finishing</option>
               </select>
             </div>
           </div>
@@ -722,15 +662,16 @@
 
           <div id="hourlyKpiStrip" class="kpi-strip hidden">
             <div class="kpi-card"><div class="k-lbl">Total Target</div><div id="kpiHourlyTarget" class="k-val">0</div></div>
-            <div class="kpi-card"><div class="k-lbl">Total Actual</div><div id="kpiHourlyActual" class="k-val">0</div></div>
-            <div class="kpi-card"><div class="k-lbl">Short / Variance</div><div id="kpiHourlyVar" class="k-val">0</div></div>
+            <div class="kpi-card"><div class="k-lbl">Total Achieve</div><div id="kpiHourlyActual" class="k-val">0</div></div>
+            <div class="kpi-card"><div class="k-lbl">Variance</div><div id="kpiHourlyVar" class="k-val">0</div></div>
             <div class="kpi-card"><div class="k-lbl">Active Lines</div><div id="kpiHourlyLines" class="k-val">0</div></div>
           </div>
 
           <div id="hourlyIdleBox" class="report-idle-box">
-            আওলি প্রোডাকশন দেখতে <strong>Date</strong> সিলেক্ট করে <strong>Execute Hourly Report</strong> চাপুন।
+            আওয়ারলি রিপোর্ট দেখতে <strong>Date</strong> সিলেক্ট করে <strong>Execute Hourly Report</strong> চাপুন।
           </div>
 
+          <div id="hourlyShiftCards" class="shift-cards hidden"></div>
           <div id="hourlyTableWrap" class="table-wrap hidden">
             <table>
               <thead id="hourlyReportHead"></thead>
@@ -748,7 +689,6 @@
       if (box) { box.textContent = "Error: " + msg; box.className = "card"; }
       showNotice("Error: " + msg, "err");
     };
-
     window.addEventListener("unhandledrejection", function (e) {
       var m = (e.reason && e.reason.message ? e.reason.message : e.reason);
       var box = document.getElementById("globalErr");
@@ -761,62 +701,32 @@
     var HOURLY_LOCAL_KEY = "sfl_hourly_cache_v1";
 
     var PASS = {
-      "PROD115": "tiger115",
-      "PROD116": "mango72",
-      "PROD117": "river94",
-      "PROD118": "eagle58",
-      "PROD119": "cloud83",
-      "PROD120": "stone46",
-      "PROD121": "lamp61",
-      "Admin":   "sflboss99"
+      "PROD115": "tiger115", "PROD116": "mango72", "PROD117": "river94", "PROD118": "eagle58",
+      "PROD119": "cloud83",  "PROD120": "stone46", "PROD121": "lamp61",  "Admin":   "sflboss99"
     };
-
     var USER_LINE_MAP = {
-      "PROD115": "Line 115",
-      "PROD116": "Line 116",
-      "PROD117": "Line 117",
-      "PROD118": "Line 118",
-      "PROD119": "Line 119",
-      "PROD120": "Line 120",
-      "PROD121": "Line 121",
-      "Admin":   "Admin"
+      "PROD115": "Line 115", "PROD116": "Line 116", "PROD117": "Line 117", "PROD118": "Line 118",
+      "PROD119": "Line 119", "PROD120": "Line 120", "PROD121": "Line 121", "Admin":   "Admin"
     };
-
     var HOUR_SLOTS = [
-      "7:00-8:00", "8:00-9:00", "9:00-10:00", "10:00-11:00",
-      "11:00-12:00", "12:00-1:00", "1:00-2:00", "2:00-3:00",
-      "3:00-4:00", "OT 4:00-5:00", "OT 5:00-6:00", "OT 6:00-7:00",
-      "OT 7:00-8:00", "OT 8:00-9:00", "OT 9:00-10:00"
+      "7:00-8:00","8:00-9:00","9:00-10:00","10:00-11:00","11:00-12:00","12:00-1:00","1:00-2:00","2:00-3:00","3:00-4:00",
+      "OT 4:00-5:00","OT 5:00-6:00","OT 6:00-7:00","OT 7:00-8:00","OT 8:00-9:00","OT 9:00-10:00"
     ];
 
     var state = {
-      user: null,
-      isAdmin: false,
-      entryType: "Input",
-      activeView: "dashboard",
-      reportTab: "summary",
-      orders: [],
-      entries: [],
-      hourly: [],
-      pendingRows: [],
-      pendingHourlyRow: null,
-      editSnapshot: null,
-      currentOrderPoRequired: false,
-      selectedOrderIdx: -1,
-      reportExecuted: false,
-      hourlyExecuted: false
+      user: null, isAdmin: false, entryType: "Input", activeView: "dashboard", reportTab: "summary",
+      compactReport: window.innerWidth <= 768, hourlyCardsMode: window.innerWidth <= 768,
+      orders: [], entries: [], hourly: [], pendingRows: [], pendingHourlyRow: null,
+      editSnapshot: null, currentOrderPoRequired: false, selectedOrderIdx: -1,
+      reportExecuted: false, hourlyExecuted: false
     };
 
     var lockedError = { entryStatus: false, orderStatus: false, reportStatus: false, hourlyStatus: false, hourlyReportStatus: false };
     var toastTimer = null;
 
     function cleanText(v) { return String(v == null ? "" : v).replace(/^\s+|\s+$/g, ""); }
-    function cleanCsvText(v) {
-      return String(v == null ? "" : v).split(",").map(function (x) { return cleanText(x); }).filter(Boolean).join(", ");
-    }
-    function splitCsvList(v) {
-      return String(v == null ? "" : v).split(",").map(function (x) { return cleanText(x); }).filter(Boolean);
-    }
+    function cleanCsvText(v) { return String(v == null ? "" : v).split(",").map(function (x) { return cleanText(x); }).filter(Boolean).join(", "); }
+    function splitCsvList(v) { return String(v == null ? "" : v).split(",").map(function (x) { return cleanText(x); }).filter(Boolean); }
     function normalizeLineName(val) {
       var v = cleanText(val);
       if (!v) return "";
@@ -836,14 +746,7 @@
     function autoSlotFromDate(d) {
       var h = d.getHours();
       if (h < 8) return "7:00-8:00";
-      if (h === 8) return "8:00-9:00";
-      if (h === 9) return "9:00-10:00";
-      if (h === 10) return "10:00-11:00";
-      if (h === 11) return "11:00-12:00";
-      if (h === 12) return "12:00-1:00";
-      if (h === 13) return "1:00-2:00";
-      if (h === 14) return "2:00-3:00";
-      if (h === 15) return "3:00-4:00";
+      if (h <= 15) return h + ":00-" + (h + 1) + ":00";
       if (h === 16) return "OT 4:00-5:00";
       if (h === 17) return "OT 5:00-6:00";
       if (h === 18) return "OT 6:00-7:00";
@@ -852,7 +755,8 @@
       return "OT 9:00-10:00";
     }
     function extractEntryTime(r) {
-      if (r && r.EntryTime) return cleanText(r.EntryTime);
+      var direct = (r && (r.EntryTime || r["Entry Time"] || r.entryTime)) || "";
+      if (direct) return cleanText(direct);
       var ts = (r && (r.Timestamp || r.timestamp)) || "";
       var m = String(ts).match(/T(\d{2}:\d{2})/);
       if (m) return m[1];
@@ -861,48 +765,31 @@
     }
 
     function loadHourlyCache() {
-      try {
-        var raw = localStorage.getItem(HOURLY_LOCAL_KEY);
-        var arr = raw ? JSON.parse(raw) : [];
-        return Array.isArray(arr) ? arr : [];
-      } catch (e) { return []; }
+      try { var raw = localStorage.getItem(HOURLY_LOCAL_KEY); var arr = raw ? JSON.parse(raw) : []; return Array.isArray(arr) ? arr : []; } catch (e) { return []; }
     }
     function saveHourlyCache(arr) {
       try { localStorage.setItem(HOURLY_LOCAL_KEY, JSON.stringify((arr || []).slice(-500))); } catch (e) {}
     }
-
     function normalizeHourlyRow(r) {
       var dt = parseRowDate(r.Date || r.date || r.Timestamp) || todayIso();
       var line = normalizeLineName(r.Line || r.line);
       var ts = r.Timestamp || r.timestamp || "";
       var entryTime = extractEntryTime(r);
-      var hour = cleanText(r.Hour || r.hour || r.Slot || r.slot) || "7:00-8:00";
+      var hour = cleanText(r.Hour || r["Hour Slot"] || r.hour || r.Slot || r.slot) || "7:00-8:00";
       var target = Number(r.Target != null ? r.Target : (r.target != null ? r.target : 60)) || 0;
-      var qty = Number(r.Qty != null ? r.Qty : (r.Actual != null ? r.Actual : (r.qty != null ? r.qty : 0))) || 0;
+      var rawQty = (r.Achieve != null && r.Achieve !== "") ? r.Achieve
+        : ((r.Achive != null && r.Achive !== "") ? r.Achive
+        : ((r.Qty != null && r.Qty !== "") ? r.Qty : (r.Actual != null ? r.Actual : 0)));
+      var qty = Number(rawQty) || 0;
       var variance = (r.Variance != null && r.Variance !== "") ? Number(r.Variance) : (qty - target);
-      return {
-        Date: dt,
-        EntryTime: entryTime,
-        Hour: hour,
-        Line: line,
-        Target: target,
-        Qty: qty,
-        Variance: variance,
-        User: cleanText(r.User || r.user),
-        Timestamp: ts
-      };
+      return { Date: dt, EntryTime: entryTime, Hour: hour, Line: line, Target: target, Qty: qty, Variance: variance, User: cleanText(r.User || r.user), Timestamp: ts };
     }
-
-    // Server-authoritative sync: replaces cache so deleted sheet rows disappear on all devices
     function replaceHourlyFromServer(serverRows) {
       var list = Array.isArray(serverRows) ? serverRows.map(normalizeHourlyRow) : [];
-      list.sort(function (a, b) {
-        return (a.Date + a.EntryTime + a.Line).localeCompare(b.Date + b.EntryTime + b.Line);
-      });
+      list.sort(function (a, b) { return (a.Date + a.EntryTime + a.Line).localeCompare(b.Date + b.EntryTime + b.Line); });
       saveHourlyCache(list);
       return list;
     }
-
     function addOptimisticHourlyRow(row) {
       var norm = normalizeHourlyRow(row);
       var current = loadHourlyCache();
@@ -911,19 +798,32 @@
       return current;
     }
 
+    function applyCompactClass() {
+      document.body.classList.toggle("compact-report", !!state.compactReport);
+      var btn = document.getElementById("compactToggleBtn");
+      if (btn) btn.textContent = "Compact View: " + (state.compactReport ? "ON" : "OFF");
+    }
+    function toggleCompactReport() {
+      state.compactReport = !state.compactReport;
+      applyCompactClass();
+      saveSession();
+    }
+    function toggleHourlyViewMode() {
+      state.hourlyCardsMode = !state.hourlyCardsMode;
+      var btn = document.getElementById("hourlyViewToggleBtn");
+      if (btn) btn.textContent = state.hourlyCardsMode ? "Table View" : "Shift Cards";
+      if (state.hourlyExecuted) renderHourlyReport();
+    }
+
     function getOrderMasterMap() {
       var map = {};
       for (var i = 0; i < state.orders.length; i++) {
-        var o = state.orders[i];
-        var m = cleanText(o.MasterNo).toLowerCase();
-        var ord = cleanText(o.OrderNo).toLowerCase();
-        var st = cleanText(o.Style).toLowerCase();
+        var o = state.orders[i], m = cleanText(o.MasterNo).toLowerCase(), ord = cleanText(o.OrderNo).toLowerCase(), st = cleanText(o.Style).toLowerCase();
         if (m && ord) map[ord] = o.MasterNo;
         if (m && st && !map["style:" + st]) map["style:" + st] = o.MasterNo;
       }
       return map;
     }
-
     function resolveRowMasterNo(r, orderMasterMap) {
       var direct = cleanText(r.MasterNo || r.masterNo || r.MasterOrderNo || r.masterOrderNo);
       if (direct) return direct;
@@ -939,38 +839,27 @@
         if (!state.user) { localStorage.removeItem(SESSION_KEY); return; }
         var adminLine = document.getElementById("adminLineSelect");
         localStorage.setItem(SESSION_KEY, JSON.stringify({
-          user: state.user,
-          isAdmin: !!state.isAdmin,
-          entryType: state.entryType || "Input",
-          activeView: state.activeView || "dashboard",
-          reportTab: state.reportTab || "summary",
-          adminLine: adminLine ? adminLine.value : "Line 115",
-          savedAt: Date.now()
+          user: state.user, isAdmin: !!state.isAdmin, entryType: state.entryType || "Input",
+          activeView: state.activeView || "dashboard", reportTab: state.reportTab || "summary",
+          compactReport: !!state.compactReport, adminLine: adminLine ? adminLine.value : "Line 115"
         }));
       } catch (e) {}
     }
 
     function applyLoggedInUi(savedAdminLine) {
       var lineLabel = USER_LINE_MAP[state.user] || "";
-      document.getElementById("userBadge").textContent = state.isAdmin
-        ? "Admin"
-        : (state.user + (lineLabel ? " • " + lineLabel : ""));
-      document.getElementById("logoutBtn").className = "btn ghost";
+      document.getElementById("userBadge").textContent = state.isAdmin ? "Admin" : (state.user + (lineLabel ? " • " + lineLabel : ""));
+      document.getElementById("logoutBtn").className = "btn ghost sm";
       document.getElementById("adminLineWrap").className = state.isAdmin ? "" : "hidden";
-      document.getElementById("activeLineDisplay").value = state.isAdmin
-        ? "Admin"
-        : (state.user + (lineLabel ? " (" + lineLabel + ")" : ""));
-      if (state.isAdmin) {
-        document.getElementById("adminLineSelect").value = savedAdminLine || "Line 115";
-      }
+      document.getElementById("activeLineDisplay").value = state.isAdmin ? "Admin" : (state.user + (lineLabel ? " (" + lineLabel + ")" : ""));
+      if (state.isAdmin) document.getElementById("adminLineSelect").value = savedAdminLine || "Line 115";
       document.getElementById("entryHeading").textContent = (state.entryType || "Input") + " Entry";
-
-      var now = new Date();
-      var t = todayIso();
+      var now = new Date(), t = todayIso();
       if (!document.getElementById("hourlyDate").value) document.getElementById("hourlyDate").value = t;
       if (!document.getElementById("hourlyFilterDate").value) document.getElementById("hourlyFilterDate").value = t;
       var slotSel = document.getElementById("hourlySlot");
       if (slotSel && !slotSel.dataset.touched) slotSel.value = autoSlotFromDate(now);
+      applyCompactClass();
       updateHourlyVariancePreview();
     }
 
@@ -982,36 +871,16 @@
       document.getElementById("hourlySection").className = (loggedIn && state.activeView === "hourly") ? "" : "hidden";
       document.getElementById("reportSection").className = (loggedIn && state.activeView === "report") ? "" : "hidden";
       document.getElementById("adminSection").className = (loggedIn && state.activeView === "admin") ? "" : "hidden";
-
       if (!loggedIn) { showNotice("", ""); return; }
-
-      if (state.activeView === "hourly") {
-        renderHourlyRecentTable();
-      } else if (state.activeView === "admin") {
+      if (state.activeView === "hourly") renderHourlyRecentTable();
+      else if (state.activeView === "admin") {
         document.getElementById("adminOrderCard").className = state.isAdmin ? "card" : "hidden";
         document.getElementById("adminDeniedCard").className = state.isAdmin ? "hidden" : "card";
-      } else if (state.activeView === "report") {
-        switchReportTab(state.reportTab || "summary", true);
-      }
+      } else if (state.activeView === "report") switchReportTab(state.reportTab || "summary", true);
     }
 
-    function goDashboard() {
-      if (!state.user) return;
-      state.activeView = "dashboard";
-      saveSession();
-      renderActiveView();
-    }
-
-    function openEntryView(type) {
-      if (!state.user) return;
-      state.entryType = type;
-      state.activeView = "entry";
-      document.getElementById("entryHeading").textContent = type + " Entry";
-      saveSession();
-      renderActiveView();
-      notify(type + " Entry opened", "info");
-    }
-
+    function goDashboard() { if (state.user) { state.activeView = "dashboard"; saveSession(); renderActiveView(); } }
+    function openEntryView(type) { if (state.user) { state.entryType = type; state.activeView = "entry"; document.getElementById("entryHeading").textContent = type + " Entry"; saveSession(); renderActiveView(); notify(type + " Entry opened", "info"); } }
     function openHourlyView() {
       if (!state.user) return;
       state.activeView = "hourly";
@@ -1019,257 +888,135 @@
       if (!document.getElementById("hourlyDate").value) document.getElementById("hourlyDate").value = todayIso();
       var slotSel = document.getElementById("hourlySlot");
       if (slotSel) { slotSel.value = autoSlotFromDate(now); slotSel.dataset.touched = ""; }
-      updateHourlyVariancePreview();
-      saveSession();
-      renderActiveView();
-      notify("Hourly Production Entry opened", "info");
+      updateHourlyVariancePreview(); saveSession(); renderActiveView(); notify("Hourly Production Entry opened", "info");
     }
-
     function openReportView(tab) {
       if (!state.user) return;
-      state.activeView = "report";
-      state.reportTab = tab || "summary";
-      state.reportExecuted = false;
-      state.hourlyExecuted = false;
+      state.activeView = "report"; state.reportTab = tab || "summary"; state.reportExecuted = false; state.hourlyExecuted = false;
       if (!document.getElementById("hourlyFilterDate").value) document.getElementById("hourlyFilterDate").value = todayIso();
-      saveSession();
-      renderActiveView();
-      notify(state.reportTab === "hourly" ? "Select Date & click Execute Hourly Report" : "Filters ready — click Execute Report", "info");
+      saveSession(); renderActiveView();
     }
-
     function switchReportTab(tab, silent) {
-      state.reportTab = tab;
-      saveSession();
+      state.reportTab = tab; saveSession();
       var isHourly = tab === "hourly";
       document.getElementById("tabSummaryReport").className = isHourly ? "tab-btn" : "tab-btn active";
       document.getElementById("tabHourlyReport").className = isHourly ? "tab-btn hourly-tab active" : "tab-btn hourly-tab";
       document.getElementById("summaryReportPanel").className = isHourly ? "hidden" : "";
       document.getElementById("hourlyReportPanel").className = isHourly ? "" : "hidden";
-
+      document.getElementById("compactToggleBtn").className = isHourly ? "btn ghost sm hidden" : "btn ghost sm";
+      var hBtn = document.getElementById("hourlyViewToggleBtn");
+      hBtn.className = isHourly ? "btn ghost sm" : "btn ghost sm hidden";
+      hBtn.textContent = state.hourlyCardsMode ? "Table View" : "Shift Cards";
       populateReportFilters();
-      if (isHourly) {
-        syncHourlyReportVisibility();
-        if (state.hourlyExecuted) renderHourlyReport();
-      } else {
-        syncReportVisibility();
-        if (state.reportExecuted) renderReport();
-      }
+      if (isHourly) { syncHourlyReportVisibility(); if (state.hourlyExecuted) renderHourlyReport(); }
+      else { syncReportVisibility(); if (state.reportExecuted) renderReport(); }
       if (!silent) notify(isHourly ? "Hourly Production Report tab" : "Summary & Balance Report tab", "info");
     }
-
-    function openAdminView() {
-      if (!state.user) return;
-      state.activeView = "admin";
-      saveSession();
-      renderActiveView();
-      if (!state.isAdmin) notify("পারমিশন নেই: Admin Section শুধু Admin আইডির জন্য", "err");
-    }
+    function openAdminView() { if (state.user) { state.activeView = "admin"; saveSession(); renderActiveView(); if (!state.isAdmin) notify("পারমিশন নেই: Admin Section শুধু Admin আইডির জন্য", "err"); } }
 
     function restoreSession() {
       try {
-        var raw = localStorage.getItem(SESSION_KEY);
-        if (!raw) return false;
-        var sess = JSON.parse(raw);
-        if (!sess || !sess.user || !PASS.hasOwnProperty(sess.user)) return false;
-
-        state.user = sess.user;
-        state.isAdmin = sess.user === "Admin";
-        state.entryType = sess.entryType || "Input";
-        state.activeView = sess.activeView || "dashboard";
-        state.reportTab = sess.reportTab || "summary";
-        state.reportExecuted = false;
-        state.hourlyExecuted = false;
-        state.hourly = loadHourlyCache();
+        var raw = localStorage.getItem(SESSION_KEY); if (!raw) return false;
+        var sess = JSON.parse(raw); if (!sess || !sess.user || !PASS.hasOwnProperty(sess.user)) return false;
+        state.user = sess.user; state.isAdmin = sess.user === "Admin"; state.entryType = sess.entryType || "Input";
+        state.activeView = sess.activeView || "dashboard"; state.reportTab = sess.reportTab || "summary";
+        if (typeof sess.compactReport === "boolean") state.compactReport = sess.compactReport;
+        state.reportExecuted = false; state.hourlyExecuted = false; state.hourly = loadHourlyCache();
         if (state.activeView === "admin" && !state.isAdmin) state.activeView = "dashboard";
         lockedError = { entryStatus: false, orderStatus: false, reportStatus: false, hourlyStatus: false, hourlyReportStatus: false };
-        closePreview();
-        closeHourlyPreview();
-        applyLoggedInUi(sess.adminLine);
-        renderActiveView();
-        syncData();
+        closePreview(); closeHourlyPreview(); applyLoggedInUi(sess.adminLine); renderActiveView(); syncData();
         return true;
       } catch (e) { return false; }
     }
 
     function toggleOrderPoCountry(showPo, showCountry) {
-      var chkPo = document.getElementById("ordTogglePo");
-      var chkCountry = document.getElementById("ordToggleCountry");
+      var chkPo = document.getElementById("ordTogglePo"), chkCountry = document.getElementById("ordToggleCountry");
       if (typeof showPo === "boolean") chkPo.checked = showPo;
       if (typeof showCountry === "boolean") chkCountry.checked = showCountry;
       document.getElementById("ordPoField").className = chkPo.checked ? "" : "hidden";
       document.getElementById("ordCountryField").className = chkCountry.checked ? "" : "hidden";
       document.getElementById("ordPoCountryBox").className = (chkPo.checked || chkCountry.checked) ? "optional-box" : "optional-box hidden";
     }
-
-    function onEntryPoSelectChange() {
-      var sel = document.getElementById("entryPoSelect");
-      var customInp = document.getElementById("entryPoCustom");
-      if (!sel || !customInp) return;
-      if (sel.value === "__CUSTOM__") { customInp.className = ""; customInp.focus(); }
-      else { customInp.className = "hidden"; customInp.value = ""; }
-    }
-    function getEntryPoValue() {
-      var sel = document.getElementById("entryPoSelect");
-      var customInp = document.getElementById("entryPoCustom");
-      if (!sel) return "";
-      return sel.value === "__CUSTOM__" ? cleanText(customInp ? customInp.value : "") : cleanText(sel.value);
-    }
-    function onEntryCountrySelectChange() {
-      var sel = document.getElementById("entryCountrySelect");
-      var customInp = document.getElementById("entryCountryCustom");
-      if (!sel || !customInp) return;
-      if (sel.value === "__CUSTOM__") { customInp.className = ""; customInp.focus(); }
-      else { customInp.className = "hidden"; customInp.value = ""; }
-    }
-    function getEntryCountryValue() {
-      var sel = document.getElementById("entryCountrySelect");
-      var customInp = document.getElementById("entryCountryCustom");
-      if (!sel) return "";
-      return sel.value === "__CUSTOM__" ? cleanCsvText(customInp ? customInp.value : "") : cleanText(sel.value);
-    }
+    function onEntryPoSelectChange() { var sel = document.getElementById("entryPoSelect"), inp = document.getElementById("entryPoCustom"); if (sel.value === "__CUSTOM__") { inp.className = ""; inp.focus(); } else { inp.className = "hidden"; inp.value = ""; } }
+    function getEntryPoValue() { var sel = document.getElementById("entryPoSelect"), inp = document.getElementById("entryPoCustom"); return sel.value === "__CUSTOM__" ? cleanText(inp.value) : cleanText(sel.value); }
+    function onEntryCountrySelectChange() { var sel = document.getElementById("entryCountrySelect"), inp = document.getElementById("entryCountryCustom"); if (sel.value === "__CUSTOM__") { inp.className = ""; inp.focus(); } else { inp.className = "hidden"; inp.value = ""; } }
+    function getEntryCountryValue() { var sel = document.getElementById("entryCountrySelect"), inp = document.getElementById("entryCountryCustom"); return sel.value === "__CUSTOM__" ? cleanCsvText(inp.value) : cleanText(sel.value); }
 
     function configureEntryPoForOrder(o) {
-      var poList = splitCsvList(o && o.PO);
-      var required = poList.length > 0;
-      state.currentOrderPoRequired = required;
-      var lbl = document.getElementById("entryPoLabel");
+      var poList = splitCsvList(o && o.PO), required = poList.length > 0; state.currentOrderPoRequired = required;
+      document.getElementById("entryPoLabel").innerHTML = required ? 'PO No <span class="req-tag">* (Required)</span>' : 'PO No (Optional)';
       var sel = document.getElementById("entryPoSelect");
-      var customInp = document.getElementById("entryPoCustom");
-      if (lbl) lbl.innerHTML = required ? 'PO No <span class="req-tag">* (Required)</span>' : 'PO No (Optional)';
-      var html = !o ? '<option value="">-- Select PO --</option>'
-        : (required
-          ? '<option value="">-- Select PO (Required) --</option>' + poList.map(function (p) { return '<option value="' + p.replace(/"/g, "&quot;") + '">' + p + '</option>'; }).join("") + '<option value="__CUSTOM__">+ Enter Another PO...</option>'
-          : '<option value="">-- No PO (Optional) --</option><option value="__CUSTOM__">+ Enter PO...</option>');
-      sel.innerHTML = html; sel.value = ""; customInp.className = "hidden"; customInp.value = "";
+      sel.innerHTML = !o ? '<option value="">-- Select PO --</option>' : (required
+        ? '<option value="">-- Select PO (Required) --</option>' + poList.map(function (p) { return '<option value="' + p.replace(/"/g, "&quot;") + '">' + p + '</option>'; }).join("") + '<option value="__CUSTOM__">+ Enter Another PO...</option>'
+        : '<option value="">-- No PO (Optional) --</option><option value="__CUSTOM__">+ Enter PO...</option>');
+      sel.value = ""; document.getElementById("entryPoCustom").className = "hidden"; document.getElementById("entryPoCustom").value = "";
     }
-
     function configureEntryCountryForOrder(o) {
-      var countryList = splitCsvList(o && o.Country);
-      var sel = document.getElementById("entryCountrySelect");
-      var customInp = document.getElementById("entryCountryCustom");
+      var list = splitCsvList(o && o.Country), sel = document.getElementById("entryCountrySelect"), seen = {};
       var html = '<option value="">-- Select Country (Optional) --</option>';
-      var seen = {};
-      countryList.concat(["Germany","United Kingdom","United States","France","Netherlands","Spain","Italy","Canada"]).forEach(function (c) {
+      list.concat(["Germany","United Kingdom","United States","France","Netherlands","Spain","Italy","Canada"]).forEach(function (c) {
         if (!seen[c.toLowerCase()]) { seen[c.toLowerCase()] = 1; html += '<option value="' + c.replace(/"/g, "&quot;") + '">' + c + '</option>'; }
       });
       html += '<option value="__CUSTOM__">+ Enter Multiple / Other Country...</option>';
-      sel.innerHTML = html; sel.value = ""; customInp.className = "hidden"; customInp.value = "";
+      sel.innerHTML = html; sel.value = ""; document.getElementById("entryCountryCustom").className = "hidden"; document.getElementById("entryCountryCustom").value = "";
     }
-
     function clearEntrySelection() {
       state.selectedOrderIdx = -1;
-      document.getElementById("entryMasterNo").value = "";
-      document.getElementById("entryOrder").value = "";
-      document.getElementById("entryBuyer").value = "";
-      document.getElementById("entryStyle").value = "";
+      ["entryMasterNo","entryOrder","entryBuyer","entryStyle"].forEach(function (id) { document.getElementById(id).value = ""; });
       document.getElementById("entryColor").innerHTML = '<option value="">-- Select Color --</option>';
       document.getElementById("sizeInputs").innerHTML = "";
-      configureEntryPoForOrder(null);
-      configureEntryCountryForOrder(null);
-      updateEntryTotal();
-      notify("Entry selection cleared", "info");
+      configureEntryPoForOrder(null); configureEntryCountryForOrder(null); updateEntryTotal();
     }
 
     function showNotice(msg, kind) {
       var el = document.getElementById("liveNotice");
       if (!el) return;
       if (!state.user || !msg) { el.className = "notice-banner hidden"; el.textContent = ""; return; }
-      el.textContent = msg;
-      el.className = "notice-banner" + (kind === "err" ? " err" : (kind === "ok" ? " ok" : ""));
+      el.textContent = msg; el.className = "notice-banner" + (kind === "err" ? " err" : (kind === "ok" ? " ok" : ""));
     }
     function notify(msg, kind) {
-      var t = document.getElementById("toast");
-      t.textContent = msg; t.className = "show";
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(function () { t.className = ""; }, 2600);
+      var t = document.getElementById("toast"); t.textContent = msg; t.className = "show";
+      clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.className = ""; }, 2600);
       if (state.user) showNotice(msg, kind || "info");
     }
     function setStatus(id, msg, isErr) {
-      var el = document.getElementById(id);
-      if (!el) return;
+      var el = document.getElementById(id); if (!el) return;
       if (lockedError[id] && !isErr && msg.indexOf("Syncing") === -1) return;
-      lockedError[id] = !!isErr;
-      el.textContent = msg;
-      el.className = "status " + (isErr ? "err" : "ok");
+      lockedError[id] = !!isErr; el.textContent = msg; el.className = "status " + (isErr ? "err" : "ok");
       if (msg) showNotice(msg, isErr ? "err" : "ok");
     }
-    function togglePwd(btn) {
-      var inp = document.getElementById("loginPass");
-      if (inp.type === "password") { inp.type = "text"; btn.textContent = "Hide"; }
-      else { inp.type = "password"; btn.textContent = "Show"; }
-    }
-    function closePreview() {
-      document.getElementById("previewModal").className = "modal-backdrop hidden";
-      state.pendingRows = [];
-    }
-    function closeHourlyPreview() {
-      document.getElementById("hourlyPreviewModal").className = "modal-backdrop hidden";
-      state.pendingHourlyRow = null;
-    }
-    function onAdminLineChange() {
-      var line = normalizeLineName(document.getElementById("adminLineSelect").value);
-      saveSession();
-      notify("Active line switched to " + line, "info");
-    }
+    function togglePwd(btn) { var inp = document.getElementById("loginPass"); inp.type = inp.type === "password" ? "text" : "password"; btn.textContent = inp.type === "password" ? "Show" : "Hide"; }
+    function closePreview() { document.getElementById("previewModal").className = "modal-backdrop hidden"; state.pendingRows = []; }
+    function closeHourlyPreview() { document.getElementById("hourlyPreviewModal").className = "modal-backdrop hidden"; state.pendingHourlyRow = null; }
+    function onAdminLineChange() { saveSession(); notify("Active line switched to " + normalizeLineName(document.getElementById("adminLineSelect").value), "info"); }
 
     function doLogin() {
-      var rawU = cleanText(document.getElementById("loginUserId").value);
-      var p = cleanText(document.getElementById("loginPass").value);
-      if (!rawU || !p) { setStatus("loginStatus", "Please enter User ID and password.", true); return; }
-      var matchedUser = null;
+      var rawU = cleanText(document.getElementById("loginUserId").value), p = cleanText(document.getElementById("loginPass").value), matchedUser = null;
       Object.keys(PASS).forEach(function (k) { if (k.toLowerCase() === rawU.toLowerCase()) matchedUser = k; });
-      if (!matchedUser || PASS[matchedUser] !== p) {
-        setStatus("loginStatus", "Invalid User ID or password.", true);
-        notify("Invalid login", "err");
-        return;
-      }
-      state.user = matchedUser;
-      state.isAdmin = matchedUser === "Admin";
-      state.entryType = "Input";
-      state.activeView = "dashboard";
-      state.reportTab = "summary";
-      state.reportExecuted = false;
-      state.hourlyExecuted = false;
-      state.hourly = loadHourlyCache();
+      if (!matchedUser || PASS[matchedUser] !== p) { setStatus("loginStatus", "Invalid User ID or password.", true); return; }
+      state.user = matchedUser; state.isAdmin = matchedUser === "Admin"; state.entryType = "Input"; state.activeView = "dashboard"; state.reportTab = "summary";
+      state.reportExecuted = false; state.hourlyExecuted = false; state.hourly = loadHourlyCache();
       lockedError = { entryStatus: false, orderStatus: false, reportStatus: false, hourlyStatus: false, hourlyReportStatus: false };
-      document.getElementById("loginUserId").value = "";
-      document.getElementById("loginPass").value = "";
-      applyLoggedInUi("Line 115");
-      saveSession();
-      closePreview();
-      closeHourlyPreview();
-      setStatus("loginStatus", "", false);
-      notify(state.isAdmin ? "Logged in as Admin" : ("Logged in as " + matchedUser), "ok");
-      renderActiveView();
-      syncData();
+      document.getElementById("loginUserId").value = ""; document.getElementById("loginPass").value = "";
+      applyLoggedInUi("Line 115"); saveSession(); closePreview(); closeHourlyPreview(); setStatus("loginStatus", "", false);
+      notify(state.isAdmin ? "Logged in as Admin" : ("Logged in as " + matchedUser), "ok"); renderActiveView(); syncData();
     }
-
     function doLogout() {
       try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
-      state.user = null; state.isAdmin = false; state.activeView = "dashboard";
-      state.reportExecuted = false; state.hourlyExecuted = false;
+      state.user = null; state.isAdmin = false; state.activeView = "dashboard"; state.reportExecuted = false; state.hourlyExecuted = false;
       state.orders = []; state.entries = []; state.pendingRows = []; state.pendingHourlyRow = null;
-      state.editSnapshot = null; state.currentOrderPoRequired = false; state.selectedOrderIdx = -1;
-      document.getElementById("reportBody").innerHTML = "";
-      document.getElementById("hourlyReportBody").innerHTML = "";
+      document.getElementById("reportBody").innerHTML = ""; document.getElementById("hourlyReportBody").innerHTML = "";
       syncReportVisibility(); syncHourlyReportVisibility();
-      document.getElementById("userBadge").textContent = "Locked";
-      document.getElementById("logoutBtn").className = "btn ghost hidden";
+      document.getElementById("userBadge").textContent = "Locked"; document.getElementById("logoutBtn").className = "btn ghost sm hidden";
       closePreview(); closeHourlyPreview(); renderActiveView();
-      var t = document.getElementById("toast"); t.textContent = "Logged out"; t.className = "show";
-      clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.className = ""; }, 2000);
     }
 
     function normalizeOrder(o) {
       return {
-        MasterNo: cleanText(o.MasterNo || o.masterNo || o.MasterOrderNo || o.masterOrderNo),
-        OrderNo: cleanText(o.OrderNo || o.orderNo),
-        Buyer: cleanText(o.Buyer || o.buyer),
-        Style: cleanText(o.Style || o.style),
-        PO: cleanCsvText(o.PO || o.po || o.Po),
-        Country: cleanCsvText(o.Country || o.country),
-        Colors: cleanCsvText(o.Colors || o.colors),
-        Sizes: cleanCsvText(o.Sizes || o.sizes)
+        MasterNo: cleanText(o.MasterNo || o.masterNo || o.MasterOrderNo), OrderNo: cleanText(o.OrderNo || o.orderNo),
+        Buyer: cleanText(o.Buyer || o.buyer), Style: cleanText(o.Style || o.style),
+        PO: cleanCsvText(o.PO || o.po || o.Po), Country: cleanCsvText(o.Country || o.country),
+        Colors: cleanCsvText(o.Colors || o.colors), Sizes: cleanCsvText(o.Sizes || o.sizes)
       };
     }
 
@@ -1280,64 +1027,34 @@
       fetch(API_URL + "?action=getAll&t=" + Date.now())
         .then(function (res) { return res.json(); })
         .then(function (data) {
-          var rawOrders = Array.isArray(data.orders) ? data.orders : [];
-          state.orders = rawOrders.map(normalizeOrder);
+          state.orders = (Array.isArray(data.orders) ? data.orders : []).map(normalizeOrder);
           state.entries = Array.isArray(data.entries) ? data.entries : [];
-
-          var hasServerHourly = Array.isArray(data.hourly) || Array.isArray(data.hourlyEntries);
-          var rawHourly = Array.isArray(data.hourly) ? data.hourly : (Array.isArray(data.hourlyEntries) ? data.hourlyEntries : []);
-          if (hasServerHourly) {
-            state.hourly = replaceHourlyFromServer(rawHourly);
-          }
-
-          populateOrders();
-          populateReportFilters();
-          renderHourlyRecentTable();
-          syncReportVisibility();
-          syncHourlyReportVisibility();
+          var serverHourly = Array.isArray(data.hourly) ? data.hourly : (Array.isArray(data.hourlyEntries) ? data.hourlyEntries : null);
+          if (serverHourly) state.hourly = replaceHourlyFromServer(serverHourly);
+          populateOrders(); populateReportFilters(); renderHourlyRecentTable();
+          syncReportVisibility(); syncHourlyReportVisibility();
           if (state.reportExecuted) renderReport();
           if (state.hourlyExecuted) renderHourlyReport();
-
           lockedError.entryStatus = false; lockedError.reportStatus = false;
           setStatus("entryStatus", "Synced: " + state.orders.length + " orders.", false);
-          setStatus("reportStatus", state.reportExecuted ? ("Synced & updated: " + state.entries.length + " rows.") : ("Ready: " + state.entries.length + " rows loaded. Set filters & click Execute Report."), false);
+          setStatus("reportStatus", state.reportExecuted ? ("Synced: " + state.entries.length + " rows.") : ("Ready: " + state.entries.length + " rows loaded."), false);
         })
-        .catch(function (err) {
-          setStatus("entryStatus", "Sync error: " + err.message, true);
-          setStatus("reportStatus", "Sync error: " + err.message, true);
-        });
+        .catch(function (err) { setStatus("entryStatus", "Sync error: " + err.message, true); setStatus("reportStatus", "Sync error: " + err.message, true); });
     }
 
     function populateOrders() {
-      var masterList = document.getElementById("masterList");
-      var orderList = document.getElementById("orderList");
-      var styleList = document.getElementById("styleList");
-      var editSel = document.getElementById("editOrderSelect");
-      var prevEditKey = "";
-      if (editSel && editSel.value !== "" && state.orders[Number(editSel.value)]) {
-        var po = state.orders[Number(editSel.value)];
-        prevEditKey = (po.MasterNo + "||" + po.OrderNo + "||" + po.Style + "||" + (po.PO || "")).toLowerCase();
-      }
-      masterList.innerHTML = ""; orderList.innerHTML = ""; styleList.innerHTML = "";
+      var mList = document.getElementById("masterList"), oList = document.getElementById("orderList"), sList = document.getElementById("styleList"), editSel = document.getElementById("editOrderSelect");
+      mList.innerHTML = ""; oList.innerHTML = ""; sList.innerHTML = "";
       if (editSel) editSel.innerHTML = '<option value="">-- New Order --</option>';
       if (!state.orders.length) { clearEntrySelection(); return; }
-
-      var seenMaster = {}, seenOrder = {}, seenStyle = {}, matchedEditIdx = "";
+      var seenM = {}, seenO = {}, seenS = {};
       for (var i = 0; i < state.orders.length; i++) {
-        var o = state.orders[i], mNo = cleanText(o.MasterNo), ordNo = cleanText(o.OrderNo), st = cleanText(o.Style);
-        if (editSel) {
-          var eOpt = document.createElement("option");
-          eOpt.value = String(i);
-          var tag = [mNo ? "M:" + mNo : "", st, o.PO].filter(Boolean).join(" / ");
-          eOpt.textContent = ordNo + (tag ? " - " + tag : "");
-          editSel.appendChild(eOpt);
-          if (prevEditKey && (o.MasterNo + "||" + o.OrderNo + "||" + o.Style + "||" + (o.PO || "")).toLowerCase() === prevEditKey) matchedEditIdx = String(i);
-        }
-        if (mNo && !seenMaster[mNo.toLowerCase()]) { seenMaster[mNo.toLowerCase()] = 1; var mOpt = document.createElement("option"); mOpt.value = mNo; masterList.appendChild(mOpt); }
-        if (ordNo && !seenOrder[ordNo.toLowerCase()]) { seenOrder[ordNo.toLowerCase()] = 1; var oOpt = document.createElement("option"); oOpt.value = ordNo; orderList.appendChild(oOpt); }
-        if (st && !seenStyle[st.toLowerCase()]) { seenStyle[st.toLowerCase()] = 1; var sOpt = document.createElement("option"); sOpt.value = st; styleList.appendChild(sOpt); }
+        var o = state.orders[i];
+        if (editSel) { var op = document.createElement("option"); op.value = String(i); op.textContent = o.OrderNo + (o.Style ? " - " + o.Style : ""); editSel.appendChild(op); }
+        if (o.MasterNo && !seenM[o.MasterNo.toLowerCase()]) { seenM[o.MasterNo.toLowerCase()] = 1; var m = document.createElement("option"); m.value = o.MasterNo; mList.appendChild(m); }
+        if (o.OrderNo && !seenO[o.OrderNo.toLowerCase()]) { seenO[o.OrderNo.toLowerCase()] = 1; var ord = document.createElement("option"); ord.value = o.OrderNo; oList.appendChild(ord); }
+        if (o.Style && !seenS[o.Style.toLowerCase()]) { seenS[o.Style.toLowerCase()] = 1; var st = document.createElement("option"); st.value = o.Style; sList.appendChild(st); }
       }
-      if (editSel && matchedEditIdx !== "") editSel.value = matchedEditIdx;
       if (state.selectedOrderIdx >= 0 && state.orders[state.selectedOrderIdx]) applyOrderToEntry(state.selectedOrderIdx, true);
       else clearEntrySelection();
     }
@@ -1345,280 +1062,120 @@
     function updateEntryTotal() {
       var inputs = document.querySelectorAll("#sizeInputs input[data-size]"), sum = 0;
       for (var i = 0; i < inputs.length; i++) { var q = Number(inputs[i].value || 0); if (q > 0) sum += q; }
-      var el = document.getElementById("entryTotalQty");
-      if (el) el.textContent = String(sum);
+      document.getElementById("entryTotalQty").textContent = String(sum);
     }
-
-    function renderColorAndSizeOptions(o, keepColorAndSizes) {
-      var colorSel = document.getElementById("entryColor"), prevColor = keepColorAndSizes ? colorSel.value : "";
-      var colorHtml = '<option value="">-- Select Color --</option>';
-      String(o.Colors || "Default").split(",").forEach(function (c) { var ct = cleanText(c); if (ct) colorHtml += "<option>" + ct + "</option>"; });
-      colorSel.innerHTML = colorHtml;
-      colorSel.value = (prevColor && Array.prototype.some.call(colorSel.options, function (op) { return op.value === prevColor; })) ? prevColor : "";
-
-      var prevVals = {};
-      if (keepColorAndSizes) document.querySelectorAll("#sizeInputs input[data-size]").forEach(function (inp) { prevVals[inp.getAttribute("data-size")] = inp.value; });
-      var sizeHtml = "";
+    function renderColorAndSizeOptions(o, keep) {
+      var cSel = document.getElementById("entryColor"), prevC = keep ? cSel.value : "";
+      var html = '<option value="">-- Select Color --</option>';
+      String(o.Colors || "Default").split(",").forEach(function (c) { var ct = cleanText(c); if (ct) html += "<option>" + ct + "</option>"; });
+      cSel.innerHTML = html; cSel.value = prevC || "";
+      var prevV = {};
+      if (keep) document.querySelectorAll("#sizeInputs input[data-size]").forEach(function (inp) { prevV[inp.getAttribute("data-size")] = inp.value; });
+      var sHtml = "";
       String(o.Sizes || "S,M,L,XL").split(",").forEach(function (s) {
         var st = cleanText(s);
-        if (st) {
-          var v = prevVals[st] ? ' value="' + prevVals[st] + '"' : "";
-          sizeHtml += '<div class="size-box"><span>' + st + '</span><input type="number" min="0" data-size="' + st + '" placeholder="0"' + v + ' oninput="updateEntryTotal()" /></div>';
-        }
+        if (st) sHtml += '<div class="size-box"><span>' + st + '</span><input type="number" min="0" data-size="' + st + '" placeholder="0"' + (prevV[st] ? ' value="' + prevV[st] + '"' : '') + ' oninput="updateEntryTotal()" /></div>';
       });
-      document.getElementById("sizeInputs").innerHTML = sizeHtml;
-      updateEntryTotal();
+      document.getElementById("sizeInputs").innerHTML = sHtml; updateEntryTotal();
     }
-
-    function applyOrderToEntry(idx, keepColorAndSizes) {
+    function applyOrderToEntry(idx, keep) {
       var o = state.orders[idx]; if (!o) return;
       state.selectedOrderIdx = idx;
-      document.getElementById("entryMasterNo").value = o.MasterNo || "";
-      document.getElementById("entryOrder").value = o.OrderNo || "";
-      document.getElementById("entryBuyer").value = o.Buyer || "";
-      document.getElementById("entryStyle").value = o.Style || "";
-      configureEntryPoForOrder(o); configureEntryCountryForOrder(o);
-      renderColorAndSizeOptions(o, !!keepColorAndSizes);
+      document.getElementById("entryMasterNo").value = o.MasterNo || ""; document.getElementById("entryOrder").value = o.OrderNo || "";
+      document.getElementById("entryBuyer").value = o.Buyer || ""; document.getElementById("entryStyle").value = o.Style || "";
+      configureEntryPoForOrder(o); configureEntryCountryForOrder(o); renderColorAndSizeOptions(o, !!keep);
     }
-
-    function onMasterNoChange() {
-      var q = cleanText(document.getElementById("entryMasterNo").value).toLowerCase();
-      if (!q) return;
-      for (var i = 0; i < state.orders.length; i++) if (cleanText(state.orders[i].MasterNo).toLowerCase() === q) { applyOrderToEntry(i, false); return; }
-    }
-    function onOrderChange() {
-      var q = cleanText(document.getElementById("entryOrder").value).toLowerCase();
-      if (!q) return;
-      for (var i = 0; i < state.orders.length; i++) if (cleanText(state.orders[i].OrderNo).toLowerCase() === q) { applyOrderToEntry(i, false); return; }
-    }
-    function onStyleInputChange() {
-      var q = cleanText(document.getElementById("entryStyle").value).toLowerCase();
-      if (!q) return;
-      for (var i = 0; i < state.orders.length; i++) if (cleanText(state.orders[i].Style).toLowerCase() === q) { applyOrderToEntry(i, false); return; }
-    }
-
-    function appendUniqueCsv(existing, newItem) {
-      var list = String(existing || "").split(",").map(function (x) { return cleanText(x); }).filter(Boolean);
-      if (!list.some(function (x) { return x.toLowerCase() === newItem.toLowerCase(); })) list.push(newItem);
-      return list.join(", ");
-    }
+    function onMasterNoChange() { var q = cleanText(document.getElementById("entryMasterNo").value).toLowerCase(); for (var i = 0; i < state.orders.length; i++) if (cleanText(state.orders[i].MasterNo).toLowerCase() === q) { applyOrderToEntry(i, false); return; } }
+    function onOrderChange() { var q = cleanText(document.getElementById("entryOrder").value).toLowerCase(); for (var i = 0; i < state.orders.length; i++) if (cleanText(state.orders[i].OrderNo).toLowerCase() === q) { applyOrderToEntry(i, false); return; } }
+    function onStyleInputChange() { var q = cleanText(document.getElementById("entryStyle").value).toLowerCase(); for (var i = 0; i < state.orders.length; i++) if (cleanText(state.orders[i].Style).toLowerCase() === q) { applyOrderToEntry(i, false); return; } }
+    function appendUniqueCsv(ex, item) { var list = String(ex || "").split(",").map(function (x) { return cleanText(x); }).filter(Boolean); if (!list.some(function (x) { return x.toLowerCase() === item.toLowerCase(); })) list.push(item); return list.join(", "); }
 
     function postToSheet(payload, onDone) {
-      fetch(API_URL, {
-        method: "POST", mode: "no-cors",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload)
-      }).then(function () { if (typeof onDone === "function") onDone(); })
-      .catch(function (err) {
-        setStatus("orderStatus", "Request error: " + err.message, true);
-        setStatus("entryStatus", "Request error: " + err.message, true);
-        setStatus("hourlyStatus", "Request error: " + err.message, true);
-      });
+      fetch(API_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) })
+        .then(function () { if (typeof onDone === "function") onDone(); })
+        .catch(function (err) { setStatus("entryStatus", "Request error: " + err.message, true); setStatus("hourlyStatus", "Request error: " + err.message, true); });
     }
-
     function pushOrderUpdate(o, prevMeta) {
       var meta = prevMeta || state.editSnapshot || null;
-      postToSheet({
-        action: "updateOrder",
-        masterNo: cleanText(o.MasterNo), orderNo: cleanText(o.OrderNo),
-        prevOrderNo: cleanText((meta && meta.OrderNo) || o.OrderNo),
-        buyer: cleanText(o.Buyer), style: cleanText(o.Style),
-        prevStyle: cleanText((meta && meta.Style) || o.Style),
-        po: cleanCsvText(o.PO), country: cleanCsvText(o.Country),
-        colors: cleanCsvText(o.Colors), sizes: cleanCsvText(o.Sizes)
-      });
+      postToSheet({ action: "updateOrder", masterNo: o.MasterNo, orderNo: o.OrderNo, prevOrderNo: (meta && meta.OrderNo) || o.OrderNo, buyer: o.Buyer, style: o.Style, prevStyle: (meta && meta.Style) || o.Style, po: o.PO, country: o.Country, colors: o.Colors, sizes: o.Sizes });
     }
-
     function quickAddColor() {
-      var o = state.selectedOrderIdx >= 0 ? state.orders[state.selectedOrderIdx] : null;
-      var val = cleanText(document.getElementById("quickColorInp").value);
-      if (!o || !val) { setStatus("entryStatus", "Select Master No / Order first and enter a color.", true); return; }
-      var prevMeta = { OrderNo: o.OrderNo, Style: o.Style };
-      o.Colors = appendUniqueCsv(o.Colors, val);
-      renderColorAndSizeOptions(o, true);
-      document.getElementById("entryColor").value = val;
-      document.getElementById("quickColorInp").value = "";
-      pushOrderUpdate(o, prevMeta);
-      notify("Color added: " + val, "ok");
-      setTimeout(syncData, 3500);
+      var o = state.selectedOrderIdx >= 0 ? state.orders[state.selectedOrderIdx] : null, val = cleanText(document.getElementById("quickColorInp").value);
+      if (!o || !val) return; var prev = { OrderNo: o.OrderNo, Style: o.Style }; o.Colors = appendUniqueCsv(o.Colors, val);
+      renderColorAndSizeOptions(o, true); document.getElementById("entryColor").value = val; document.getElementById("quickColorInp").value = "";
+      pushOrderUpdate(o, prev); notify("Color added: " + val, "ok"); setTimeout(syncData, 3500);
     }
-
     function quickAddSize() {
-      var o = state.selectedOrderIdx >= 0 ? state.orders[state.selectedOrderIdx] : null;
-      var val = cleanText(document.getElementById("quickSizeInp").value);
-      if (!o || !val) { setStatus("entryStatus", "Select Master No / Order first and enter a size.", true); return; }
-      var prevMeta = { OrderNo: o.OrderNo, Style: o.Style };
-      o.Sizes = appendUniqueCsv(o.Sizes, val);
-      renderColorAndSizeOptions(o, true);
-      document.getElementById("quickSizeInp").value = "";
-      pushOrderUpdate(o, prevMeta);
-      notify("Size added: " + val, "ok");
-      setTimeout(syncData, 3500);
+      var o = state.selectedOrderIdx >= 0 ? state.orders[state.selectedOrderIdx] : null, val = cleanText(document.getElementById("quickSizeInp").value);
+      if (!o || !val) return; var prev = { OrderNo: o.OrderNo, Style: o.Style }; o.Sizes = appendUniqueCsv(o.Sizes, val);
+      renderColorAndSizeOptions(o, true); document.getElementById("quickSizeInp").value = "";
+      pushOrderUpdate(o, prev); notify("Size added: " + val, "ok"); setTimeout(syncData, 3500);
     }
 
-    function loadOrderForEdit() {
-      var sel = document.getElementById("editOrderSelect"), btn = document.getElementById("saveOrderBtn"), ordNoInp = document.getElementById("ordNo");
-      if (!sel) return;
-      if (sel.value === "") { state.editSnapshot = null; ordNoInp.readOnly = false; if (btn) btn.textContent = "Save Order"; return; }
-      var o = state.orders[Number(sel.value)]; if (!o) return;
-      state.editSnapshot = { MasterNo: o.MasterNo || "", OrderNo: o.OrderNo || "", Style: o.Style || "" };
-      document.getElementById("ordMasterNo").value = o.MasterNo || ""; ordNoInp.value = o.OrderNo || ""; ordNoInp.readOnly = false;
-      document.getElementById("ordBuyer").value = o.Buyer || ""; document.getElementById("ordStyle").value = o.Style || "";
-      document.getElementById("ordPo").value = o.PO || ""; document.getElementById("ordCountry").value = o.Country || "";
-      toggleOrderPoCountry(!!o.PO, !!o.Country);
-      document.getElementById("ordColors").value = o.Colors || ""; document.getElementById("ordSizes").value = o.Sizes || "";
-      if (btn) btn.textContent = "Update Order";
-      lockedError.orderStatus = false;
-      setStatus("orderStatus", "Editing " + (o.OrderNo || "") + " — update fields and click Update Order.", false);
-    }
-
-    function clearOrderForm() {
-      var sel = document.getElementById("editOrderSelect"), ordNoInp = document.getElementById("ordNo"), btn = document.getElementById("saveOrderBtn");
-      state.editSnapshot = null;
-      if (sel) sel.value = "";
-      ["ordMasterNo","ordNo","ordBuyer","ordStyle","ordPo","ordCountry","ordColors","ordSizes"].forEach(function (id) { document.getElementById(id).value = ""; });
-      ordNoInp.readOnly = false;
-      toggleOrderPoCountry(false, false);
-      if (btn) btn.textContent = "Save Order";
-      lockedError.orderStatus = false;
-      setStatus("orderStatus", "", false);
-    }
-
-    /* Hourly Entry Functions (Hour slot selectable; Actual Timestamp auto-recorded; Confirmation Popup) */
     function updateHourlyVariancePreview() {
-      var target = Number(document.getElementById("hourlyTarget").value || 0);
-      var qty = Number(document.getElementById("hourlyQty").value || 0);
-      var diff = qty - target;
-      document.getElementById("hourlyTargetDisp").textContent = String(target);
-      document.getElementById("hourlyQtyDisp").textContent = String(qty);
-      var vEl = document.getElementById("hourlyVarDisp");
-      vEl.textContent = (diff > 0 ? "+" : "") + diff;
-      vEl.className = diff < 0 ? "neg" : (diff > 0 ? "pos" : "");
+      var target = Number(document.getElementById("hourlyTarget").value || 0), qty = Number(document.getElementById("hourlyQty").value || 0), diff = qty - target;
+      document.getElementById("hourlyTargetDisp").textContent = String(target); document.getElementById("hourlyQtyDisp").textContent = String(qty);
+      var el = document.getElementById("hourlyVarDisp"); el.textContent = (diff > 0 ? "+" : "") + diff; el.className = diff < 0 ? "neg" : (diff > 0 ? "pos" : "");
     }
-
-    function clearHourlyForm() {
-      document.getElementById("hourlyQty").value = "";
-      updateHourlyVariancePreview();
-    }
+    function clearHourlyForm() { document.getElementById("hourlyQty").value = ""; updateHourlyVariancePreview(); }
 
     function openHourlyPreview() {
       if (!state.user) return;
-      var now = new Date();
-      var dt = document.getElementById("hourlyDate").value || todayIso();
-      var line = normalizeLineName(document.getElementById("hourlyLine").value);
-      var hour = cleanText(document.getElementById("hourlySlot").value) || autoSlotFromDate(now);
-      var entryTime = formatTimeNow(now);
-      var target = Number(document.getElementById("hourlyTarget").value || 0);
-      var qty = Number(document.getElementById("hourlyQty").value || 0);
-      if (!line) { setStatus("hourlyStatus", "Select Line.", true); return; }
-      if (qty < 0) { setStatus("hourlyStatus", "Qty cannot be negative.", true); return; }
-
-      var diff = qty - target;
+      var now = new Date(), dt = document.getElementById("hourlyDate").value || todayIso(), line = normalizeLineName(document.getElementById("hourlyLine").value);
+      var hour = cleanText(document.getElementById("hourlySlot").value) || autoSlotFromDate(now), entryTime = formatTimeNow(now);
+      var target = Number(document.getElementById("hourlyTarget").value || 0), qty = Number(document.getElementById("hourlyQty").value || 0), diff = qty - target;
       var cls = diff < 0 ? "neg" : (diff > 0 ? "pos" : "");
-      var row = {
-        Date: dt,
-        EntryTime: entryTime,
-        Hour: hour,
-        Line: line,
-        Target: target,
-        Qty: qty,
-        Variance: diff,
-        User: state.user,
-        Timestamp: now.toISOString()
-      };
-
+      var row = { Date: dt, EntryTime: entryTime, "Entry Time": entryTime, Hour: hour, "Hour Slot": hour, Line: line, Target: target, Achieve: qty, Qty: qty, Variance: diff, User: state.user, Timestamp: now.toISOString() };
       state.pendingHourlyRow = row;
-      document.getElementById("hourlyPreviewMeta").innerHTML =
-        "<strong>Date:</strong> " + dt +
-        " | <strong>Auto Entry Time:</strong> " + entryTime +
-        " | <strong>Line:</strong> " + line +
-        " | <strong>Slot:</strong> " + hour +
-        " | <strong>Target:</strong> " + target +
-        " | <strong>Actual:</strong> " + qty +
-        " | <strong>Short / Var:</strong> <span class='" + cls + "'>" + (diff > 0 ? "+" : "") + diff + "</span>";
-
-      document.getElementById("hourlyPreviewBody").innerHTML =
-        "<tr><td>" + dt + "</td><td><strong>" + entryTime + "</strong></td><td>" + line + "</td><td>" + hour +
-        "</td><td>" + target + "</td><td><strong>" + qty + "</strong></td><td class='" + cls + "'>" + (diff > 0 ? "+" : "") + diff +
-        "</td><td>" + state.user + "</td></tr>";
-
+      document.getElementById("hourlyPreviewMeta").innerHTML = "<strong>Date:</strong> " + dt + " | <strong>Time:</strong> " + entryTime + " | <strong>Line:</strong> " + line + " | <strong>Slot:</strong> " + hour + " | <strong>Target:</strong> " + target + " | <strong>Achieve:</strong> " + qty + " | <strong>Variance:</strong> <span class='" + cls + "'>" + (diff > 0 ? "+" : "") + diff + "</span>";
+      document.getElementById("hourlyPreviewBody").innerHTML = "<tr><td>" + dt + "</td><td><strong>" + entryTime + "</strong></td><td>" + line + "</td><td>" + hour + "</td><td>" + target + "</td><td><strong>" + qty + "</strong></td><td class='" + cls + "'>" + (diff > 0 ? "+" : "") + diff + "</td><td>" + state.user + "</td></tr>";
+      document.getElementById("hourlyPreviewCards").innerHTML = '<div class="m-card"><div><strong>' + line + '</strong> • ' + hour + ' (' + entryTime + ')</div><div>Date: ' + dt + ' • User: ' + state.user + '</div><div>Target: <strong>' + target + '</strong> | Achieve: <strong>' + qty + '</strong> | Var: <span class="' + cls + '">' + (diff > 0 ? "+" : "") + diff + '</span></div></div>';
       document.getElementById("hourlyPreviewModal").className = "modal-backdrop";
     }
 
     function confirmAndSubmitHourly() {
       if (!state.user || !state.pendingHourlyRow) return;
-      var row = Object.assign({}, state.pendingHourlyRow);
-      closeHourlyPreview();
-
-      state.hourly = addOptimisticHourlyRow(row);
-      renderHourlyRecentTable();
+      var row = Object.assign({}, state.pendingHourlyRow); closeHourlyPreview();
+      state.hourly = addOptimisticHourlyRow(row); renderHourlyRecentTable();
       if (state.activeView === "report" && state.reportTab === "hourly" && state.hourlyExecuted) renderHourlyReport();
-
-      lockedError.hourlyStatus = false;
-      setStatus("hourlyStatus", "Submitting " + row.Line + " (" + row.Hour + ") at " + row.EntryTime + "...", false);
-
+      lockedError.hourlyStatus = false; setStatus("hourlyStatus", "Submitting " + row.Line + " (" + row.Hour + ")...", false);
       postToSheet({ action: "addHourly", row: row, rows: [row] }, function () {
-        notify("Hourly confirmed & saved at " + row.EntryTime + " for " + row.Hour, "ok");
-        document.getElementById("hourlyQty").value = "";
-        updateHourlyVariancePreview();
+        notify("Hourly confirmed & saved at " + row.EntryTime, "ok");
+        document.getElementById("hourlyQty").value = ""; updateHourlyVariancePreview();
         setTimeout(syncData, 2500);
       });
     }
 
     function renderHourlyRecentTable() {
-      var body = document.getElementById("hourlyRecentBody");
-      if (!body) return;
+      var body = document.getElementById("hourlyRecentBody"); if (!body) return;
       var dt = document.getElementById("hourlyFilterDate").value || document.getElementById("hourlyDate").value || todayIso();
       var rows = state.hourly.filter(function (r) { return r.Date === dt; }).slice(-25).reverse();
-      if (!rows.length) {
-        body.innerHTML = '<tr><td colspan="8">No hourly entries for ' + dt + '.</td></tr>';
-        return;
-      }
+      if (!rows.length) { body.innerHTML = '<tr><td colspan="8">No hourly entries for ' + dt + '.</td></tr>'; return; }
       body.innerHTML = rows.map(function (r) {
-        var v = Number(r.Qty || 0) - Number(r.Target || 0);
-        var cls = v < 0 ? "neg" : (v > 0 ? "pos" : "");
-        var et = extractEntryTime(r);
-        return "<tr><td>" + r.Date + "</td><td><strong>" + et + "</strong></td><td>" + r.Line + "</td><td>" + r.Hour +
-          "</td><td>" + r.Target + "</td><td><strong>" + r.Qty + "</strong></td><td class='" + cls + "'>" + (v > 0 ? "+" : "") + v +
-          "</td><td>" + (r.User || "-") + "</td></tr>";
+        var v = Number(r.Qty || 0) - Number(r.Target || 0), cls = v < 0 ? "neg" : (v > 0 ? "pos" : "");
+        return "<tr><td>" + r.Date + "</td><td><strong>" + extractEntryTime(r) + "</strong></td><td>" + r.Line + "</td><td>" + r.Hour + "</td><td>" + r.Target + "</td><td><strong>" + r.Qty + "</strong></td><td class='" + cls + "'>" + (v > 0 ? "+" : "") + v + "</td><td>" + (r.User || "-") + "</td></tr>";
       }).join("");
     }
 
     function syncHourlyReportVisibility() {
-      var idle = document.getElementById("hourlyIdleBox");
-      var wrap = document.getElementById("hourlyTableWrap");
-      var kpi = document.getElementById("hourlyKpiStrip");
-      if (!idle || !wrap) return;
-      if (state.hourlyExecuted) {
-        idle.className = "report-idle-box hidden";
-        wrap.className = "table-wrap";
-        if (kpi) kpi.className = "kpi-strip";
+      var idle = document.getElementById("hourlyIdleBox"), wrap = document.getElementById("hourlyTableWrap"), kpi = document.getElementById("hourlyKpiStrip"), cards = document.getElementById("hourlyShiftCards");
+      if (!state.hourlyExecuted) {
+        idle.className = "report-idle-box"; wrap.className = "table-wrap hidden"; kpi.className = "kpi-strip hidden"; cards.className = "shift-cards hidden";
       } else {
-        idle.className = "report-idle-box";
-        wrap.className = "table-wrap hidden";
-        if (kpi) kpi.className = "kpi-strip hidden";
+        idle.className = "report-idle-box hidden"; kpi.className = "kpi-strip";
+        cards.className = state.hourlyCardsMode ? "shift-cards" : "shift-cards hidden";
+        wrap.className = state.hourlyCardsMode ? "table-wrap hidden" : "table-wrap";
       }
     }
-
-    function onHourlyFilterChange() {
-      if (state.hourlyExecuted) renderHourlyReport();
-    }
-
+    function onHourlyFilterChange() { if (state.hourlyExecuted) renderHourlyReport(); }
     function executeHourlyReport() {
-      if (!state.user) return;
       var dt = document.getElementById("hourlyFilterDate").value;
       if (!dt) { setStatus("hourlyReportStatus", "Please select a Date first.", true); return; }
-      state.hourlyExecuted = true;
-      syncHourlyReportVisibility();
-      renderHourlyReport();
-      lockedError.hourlyReportStatus = false;
-      setStatus("hourlyReportStatus", "Live hourly report for " + dt + ".", false);
-      notify("Hourly report executed for " + dt, "ok");
+      state.hourlyExecuted = true; syncHourlyReportVisibility(); renderHourlyReport();
+      lockedError.hourlyReportStatus = false; setStatus("hourlyReportStatus", "Live hourly report for " + dt + ".", false);
     }
-
     function getFilteredHourlyRows() {
-      var dt = document.getElementById("hourlyFilterDate").value;
-      var line = document.getElementById("hourlyFilterLine").value;
+      var dt = document.getElementById("hourlyFilterDate").value, line = document.getElementById("hourlyFilterLine").value;
       return state.hourly.filter(function (r) {
         if (dt && r.Date !== dt) return false;
         if (line && normalizeLineName(r.Line) !== line) return false;
@@ -1629,92 +1186,67 @@
     function renderHourlyReport() {
       if (!state.user || !state.hourlyExecuted) return;
       syncHourlyReportVisibility();
-      var rows = getFilteredHourlyRows();
-      var linesOrder = ["Line 115","Line 116","Line 117","Line 118","Line 119","Line 120","Line 121","Finishing"];
-      var lineMap = {}, slotTotals = {}, activeLinesSet = {};
-      var grandTarget = 0, grandActual = 0;
-
+      var rows = getFilteredHourlyRows(), linesOrder = ["Line 115","Line 116","Line 117","Line 118","Line 119","Line 120","Line 121","Finishing"];
+      var lineMap = {}, slotTotals = {}, activeLines = {}, grandTarget = 0, grandActual = 0;
       rows.forEach(function (r) {
-        var ln = normalizeLineName(r.Line) || "Other";
-        var hr = r.Hour || "7:00-8:00";
-        var et = extractEntryTime(r);
-        var t = Number(r.Target || 0);
-        var q = Number(r.Qty || 0);
-        activeLinesSet[ln] = 1;
+        var ln = normalizeLineName(r.Line) || "Other", hr = r.Hour || "7:00-8:00", et = extractEntryTime(r), t = Number(r.Target || 0), q = Number(r.Qty || 0);
+        activeLines[ln] = 1;
         if (!lineMap[ln]) lineMap[ln] = { slots: {}, targetSum: 0, actualSum: 0, lastTime: "" };
         lineMap[ln].slots[hr] = (lineMap[ln].slots[hr] || 0) + q;
-        lineMap[ln].targetSum += t;
-        lineMap[ln].actualSum += q;
+        lineMap[ln].targetSum += t; lineMap[ln].actualSum += q;
         if (et && et !== "-" && et > lineMap[ln].lastTime) lineMap[ln].lastTime = et;
-        slotTotals[hr] = (slotTotals[hr] || 0) + q;
-        grandTarget += t;
-        grandActual += q;
+        slotTotals[hr] = (slotTotals[hr] || 0) + q; grandTarget += t; grandActual += q;
       });
-
       var grandVar = grandActual - grandTarget;
       document.getElementById("kpiHourlyTarget").textContent = String(grandTarget);
       document.getElementById("kpiHourlyActual").textContent = String(grandActual);
-      var kVar = document.getElementById("kpiHourlyVar");
-      kVar.textContent = (grandVar > 0 ? "+" : "") + grandVar;
-      kVar.className = "k-val " + (grandVar < 0 ? "neg" : (grandVar > 0 ? "pos" : ""));
-      document.getElementById("kpiHourlyLines").textContent = String(Object.keys(activeLinesSet).length);
+      var kVar = document.getElementById("kpiHourlyVar"); kVar.textContent = (grandVar > 0 ? "+" : "") + grandVar; kVar.className = "k-val " + (grandVar < 0 ? "neg" : (grandVar > 0 ? "pos" : ""));
+      document.getElementById("kpiHourlyLines").textContent = String(Object.keys(activeLines).length);
 
-      var headHtml = "<tr><th>Line</th><th>Entry Time</th>";
-      HOUR_SLOTS.forEach(function (h) { headHtml += "<th>" + h + "</th>"; });
-      headHtml += "<th>Target</th><th>Actual</th><th>Short / Var</th></tr>";
+      var orderedLines = linesOrder.filter(function (l) { return !!lineMap[l]; }).concat(Object.keys(lineMap).filter(function (l) { return linesOrder.indexOf(l) === -1; }));
+
+      // Shift cards for mobile
+      var genSlots = HOUR_SLOTS.slice(0, 9), otSlots = HOUR_SLOTS.slice(9);
+      document.getElementById("hourlyShiftCards").innerHTML = orderedLines.length ? orderedLines.map(function (ln) {
+        var g = lineMap[ln], v = g.actualSum - g.targetSum, cls = v < 0 ? "neg" : (v > 0 ? "pos" : "");
+        return '<div class="shift-card"><h4>' + ln + ' • <span class="' + cls + '">Var ' + (v > 0 ? "+" : "") + v + '</span></h4>' +
+          '<div style="font-size:12px;margin-bottom:6px;">Time: <strong>' + (g.lastTime || "-") + '</strong> | Target: <strong>' + g.targetSum + '</strong> | Achieve: <strong>' + g.actualSum + '</strong></div>' +
+          '<div class="slot-chips">' + genSlots.concat(otSlots).filter(function (h) { return g.slots[h]; }).map(function (h) { return '<span class="slot-chip">' + h + ': <strong>' + g.slots[h] + '</strong></span>'; }).join("") + '</div></div>';
+      }).join("") : '<div class="shift-card">No hourly entries for selected filter.</div>';
+
+      // Table view
+      var headHtml = '<tr><th class="sticky-col">Line</th><th>Entry Time</th>' + HOUR_SLOTS.map(function (h) { return "<th>" + h + "</th>"; }).join("") + "<th>Target</th><th>Achieve</th><th>Variance</th></tr>";
       document.getElementById("hourlyReportHead").innerHTML = headHtml;
-
-      var orderedLines = linesOrder.filter(function (l) { return !!lineMap[l]; })
-        .concat(Object.keys(lineMap).filter(function (l) { return linesOrder.indexOf(l) === -1; }));
-
-      if (!orderedLines.length) {
-        document.getElementById("hourlyReportBody").innerHTML = '<tr><td colspan="' + (HOUR_SLOTS.length + 5) + '">No hourly entries for selected filter.</td></tr>';
-        return;
-      }
-
+      if (!orderedLines.length) { document.getElementById("hourlyReportBody").innerHTML = '<tr><td colspan="' + (HOUR_SLOTS.length + 5) + '">No hourly entries for selected filter.</td></tr>'; return; }
       var bodyHtml = '<tbody class="group-block">';
       orderedLines.forEach(function (ln) {
-        var g = lineMap[ln];
-        var v = g.actualSum - g.targetSum;
-        var cls = v < 0 ? "neg" : (v > 0 ? "pos" : "");
-        bodyHtml += "<tr><td><strong>" + ln + "</strong></td><td>" + (g.lastTime || "-") + "</td>";
-        HOUR_SLOTS.forEach(function (h) { bodyHtml += "<td>" + (g.slots[h] || "-") + "</td>"; });
-        bodyHtml += "<td>" + g.targetSum + "</td><td><strong>" + g.actualSum + "</strong></td><td class='" + cls + "'>" + (v > 0 ? "+" : "") + v + "</td></tr>";
+        var g = lineMap[ln], v = g.actualSum - g.targetSum, cls = v < 0 ? "neg" : (v > 0 ? "pos" : "");
+        bodyHtml += '<tr><td class="sticky-col"><strong>' + ln + '</strong></td><td>' + (g.lastTime || "-") + '</td>' + HOUR_SLOTS.map(function (h) { return "<td>" + (g.slots[h] || "-") + "</td>"; }).join("") + "<td>" + g.targetSum + "</td><td><strong>" + g.actualSum + "</strong></td><td class='" + cls + "'>" + (v > 0 ? "+" : "") + v + "</td></tr>";
       });
-
-      bodyHtml += '<tr class="bal-row"><td colspan="2"><strong>Grand Total</strong></td>';
-      HOUR_SLOTS.forEach(function (h) { bodyHtml += "<td><strong>" + (slotTotals[h] || 0) + "</strong></td>"; });
-      bodyHtml += "<td><strong>" + grandTarget + "</strong></td><td><strong>" + grandActual + "</strong></td><td class='" + (grandVar < 0 ? "neg" : (grandVar > 0 ? "pos" : "")) + "'><strong>" + (grandVar > 0 ? "+" : "") + grandVar + "</strong></td></tr></tbody>";
+      bodyHtml += '<tr class="bal-row"><td class="sticky-col" colspan="2"><strong>Grand Total</strong></td>' + HOUR_SLOTS.map(function (h) { return "<td><strong>" + (slotTotals[h] || 0) + "</strong></td>"; }).join("") + "<td><strong>" + grandTarget + "</strong></td><td><strong>" + grandActual + "</strong></td><td class='" + (grandVar < 0 ? "neg" : (grandVar > 0 ? "pos" : "")) + "'><strong>" + (grandVar > 0 ? "+" : "") + grandVar + "</strong></td></tr></tbody>";
       document.getElementById("hourlyReportBody").innerHTML = bodyHtml;
     }
 
     function printHourlyReport() {
       if (!state.user || !state.hourlyExecuted) { notify("আগে Date সিলেক্ট করে Execute Hourly Report চাপুন", "err"); return; }
-      renderHourlyReport();
+      var prevCards = state.hourlyCardsMode; state.hourlyCardsMode = false; renderHourlyReport();
       var dt = document.getElementById("hourlyFilterDate").value || todayIso();
       document.getElementById("printTitle").textContent = "Live Hourly Production Report — " + dt;
       document.getElementById("printMeta").textContent = "Date: " + dt + " | Printed By: " + state.user + " | Printed At: " + new Date().toLocaleString();
-      setTimeout(function () { window.print(); }, 150);
+      setTimeout(function () { window.print(); state.hourlyCardsMode = prevCards; syncHourlyReportVisibility(); }, 150);
     }
-
     function exportHourlyCsv() {
-      if (!state.user || !state.hourlyExecuted) { notify("আগে Date সিলেক্ট করে Execute Hourly Report চাপুন", "err"); return; }
-      var rows = getFilteredHourlyRows();
-      if (!rows.length) { notify("No hourly rows to export", "err"); return; }
-      var headers = ["Date","EntryTime","Line","Hour","Target","Qty","Variance","User","Timestamp"];
+      if (!state.user || !state.hourlyExecuted) return;
+      var rows = getFilteredHourlyRows(); if (!rows.length) return;
+      var headers = ["Date","Entry Time","Hour Slot","Line","Target","Achieve","Variance","User","Timestamp"];
       var csv = [headers.join(",")].concat(rows.map(function (r) {
         var v = Number(r.Qty || 0) - Number(r.Target || 0);
-        var copy = Object.assign({}, r, { EntryTime: extractEntryTime(r), Variance: v });
+        var copy = { Date: r.Date, "Entry Time": extractEntryTime(r), "Hour Slot": r.Hour, Line: r.Line, Target: r.Target, Achieve: r.Qty, Variance: v, User: r.User, Timestamp: r.Timestamp };
         return headers.map(function (h) { return '"' + String(copy[h] == null ? "" : copy[h]).replace(/"/g, '""') + '"'; }).join(",");
       }));
-      var a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([csv.join("\n")], { type: "text/csv;charset=utf-8;" }));
-      a.download = "sfl_hourly_" + (document.getElementById("hourlyFilterDate").value || todayIso()) + ".csv";
-      a.click();
-      notify("Hourly CSV downloaded", "ok");
+      var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv.join("\n")], { type: "text/csv;charset=utf-8;" })); a.download = "sfl_hourly_" + (document.getElementById("hourlyFilterDate").value || todayIso()) + ".csv"; a.click();
     }
 
-    /* Summary / Balance Report & Entry Logic */
     function openPreview() {
       if (!state.user) return;
       var o = state.selectedOrderIdx >= 0 ? state.orders[state.selectedOrderIdx] : null;
@@ -1722,270 +1254,183 @@
       var orderNo = cleanText(document.getElementById("entryOrder").value) || (o ? o.OrderNo : "");
       var buyer = cleanText(document.getElementById("entryBuyer").value) || (o ? o.Buyer : "");
       var style = cleanText(document.getElementById("entryStyle").value) || (o ? o.Style : "");
-      if (!orderNo || !style) { setStatus("entryStatus", "Enter a valid Master Order No (or Order No & Style) first.", true); return; }
-      var color = document.getElementById("entryColor").value;
-      if (!color) { setStatus("entryStatus", "Please select a Color.", true); return; }
+      if (!orderNo || !style) { setStatus("entryStatus", "Select Master No / Order & Style first.", true); return; }
+      var color = document.getElementById("entryColor").value; if (!color) { setStatus("entryStatus", "Select Color.", true); return; }
       var line = state.isAdmin ? normalizeLineName(document.getElementById("adminLineSelect").value) : (USER_LINE_MAP[state.user] || normalizeLineName(state.user));
       var po = getEntryPoValue(), country = getEntryCountryValue();
-      if (state.currentOrderPoRequired && !po) { setStatus("entryStatus", "PO is mandatory for this order (" + (o.PO || "") + ").", true); return; }
+      if (state.currentOrderPoRequired && !po) { setStatus("entryStatus", "PO is mandatory for this order.", true); return; }
       var inputs = document.querySelectorAll("#sizeInputs input[data-size]"), rows = [], totalQty = 0;
-      for (var i = 0; i < inputs.length; i++) {
-        var qty = Number(inputs[i].value || 0);
-        if (qty > 0) {
-          totalQty += qty;
-          rows.push({ entryType: state.entryType, line: line, masterNo: masterNo, orderNo: orderNo, buyer: buyer, style: style, po: po, country: country, color: color, size: inputs[i].getAttribute("data-size"), qty: qty, user: state.user });
-        }
-      }
+      for (var i = 0; i < inputs.length; i++) { var q = Number(inputs[i].value || 0); if (q > 0) { totalQty += q; rows.push({ entryType: state.entryType, line: line, masterNo: masterNo, orderNo: orderNo, buyer: buyer, style: style, po: po, country: country, color: color, size: inputs[i].getAttribute("data-size"), qty: q, user: state.user }); } }
       if (!rows.length) { setStatus("entryStatus", "Enter qty > 0 in at least one size.", true); return; }
       state.pendingRows = rows;
-      document.getElementById("previewMeta").innerHTML = "<strong>Entry Type:</strong> " + state.entryType + " | <strong>Line:</strong> " + line + " | <strong>Master No:</strong> " + (masterNo || "-") + " | <strong>Order No:</strong> " + orderNo + " | <strong>Buyer:</strong> " + buyer + " | <strong>Style:</strong> " + style + " | <strong>PO:</strong> " + (po || "-") + " | <strong>Country:</strong> " + (country || "-") + " | <strong>Total Qty:</strong> " + totalQty;
-      document.getElementById("previewBody").innerHTML = rows.map(function (row, r) {
-        return "<tr><td>" + (r + 1) + "</td><td>" + row.entryType + "</td><td>" + row.line + "</td><td>" + (row.masterNo || "-") + "</td><td>" + row.orderNo + "</td><td>" + row.buyer + "</td><td>" + row.style + "</td><td>" + (row.po || "-") + "</td><td>" + (row.country || "-") + "</td><td>" + row.color + "</td><td>" + row.size + "</td><td><strong>" + row.qty + "</strong></td></tr>";
-      }).join("") + '<tr><td colspan="11"><strong>Total</strong></td><td><strong>' + totalQty + '</strong></td></tr>';
+      document.getElementById("previewMeta").innerHTML = "<strong>" + state.entryType + "</strong> | Line: <strong>" + line + "</strong> | Order: <strong>" + orderNo + "</strong> | Style: <strong>" + style + "</strong> | Color: <strong>" + color + "</strong> | Total: <strong>" + totalQty + "</strong>";
+      document.getElementById("previewBody").innerHTML = rows.map(function (row, r) { return "<tr><td>" + (r + 1) + "</td><td>" + row.entryType + "</td><td>" + row.line + "</td><td>" + (row.masterNo || "-") + "</td><td>" + row.orderNo + "</td><td>" + row.buyer + "</td><td>" + row.style + "</td><td>" + (row.po || "-") + "</td><td>" + (row.country || "-") + "</td><td>" + row.color + "</td><td>" + row.size + "</td><td><strong>" + row.qty + "</strong></td></tr>"; }).join("") + '<tr><td colspan="11"><strong>Total</strong></td><td><strong>' + totalQty + '</strong></td></tr>';
+      document.getElementById("previewCards").innerHTML = rows.map(function (row) { return '<div class="m-card"><strong>' + row.color + '</strong> • Size ' + row.size + ' → <strong>' + row.qty + '</strong></div>'; }).join("");
       document.getElementById("previewModal").className = "modal-backdrop";
     }
-
     function confirmAndSubmit() {
       if (!state.user || !state.pendingRows.length) return;
       var rows = state.pendingRows.slice(); closePreview();
-      setStatus("entryStatus", "Submitting confirmed entries...", false);
       postToSheet({ action: "addEntries", rows: rows }, function () {
         document.querySelectorAll("#sizeInputs input[data-size]").forEach(function (inp) { inp.value = ""; });
-        updateEntryTotal();
-        notify(state.entryType + " confirmed & saved!", "ok");
-        setTimeout(syncData, 2500);
+        updateEntryTotal(); notify(state.entryType + " confirmed & saved!", "ok"); setTimeout(syncData, 2500);
       });
     }
-
+    function loadOrderForEdit() {
+      var sel = document.getElementById("editOrderSelect"), btn = document.getElementById("saveOrderBtn");
+      if (sel.value === "") { state.editSnapshot = null; btn.textContent = "Save Order"; return; }
+      var o = state.orders[Number(sel.value)]; if (!o) return;
+      state.editSnapshot = { MasterNo: o.MasterNo, OrderNo: o.OrderNo, Style: o.Style };
+      document.getElementById("ordMasterNo").value = o.MasterNo; document.getElementById("ordNo").value = o.OrderNo;
+      document.getElementById("ordBuyer").value = o.Buyer; document.getElementById("ordStyle").value = o.Style;
+      document.getElementById("ordPo").value = o.PO; document.getElementById("ordCountry").value = o.Country;
+      toggleOrderPoCountry(!!o.PO, !!o.Country); document.getElementById("ordColors").value = o.Colors; document.getElementById("ordSizes").value = o.Sizes;
+      btn.textContent = "Update Order";
+    }
+    function clearOrderForm() {
+      state.editSnapshot = null; document.getElementById("editOrderSelect").value = "";
+      ["ordMasterNo","ordNo","ordBuyer","ordStyle","ordPo","ordCountry","ordColors","ordSizes"].forEach(function (id) { document.getElementById(id).value = ""; });
+      toggleOrderPoCountry(false, false); document.getElementById("saveOrderBtn").textContent = "Save Order";
+    }
     function submitOrder() {
-      if (!state.isAdmin) { notify("পারমিশন নেই", "err"); return; }
-      var sel = document.getElementById("editOrderSelect"), isEdit = !!(sel && sel.value !== ""), idx = isEdit ? Number(sel.value) : -1;
-      var prevOrder = isEdit && state.orders[idx] ? state.orders[idx] : null;
-      var hasPo = document.getElementById("ordTogglePo").checked, hasCountry = document.getElementById("ordToggleCountry").checked;
+      if (!state.isAdmin) return;
+      var sel = document.getElementById("editOrderSelect"), isEdit = sel.value !== "", prev = isEdit ? state.orders[Number(sel.value)] : null;
       var payload = {
         action: isEdit ? "updateOrder" : "addOrder",
-        masterNo: cleanText(document.getElementById("ordMasterNo").value),
-        orderNo: cleanText(document.getElementById("ordNo").value),
-        prevOrderNo: prevOrder ? cleanText(prevOrder.OrderNo) : "",
-        buyer: cleanText(document.getElementById("ordBuyer").value),
-        style: cleanText(document.getElementById("ordStyle").value),
-        prevStyle: prevOrder ? cleanText(prevOrder.Style) : "",
-        po: hasPo ? cleanCsvText(document.getElementById("ordPo").value) : "",
-        country: hasCountry ? cleanCsvText(document.getElementById("ordCountry").value) : "",
-        colors: cleanCsvText(document.getElementById("ordColors").value),
-        sizes: cleanCsvText(document.getElementById("ordSizes").value)
+        masterNo: cleanText(document.getElementById("ordMasterNo").value), orderNo: cleanText(document.getElementById("ordNo").value),
+        prevOrderNo: prev ? prev.OrderNo : "", buyer: cleanText(document.getElementById("ordBuyer").value),
+        style: cleanText(document.getElementById("ordStyle").value), prevStyle: prev ? prev.Style : "",
+        po: document.getElementById("ordTogglePo").checked ? cleanCsvText(document.getElementById("ordPo").value) : "",
+        country: document.getElementById("ordToggleCountry").checked ? cleanCsvText(document.getElementById("ordCountry").value) : "",
+        colors: cleanCsvText(document.getElementById("ordColors").value), sizes: cleanCsvText(document.getElementById("ordSizes").value)
       };
       if (!payload.orderNo) { setStatus("orderStatus", "Order No required.", true); return; }
-      if (isEdit && prevOrder) Object.assign(prevOrder, { MasterNo: payload.masterNo, OrderNo: payload.orderNo, Buyer: payload.buyer, Style: payload.style, PO: payload.po, Country: payload.country, Colors: payload.colors, Sizes: payload.sizes });
-      else state.orders.push({ MasterNo: payload.masterNo, OrderNo: payload.orderNo, Buyer: payload.buyer, Style: payload.style, PO: payload.po, Country: payload.country, Colors: payload.colors, Sizes: payload.sizes });
-      populateOrders();
-      postToSheet(payload, function () {
-        notify(isEdit ? "Order update sent!" : "Order sent to sheet!", "ok");
-        if (!isEdit) clearOrderForm();
-        setTimeout(syncData, 3500);
-      });
+      postToSheet(payload, function () { notify(isEdit ? "Order updated!" : "Order saved!", "ok"); if (!isEdit) clearOrderForm(); setTimeout(syncData, 3500); });
     }
 
     function parseRowDate(ts) {
       if (!ts) return "";
-      var s = String(ts), iso = s.match(/\d{4}-\d{2}-\d{2}/);
-      if (iso) return iso[0];
+      if (Object.prototype.toString.call(ts) === "[object Date]" && !isNaN(ts.getTime())) return ts.getFullYear() + "-" + String(ts.getMonth() + 1).padStart(2, "0") + "-" + String(ts.getDate()).padStart(2, "0");
+      var s = String(ts).trim(), iso = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+      if (iso) return iso[1] + "-" + String(iso[2]).padStart(2, "0") + "-" + String(iso[3]).padStart(2, "0");
       var dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
-      if (dmy) return dmy[3] + "-" + String(dmy[2]).padStart(2, "0") + "-" + String(dmy[1]).padStart(2, "0");
+      if (dmy) { var a = Number(dmy[1]), b = Number(dmy[2]); return dmy[3] + "-" + String(a > 12 ? b : a).padStart(2, "0") + "-" + String(a > 12 ? a : b).padStart(2, "0"); }
       var d = new Date(s);
       return isNaN(d.getTime()) ? "" : (d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"));
     }
-
-    function fillSelect(id, mapObj, placeholder) {
+    function fillSelect(id, mapObj, ph) {
       var sel = document.getElementById(id), cur = sel.value;
-      sel.innerHTML = '<option value="">' + placeholder + '</option>';
+      sel.innerHTML = '<option value="">' + ph + '</option>';
       Object.keys(mapObj).sort().forEach(function (k) { sel.innerHTML += '<option value="' + k.replace(/"/g, "&quot;") + '">' + k + '</option>'; });
       sel.value = mapObj[cur] ? cur : "";
     }
-
     function populateReportFilters() {
-      var orderMasterMap = getOrderMasterMap();
-      var masterFilter = cleanText(document.getElementById("filterMasterNo").value).toLowerCase();
+      var map = getOrderMasterMap(), mFilter = cleanText(document.getElementById("filterMasterNo").value).toLowerCase();
       var masters = {}, buyers = {}, styles = {}, pos = {}, countries = {}, colors = {}, orders = {}, users = {};
-      state.orders.forEach(function (o) { if (o.MasterNo) masters[cleanText(o.MasterNo)] = 1; });
+      state.orders.forEach(function (o) { if (o.MasterNo) masters[o.MasterNo] = 1; });
       state.entries.forEach(function (r) {
-        var m = resolveRowMasterNo(r, orderMasterMap);
-        if (m) masters[m] = 1;
-        if (masterFilter && m.toLowerCase().indexOf(masterFilter) === -1) return;
-        if (r.Buyer) buyers[cleanText(r.Buyer)] = 1;
-        if (r.Style) styles[cleanText(r.Style)] = 1;
-        splitCsvList(r.PO || r.Po).forEach(function (p) { pos[p] = 1; });
-        splitCsvList(r.Country).forEach(function (c) { countries[c] = 1; });
-        if (r.Color) colors[cleanText(r.Color)] = 1;
-        if (r.OrderNo) orders[cleanText(r.OrderNo)] = 1;
-        if (r.User) users[cleanText(r.User)] = 1;
+        var m = resolveRowMasterNo(r, map); if (m) masters[m] = 1;
+        if (mFilter && m.toLowerCase().indexOf(mFilter) === -1) return;
+        if (r.Buyer) buyers[cleanText(r.Buyer)] = 1; if (r.Style) styles[cleanText(r.Style)] = 1;
+        splitCsvList(r.PO || r.Po).forEach(function (p) { pos[p] = 1; }); splitCsvList(r.Country).forEach(function (c) { countries[c] = 1; });
+        if (r.Color) colors[cleanText(r.Color)] = 1; if (r.OrderNo) orders[cleanText(r.OrderNo)] = 1; if (r.User) users[cleanText(r.User)] = 1;
       });
-      var dl = document.getElementById("reportMasterList");
-      if (dl) dl.innerHTML = Object.keys(masters).sort().map(function (k) { return '<option value="' + k.replace(/"/g, "&quot;") + '"></option>'; }).join("");
-      fillSelect("filterBuyer", buyers, "All Buyers"); fillSelect("filterStyle", styles, "All Styles");
-      fillSelect("filterPo", pos, "All POs"); fillSelect("filterCountry", countries, "All Countries");
-      fillSelect("filterColor", colors, "All Colors"); fillSelect("filterOrder", orders, "All Orders");
-      fillSelect("filterUser", users, "All Users");
+      document.getElementById("reportMasterList").innerHTML = Object.keys(masters).sort().map(function (k) { return '<option value="' + k.replace(/"/g, "&quot;") + '"></option>'; }).join("");
+      fillSelect("filterBuyer", buyers, "All Buyers"); fillSelect("filterStyle", styles, "All Styles"); fillSelect("filterPo", pos, "All POs");
+      fillSelect("filterCountry", countries, "All Countries"); fillSelect("filterColor", colors, "All Colors"); fillSelect("filterOrder", orders, "All Orders"); fillSelect("filterUser", users, "All Users");
     }
-
-    function onReportMasterChange() {
-      ["filterStyle","filterPo","filterColor","filterOrder"].forEach(function (id) { document.getElementById(id).value = ""; });
-      populateReportFilters();
-      if (state.reportExecuted) renderReport();
-    }
+    function onReportMasterChange() { ["filterStyle","filterPo","filterColor","filterOrder"].forEach(function (id) { document.getElementById(id).value = ""; }); populateReportFilters(); if (state.reportExecuted) renderReport(); }
     function onReportFilterChange() { if (state.reportExecuted) renderReport(); }
-    function syncReportVisibility() {
-      var idle = document.getElementById("reportIdleBox"), wrap = document.getElementById("reportTableWrap");
-      if (!idle || !wrap) return;
-      idle.className = state.reportExecuted ? "report-idle-box hidden" : "report-idle-box";
-      wrap.className = state.reportExecuted ? "table-wrap" : "table-wrap hidden";
-    }
-    function executeReport() {
-      if (!state.user) return;
-      state.reportExecuted = true; syncReportVisibility(); renderReport();
-      lockedError.reportStatus = false;
-      setStatus("reportStatus", "Report executed. You can adjust filters above to re-filter anytime.", false);
-      notify("Report executed", "ok");
-    }
+    function syncReportVisibility() { document.getElementById("reportIdleBox").className = state.reportExecuted ? "report-idle-box hidden" : "report-idle-box"; document.getElementById("reportTableWrap").className = state.reportExecuted ? "table-wrap" : "table-wrap hidden"; }
+    function executeReport() { state.reportExecuted = true; syncReportVisibility(); renderReport(); lockedError.reportStatus = false; setStatus("reportStatus", "Report executed.", false); }
     function resetReportFilters() {
       ["filterMasterNo","filterFromDate","filterToDate","filterBuyer","filterStyle","filterPo","filterCountry","filterColor","filterOrder","filterLine","filterType","filterUser"].forEach(function (id) { document.getElementById(id).value = ""; });
-      state.reportExecuted = false; document.getElementById("reportBody").innerHTML = "";
-      populateReportFilters(); syncReportVisibility();
-      setStatus("reportStatus", "Filters reset. Set filters and click Execute Report.", false);
+      state.reportExecuted = false; document.getElementById("reportBody").innerHTML = ""; populateReportFilters(); syncReportVisibility();
     }
-    function isBalanceMode(val) { return val === "BALANCE_IO" || val === "BALANCE_II"; }
-    function getBalanceConfig(val) {
-      return val === "BALANCE_II"
-        ? { typeA: "Input", typeB: "Iron Pass", labelA: "Input", labelB: "Iron Pass", emptyMsg: "No Input/Iron Pass entries found." }
-        : { typeA: "Input", typeB: "Output", labelA: "Input", labelB: "Output", emptyMsg: "No Input/Output entries found." };
-    }
-    function csvHasValue(csvVal, target) {
-      if (!target) return true;
-      var t = cleanText(target).toLowerCase();
-      return splitCsvList(csvVal).some(function (x) { return x.toLowerCase() === t; });
-    }
+    function isBalanceMode(v) { return v === "BALANCE_IO" || v === "BALANCE_II"; }
+    function getBalanceConfig(v) { return v === "BALANCE_II" ? { typeA: "Input", typeB: "Iron Pass", labelA: "Input", labelB: "Iron Pass" } : { typeA: "Input", typeB: "Output", labelA: "Input", labelB: "Output" }; }
+    function csvHasValue(csvVal, t) { return !t || splitCsvList(csvVal).some(function (x) { return x.toLowerCase() === cleanText(t).toLowerCase(); }); }
     function getFilteredEntries(ignoreType) {
-      var orderMasterMap = getOrderMasterMap();
-      var fMaster = cleanText(document.getElementById("filterMasterNo").value).toLowerCase();
-      var fFrom = document.getElementById("filterFromDate").value, fTo = document.getElementById("filterToDate").value;
-      var fBuyer = document.getElementById("filterBuyer").value, fStyle = document.getElementById("filterStyle").value;
-      var fPo = document.getElementById("filterPo").value, fCountry = document.getElementById("filterCountry").value;
-      var fColor = document.getElementById("filterColor").value, fOrder = document.getElementById("filterOrder").value;
-      var fLine = document.getElementById("filterLine").value, fType = document.getElementById("filterType").value;
-      var fUser = document.getElementById("filterUser").value;
+      var map = getOrderMasterMap(), fM = cleanText(document.getElementById("filterMasterNo").value).toLowerCase(), fFrom = document.getElementById("filterFromDate").value, fTo = document.getElementById("filterToDate").value;
+      var fB = document.getElementById("filterBuyer").value, fS = document.getElementById("filterStyle").value, fP = document.getElementById("filterPo").value, fC = document.getElementById("filterCountry").value;
+      var fCo = document.getElementById("filterColor").value, fO = document.getElementById("filterOrder").value, fL = document.getElementById("filterLine").value, fT = document.getElementById("filterType").value, fU = document.getElementById("filterUser").value;
       return state.entries.filter(function (r) {
-        var m = resolveRowMasterNo(r, orderMasterMap);
-        if (fMaster && m.toLowerCase().indexOf(fMaster) === -1) return false;
-        var d = parseRowDate(r.Timestamp);
-        if (fFrom && (!d || d < fFrom)) return false;
-        if (fTo && (!d || d > fTo)) return false;
-        if (fBuyer && cleanText(r.Buyer) !== fBuyer) return false;
-        if (fStyle && cleanText(r.Style) !== fStyle) return false;
-        if (fPo && !csvHasValue(r.PO || r.Po, fPo)) return false;
-        if (fCountry && !csvHasValue(r.Country, fCountry)) return false;
-        if (fColor && cleanText(r.Color) !== fColor) return false;
-        if (fOrder && cleanText(r.OrderNo) !== fOrder) return false;
-        if (fLine && normalizeLineName(r.Line) !== fLine) return false;
-        if (!ignoreType && fType && !isBalanceMode(fType) && cleanText(r.EntryType) !== fType) return false;
-        if (fUser && cleanText(r.User) !== fUser) return false;
-        return true;
+        var m = resolveRowMasterNo(r, map); if (fM && m.toLowerCase().indexOf(fM) === -1) return false;
+        var d = parseRowDate(r.Timestamp); if (fFrom && (!d || d < fFrom)) return false; if (fTo && (!d || d > fTo)) return false;
+        if (fB && cleanText(r.Buyer) !== fB) return false; if (fS && cleanText(r.Style) !== fS) return false;
+        if (fP && !csvHasValue(r.PO || r.Po, fP)) return false; if (fC && !csvHasValue(r.Country, fC)) return false;
+        if (fCo && cleanText(r.Color) !== fCo) return false; if (fO && cleanText(r.OrderNo) !== fO) return false;
+        if (fL && normalizeLineName(r.Line) !== fL) return false; if (!ignoreType && fT && !isBalanceMode(fT) && cleanText(r.EntryType) !== fT) return false;
+        if (fU && cleanText(r.User) !== fU) return false; return true;
       });
     }
     function getActiveSizes(rows) {
-      var sizeOrder = ["XS","S","M","L","XL","XXL","2XL","3XL","4XL","5XL","6XL","7XL"], seen = {}, present = {};
-      sizeOrder.forEach(function (s) { seen[s] = 1; });
-      rows.forEach(function (r) { var sz = cleanText(r.Size) || "Other"; present[sz] = 1; if (!seen[sz]) { seen[sz] = 1; sizeOrder.push(sz); } });
-      return sizeOrder.filter(function (sz) { return !!present[sz]; });
-    }
-    function groupBalanceData(rows, cfg) {
-      var orderMasterMap = getOrderMasterMap(), groups = {};
-      rows.forEach(function (r) {
-        var t = cleanText(r.EntryType); if (t !== cfg.typeA && t !== cfg.typeB) return;
-        var sz = cleanText(r.Size) || "Other", normLine = normalizeLineName(r.Line), masterNo = resolveRowMasterNo(r, orderMasterMap);
-        var po = cleanCsvText(r.PO || r.Po), country = cleanCsvText(r.Country);
-        var key = [normLine, masterNo, r.OrderNo, r.Buyer, r.Style, po, country, r.Color].join("|");
-        if (!groups[key]) groups[key] = { Line: normLine, MasterNo: masterNo, OrderNo: r.OrderNo || "", Buyer: r.Buyer || "", Style: r.Style || "", PO: po, Country: country, Color: r.Color || "", a: {}, b: {}, totalA: 0, totalB: 0 };
-        var q = Number(r.Qty || 0);
-        if (t === cfg.typeA) { groups[key].a[sz] = (groups[key].a[sz] || 0) + q; groups[key].totalA += q; }
-        else { groups[key].b[sz] = (groups[key].b[sz] || 0) + q; groups[key].totalB += q; }
-      });
-      return groups;
-    }
-    function buildBalanceRows(rows, activeSizes, modeVal) {
-      var cfg = getBalanceConfig(modeVal), groups = groupBalanceData(rows, cfg), keys = Object.keys(groups);
-      var headHtml = "<tr><th>Type</th><th>Line</th><th>MasterNo</th><th>OrderNo</th><th>Buyer</th><th>Style</th><th>PO</th><th>Country</th><th>Color</th>" + activeSizes.map(function (s) { return "<th>" + s + "</th>"; }).join("") + "<th>Total</th></tr>";
-      document.getElementById("reportHead").innerHTML = headHtml;
-      if (!keys.length) { document.getElementById("reportBody").innerHTML = '<tr><td colspan="' + (10 + activeSizes.length) + '">' + cfg.emptyMsg + '</td></tr>'; return; }
-      var bodyHtml = "", grandA = 0, grandB = 0, grandBal = 0, colA = {}, colB = {}, colBal = {};
-      keys.forEach(function (k) {
-        var g = groups[k], bal = g.totalA - g.totalB;
-        grandA += g.totalA; grandB += g.totalB; grandBal += bal;
-        bodyHtml += '<tbody class="group-block"><tr><td><strong>' + cfg.labelA + '</strong></td><td>' + g.Line + '</td><td>' + (g.MasterNo || '-') + '</td><td>' + g.OrderNo + '</td><td>' + g.Buyer + '</td><td>' + g.Style + '</td><td>' + (g.PO || '-') + '</td><td>' + (g.Country || '-') + '</td><td><strong>' + g.Color + '</strong></td>';
-        activeSizes.forEach(function (sz) { var va = g.a[sz] || 0; colA[sz] = (colA[sz] || 0) + va; bodyHtml += "<td>" + (va || "-") + "</td>"; });
-        bodyHtml += "<td><strong>" + g.totalA + "</strong></td></tr><tr><td><strong>" + cfg.labelB + '</strong></td><td>' + g.Line + '</td><td>' + (g.MasterNo || '-') + '</td><td>' + g.OrderNo + '</td><td>' + g.Buyer + '</td><td>' + g.Style + '</td><td>' + (g.PO || '-') + '</td><td>' + (g.Country || '-') + '</td><td><strong>' + g.Color + '</strong></td>';
-        activeSizes.forEach(function (sz) { var vb = g.b[sz] || 0; colB[sz] = (colB[sz] || 0) + vb; bodyHtml += "<td>" + (vb || "-") + "</td>"; });
-        bodyHtml += '<td><strong>' + g.totalB + '</strong></td></tr><tr class="bal-row"><td>Balance</td><td>' + g.Line + '</td><td>' + (g.MasterNo || '-') + '</td><td>' + g.OrderNo + '</td><td>' + g.Buyer + '</td><td>' + g.Style + '</td><td>' + (g.PO || '-') + '</td><td>' + (g.Country || '-') + '</td><td><strong>' + g.Color + '</strong></td>';
-        activeSizes.forEach(function (sz) { var b = (g.a[sz] || 0) - (g.b[sz] || 0); colBal[sz] = (colBal[sz] || 0) + b; bodyHtml += '<td class="' + (b < 0 ? "neg" : (b > 0 ? "pos" : "")) + '">' + b + "</td>"; });
-        bodyHtml += '<td class="' + (bal < 0 ? "neg" : (bal > 0 ? "pos" : "")) + '">' + bal + "</td></tr></tbody>";
-      });
-      bodyHtml += '<tbody class="group-block"><tr><td colspan="9"><strong>Grand Total ' + cfg.labelA + '</strong></td>' + activeSizes.map(function (sz) { return "<td><strong>" + (colA[sz] || 0) + "</strong></td>"; }).join("") + "<td><strong>" + grandA + "</strong></td></tr><tr><td colspan='9'><strong>Grand Total " + cfg.labelB + '</strong></td>' + activeSizes.map(function (sz) { return "<td><strong>" + (colB[sz] || 0) + "</strong></td>"; }).join("") + '<td><strong>' + grandB + '</strong></td></tr><tr class="bal-row"><td colspan="9"><strong>Grand Balance</strong></td>' + activeSizes.map(function (sz) { var v = colBal[sz] || 0; return '<td class="' + (v < 0 ? "neg" : (v > 0 ? "pos" : "")) + '"><strong>' + v + '</strong></td>'; }).join("") + '<td class="' + (grandBal < 0 ? "neg" : (grandBal > 0 ? "pos" : "")) + '"><strong>' + grandBal + '</strong></td></tr></tbody>';
-      document.getElementById("reportBody").innerHTML = bodyHtml;
+      var order = ["XS","S","M","L","XL","XXL","2XL","3XL","4XL","5XL","6XL","7XL"], seen = {}, present = {};
+      order.forEach(function (s) { seen[s] = 1; });
+      rows.forEach(function (r) { var sz = cleanText(r.Size) || "Other"; present[sz] = 1; if (!seen[sz]) { seen[sz] = 1; order.push(sz); } });
+      return order.filter(function (s) { return !!present[s]; });
     }
     function renderReport() {
       if (!state.user || !state.reportExecuted) return;
       populateReportFilters(); syncReportVisibility();
-      var fType = document.getElementById("filterType").value, balMode = isBalanceMode(fType), rows = getFilteredEntries(balMode), activeSizes = getActiveSizes(rows);
-      if (balMode) { buildBalanceRows(rows, activeSizes, fType); return; }
-      var orderMasterMap = getOrderMasterMap(), groups = {};
+      var fType = document.getElementById("filterType").value, balMode = isBalanceMode(fType), rows = getFilteredEntries(balMode), sizes = getActiveSizes(rows), map = getOrderMasterMap();
+      if (balMode) {
+        var cfg = getBalanceConfig(fType), groups = {};
+        rows.forEach(function (r) {
+          var t = cleanText(r.EntryType); if (t !== cfg.typeA && t !== cfg.typeB) return;
+          var sz = cleanText(r.Size) || "Other", ln = normalizeLineName(r.Line), m = resolveRowMasterNo(r, map), po = cleanCsvText(r.PO || r.Po), c = cleanCsvText(r.Country);
+          var key = [ln, m, r.OrderNo, r.Buyer, r.Style, po, c, r.Color].join("|");
+          if (!groups[key]) groups[key] = { Line: ln, MasterNo: m, OrderNo: r.OrderNo || "", Buyer: r.Buyer || "", Style: r.Style || "", PO: po, Country: c, Color: r.Color || "", a: {}, b: {}, totalA: 0, totalB: 0 };
+          var q = Number(r.Qty || 0); if (t === cfg.typeA) { groups[key].a[sz] = (groups[key].a[sz] || 0) + q; groups[key].totalA += q; } else { groups[key].b[sz] = (groups[key].b[sz] || 0) + q; groups[key].totalB += q; }
+        });
+        document.getElementById("reportHead").innerHTML = '<tr><th>Type</th><th class="col-extra">Line</th><th class="col-extra">MasterNo</th><th class="col-extra">OrderNo</th><th class="col-extra">Buyer</th><th class="col-extra">Style</th><th class="col-extra">PO</th><th class="col-extra">Country</th><th class="sticky-col">Color</th>' + sizes.map(function (s) { return "<th>" + s + "</th>"; }).join("") + "<th>Total</th></tr>";
+        var keys = Object.keys(groups), body = "", gA = 0, gB = 0, gBal = 0, cA = {}, cB = {}, cBal = {};
+        keys.forEach(function (k) {
+          var g = groups[k], bal = g.totalA - g.totalB; gA += g.totalA; gB += g.totalB; gBal += bal;
+          body += '<tbody class="group-block"><tr><td><strong>' + cfg.labelA + '</strong></td><td class="col-extra">' + g.Line + '</td><td class="col-extra">' + (g.MasterNo || '-') + '</td><td class="col-extra">' + g.OrderNo + '</td><td class="col-extra">' + g.Buyer + '</td><td class="col-extra">' + g.Style + '</td><td class="col-extra">' + (g.PO || '-') + '</td><td class="col-extra">' + (g.Country || '-') + '</td><td class="sticky-col"><strong>' + g.Color + '</strong></td>' + sizes.map(function (s) { var v = g.a[s] || 0; cA[s] = (cA[s] || 0) + v; return "<td>" + (v || "-") + "</td>"; }).join("") + "<td><strong>" + g.totalA + "</strong></td></tr>";
+          body += '<tr><td><strong>' + cfg.labelB + '</strong></td><td class="col-extra">' + g.Line + '</td><td class="col-extra">' + (g.MasterNo || '-') + '</td><td class="col-extra">' + g.OrderNo + '</td><td class="col-extra">' + g.Buyer + '</td><td class="col-extra">' + g.Style + '</td><td class="col-extra">' + (g.PO || '-') + '</td><td class="col-extra">' + (g.Country || '-') + '</td><td class="sticky-col"><strong>' + g.Color + '</strong></td>' + sizes.map(function (s) { var v = g.b[s] || 0; cB[s] = (cB[s] || 0) + v; return "<td>" + (v || "-") + "</td>"; }).join("") + "<td><strong>" + g.totalB + "</strong></td></tr>";
+          body += '<tr class="bal-row"><td>Balance</td><td class="col-extra">' + g.Line + '</td><td class="col-extra">' + (g.MasterNo || '-') + '</td><td class="col-extra">' + g.OrderNo + '</td><td class="col-extra">' + g.Buyer + '</td><td class="col-extra">' + g.Style + '</td><td class="col-extra">' + (g.PO || '-') + '</td><td class="col-extra">' + (g.Country || '-') + '</td><td class="sticky-col"><strong>' + g.Color + '</strong></td>' + sizes.map(function (s) { var b = (g.a[s] || 0) - (g.b[s] || 0); cBal[s] = (cBal[s] || 0) + b; return '<td class="' + (b < 0 ? "neg" : (b > 0 ? "pos" : "")) + '">' + b + "</td>"; }).join("") + '<td class="' + (bal < 0 ? "neg" : (bal > 0 ? "pos" : "")) + '">' + bal + "</td></tr></tbody>";
+        });
+        body += '<tbody class="group-block"><tr class="bal-row"><td class="sticky-col" colspan="' + (state.compactReport ? 2 : 9) + '"><strong>Grand Balance</strong></td>' + sizes.map(function (s) { var v = cBal[s] || 0; return '<td class="' + (v < 0 ? "neg" : (v > 0 ? "pos" : "")) + '"><strong>' + v + '</strong></td>'; }).join("") + '<td class="' + (gBal < 0 ? "neg" : (gBal > 0 ? "pos" : "")) + '"><strong>' + gBal + '</strong></td></tr></tbody>';
+        document.getElementById("reportBody").innerHTML = body || '<tr><td colspan="12">No Input/Output entries found.</td></tr>';
+        return;
+      }
+      var groups = {};
       rows.forEach(function (r) {
-        var sz = cleanText(r.Size) || "Other", normLine = normalizeLineName(r.Line), masterNo = resolveRowMasterNo(r, orderMasterMap);
-        var po = cleanCsvText(r.PO || r.Po), country = cleanCsvText(r.Country);
-        var key = [r.EntryType, normLine, masterNo, r.OrderNo, r.Buyer, r.Style, po, country, r.Color, r.User].join("|");
-        if (!groups[key]) groups[key] = { EntryType: r.EntryType || "", Line: normLine, MasterNo: masterNo, OrderNo: r.OrderNo || "", Buyer: r.Buyer || "", Style: r.Style || "", PO: po, Country: country, Color: r.Color || "", User: r.User || "", sizes: {}, total: 0 };
+        var sz = cleanText(r.Size) || "Other", ln = normalizeLineName(r.Line), m = resolveRowMasterNo(r, map), po = cleanCsvText(r.PO || r.Po), c = cleanCsvText(r.Country);
+        var key = [r.EntryType, ln, m, r.OrderNo, r.Buyer, r.Style, po, c, r.Color, r.User].join("|");
+        if (!groups[key]) groups[key] = { EntryType: r.EntryType || "", Line: ln, MasterNo: m, OrderNo: r.OrderNo || "", Buyer: r.Buyer || "", Style: r.Style || "", PO: po, Country: c, Color: r.Color || "", User: r.User || "", sizes: {}, total: 0 };
         var q = Number(r.Qty || 0); groups[key].sizes[sz] = (groups[key].sizes[sz] || 0) + q; groups[key].total += q;
       });
-      document.getElementById("reportHead").innerHTML = "<tr><th>Type</th><th>Line</th><th>MasterNo</th><th>OrderNo</th><th>Buyer</th><th>Style</th><th>PO</th><th>Country</th><th>Color</th><th>User</th>" + activeSizes.map(function (s) { return "<th>" + s + "</th>"; }).join("") + "<th>Total</th></tr>";
-      var keys = Object.keys(groups);
-      if (!keys.length) { document.getElementById("reportBody").innerHTML = '<tr><td colspan="' + (11 + activeSizes.length) + '">No matching entries.</td></tr>'; return; }
-      var bodyHtml = '<tbody class="group-block">', grandTotal = 0, colTotals = {};
+      document.getElementById("reportHead").innerHTML = '<tr><th>Type</th><th class="col-extra">Line</th><th class="col-extra">MasterNo</th><th class="col-extra">OrderNo</th><th class="col-extra">Buyer</th><th class="col-extra">Style</th><th class="col-extra">PO</th><th class="col-extra">Country</th><th class="sticky-col">Color</th><th class="col-extra">User</th>' + sizes.map(function (s) { return "<th>" + s + "</th>"; }).join("") + "<th>Total</th></tr>";
+      var keys = Object.keys(groups), body = '<tbody class="group-block">', grand = 0, colT = {};
       keys.forEach(function (k) {
-        var g = groups[k]; grandTotal += g.total;
-        bodyHtml += "<tr><td>" + g.EntryType + "</td><td>" + g.Line + "</td><td>" + (g.MasterNo || "-") + "</td><td>" + g.OrderNo + "</td><td>" + g.Buyer + "</td><td>" + g.Style + "</td><td>" + (g.PO || "-") + "</td><td>" + (g.Country || "-") + "</td><td><strong>" + g.Color + "</strong></td><td>" + g.User + "</td>";
-        activeSizes.forEach(function (sz) { var v = g.sizes[sz] || 0; colTotals[sz] = (colTotals[sz] || 0) + v; bodyHtml += "<td>" + (v || "-") + "</td>"; });
-        bodyHtml += "<td><strong>" + g.total + "</strong></td></tr>";
+        var g = groups[k]; grand += g.total;
+        body += '<tr><td>' + g.EntryType + '</td><td class="col-extra">' + g.Line + '</td><td class="col-extra">' + (g.MasterNo || '-') + '</td><td class="col-extra">' + g.OrderNo + '</td><td class="col-extra">' + g.Buyer + '</td><td class="col-extra">' + g.Style + '</td><td class="col-extra">' + (g.PO || '-') + '</td><td class="col-extra">' + (g.Country || '-') + '</td><td class="sticky-col"><strong>' + g.Color + '</strong></td><td class="col-extra">' + g.User + '</td>' + sizes.map(function (s) { var v = g.sizes[s] || 0; colT[s] = (colT[s] || 0) + v; return "<td>" + (v || "-") + "</td>"; }).join("") + "<td><strong>" + g.total + "</strong></td></tr>";
       });
-      bodyHtml += "<tr><td colspan='10'><strong>Total</strong></td>" + activeSizes.map(function (sz) { return "<td><strong>" + (colTotals[sz] || 0) + "</strong></td>"; }).join("") + "<td><strong>" + grandTotal + "</strong></td></tr></tbody>";
-      document.getElementById("reportBody").innerHTML = bodyHtml;
+      body += '<tr class="bal-row"><td class="sticky-col" colspan="' + (state.compactReport ? 2 : 10) + '"><strong>Total</strong></td>' + sizes.map(function (s) { return "<td><strong>" + (colT[s] || 0) + "</strong></td>"; }).join("") + "<td><strong>" + grand + "</strong></td></tr></tbody>";
+      document.getElementById("reportBody").innerHTML = keys.length ? body : '<tr><td colspan="12">No matching entries.</td></tr>';
     }
     function printReport() {
-      if (!state.user || !state.reportExecuted) { notify("আগে ফিল্টার সেট করে Execute Report চাপুন", "err"); return; }
-      renderReport();
-      var fType = document.getElementById("filterType").value;
-      document.getElementById("printTitle").textContent = fType === "BALANCE_IO" ? "Input - Output Balance Report" : (fType === "BALANCE_II" ? "Input - Iron Pass Balance Report" : "SFL Production Report (Lines 115-121)");
+      if (!state.user || !state.reportExecuted) { notify("আগে Execute Report চাপুন", "err"); return; }
+      var prev = state.compactReport; state.compactReport = false; applyCompactClass(); renderReport();
+      document.getElementById("printTitle").textContent = "SFL Production Report (Lines 115-121)";
       document.getElementById("printMeta").textContent = "Printed By: " + state.user + " | Printed At: " + new Date().toLocaleString();
-      setTimeout(function () { window.print(); }, 150);
+      setTimeout(function () { window.print(); state.compactReport = prev; applyCompactClass(); }, 150);
     }
     function exportCsv() {
-      if (!state.user || !state.reportExecuted) { notify("আগে ফিল্টার সেট করে Execute Report চাপুন", "err"); return; }
-      var fType = document.getElementById("filterType").value, balMode = isBalanceMode(fType), rows = getFilteredEntries(balMode);
-      if (!rows.length) { notify("No rows to export", "err"); return; }
-      var orderMasterMap = getOrderMasterMap(), headers = ["Timestamp","EntryType","Line","MasterNo","OrderNo","Buyer","Style","PO","Country","Color","Size","Qty","User"];
+      if (!state.user || !state.reportExecuted) return;
+      var rows = getFilteredEntries(isBalanceMode(document.getElementById("filterType").value)); if (!rows.length) return;
+      var map = getOrderMasterMap(), headers = ["Timestamp","EntryType","Line","MasterNo","OrderNo","Buyer","Style","PO","Country","Color","Size","Qty","User"];
       var lines = [headers.join(",")].concat(rows.map(function (r) {
-        var copyRow = Object.assign({}, r, { Line: normalizeLineName(r.Line), MasterNo: resolveRowMasterNo(r, orderMasterMap), PO: cleanCsvText(r.PO || r.Po), Country: cleanCsvText(r.Country) });
-        return headers.map(function (h) { return '"' + String(copyRow[h] == null ? "" : copyRow[h]).replace(/"/g, '""') + '"'; }).join(",");
+        var copy = Object.assign({}, r, { Line: normalizeLineName(r.Line), MasterNo: resolveRowMasterNo(r, map), PO: cleanCsvText(r.PO || r.Po), Country: cleanCsvText(r.Country) });
+        return headers.map(function (h) { return '"' + String(copy[h] == null ? "" : copy[h]).replace(/"/g, '""') + '"'; }).join(",");
       }));
-      var a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" }));
-      a.download = "sfl_115_121_filtered_report.csv"; a.click();
-      notify("CSV downloaded", "ok");
+      var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" })); a.download = "sfl_115_121_filtered_report.csv"; a.click();
     }
 
-    document.getElementById("hourlySlot").addEventListener("change", function () {
-      this.dataset.touched = "1";
-    });
-
-    closePreview();
-    closeHourlyPreview();
+    document.getElementById("hourlySlot").addEventListener("change", function () { this.dataset.touched = "1"; });
+    closePreview(); closeHourlyPreview();
     if (!restoreSession()) renderActiveView();
   </script>
 </body>
