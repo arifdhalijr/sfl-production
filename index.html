@@ -257,7 +257,7 @@
 
   <div id="toast"></div>
 
-  <!-- Confirmation Preview Modal (Simple & Clean like earlier) -->
+  <!-- Confirmation Preview Modal (Simple & Clean) -->
   <div id="previewModal" class="modal-backdrop hidden">
     <div class="modal-card">
       <h2>
@@ -1388,9 +1388,9 @@
       if (fType === "Input") html = box("input-kpi", "Total Input", sumInput, false);
       else if (fType === "Output") html = box("output-kpi", "Total Output", sumOutput, false);
       else if (fType === "Iron Pass") html = box("iron-kpi", "Total Iron Pass", sumIron, false);
-      else if (fType === "BALANCE_IO") html = box("input-kpi", "Total Input", sumInput, false) + box("output-kpi", "Total Output", sumOutput, false) + box("bal-kpi", "Balance (Input - Output)", sumInput - sumOutput, true);
-      else if (fType === "BALANCE_II") html = box("input-kpi", "Total Input", sumInput, false) + box("iron-kpi", "Total Iron Pass", sumIron, false) + box("bal-kpi", "Balance (Input - Iron Pass)", sumInput - sumIron, true);
-      else html = box("input-kpi", "Total Input", sumInput, false) + box("output-kpi", "Total Output", sumOutput, false) + box("iron-kpi", "Total Iron Pass", sumIron, false) + box("bal-kpi", "Balance (Input - Output)", sumInput - sumOutput, true);
+      else if (fType === "BALANCE_IO") html = box("input-kpi", "Total Input", sumInput, false) + box("output-kpi", "Total Output", sumOutput, false) + box("bal-kpi", "Balance (Output - Input)", sumOutput - sumInput, true);
+      else if (fType === "BALANCE_II") html = box("input-kpi", "Total Input", sumInput, false) + box("iron-kpi", "Total Iron Pass", sumIron, false) + box("bal-kpi", "Balance (Iron Pass - Input)", sumIron - sumInput, true);
+      else html = box("input-kpi", "Total Input", sumInput, false) + box("output-kpi", "Total Output", sumOutput, false) + box("iron-kpi", "Total Iron Pass", sumIron, false) + box("bal-kpi", "Balance (Output - Input)", sumOutput - sumInput, true);
       document.getElementById("reportKpiStrip").innerHTML = html;
     }
 
@@ -1414,10 +1414,10 @@
         document.getElementById("reportHead").innerHTML = '<tr><th>Type</th><th class="col-extra">Line</th><th class="col-extra">MasterNo</th><th class="col-extra">OrderNo</th><th class="col-extra">Buyer</th><th class="col-extra">Style</th><th class="col-extra">PO</th><th class="col-extra">Country</th><th class="sticky-col">Color</th>' + sizes.map(function (s) { return "<th>" + s + "</th>"; }).join("") + "<th>Total</th></tr>";
         var keys = Object.keys(groups), body = "", gA = 0, gB = 0, gBal = 0, cA = {}, cB = {}, cBal = {};
         keys.forEach(function (k) {
-          var g = groups[k], bal = g.totalA - g.totalB; gA += g.totalA; gB += g.totalB; gBal += bal;
+          var g = groups[k], bal = g.totalB - g.totalA; gA += g.totalA; gB += g.totalB; gBal += bal;
           body += '<tbody class="group-block"><tr><td><strong>' + cfg.labelA + '</strong></td><td class="col-extra">' + g.Line + '</td><td class="col-extra">' + (g.MasterNo || '-') + '</td><td class="col-extra">' + g.OrderNo + '</td><td class="col-extra">' + g.Buyer + '</td><td class="col-extra">' + g.Style + '</td><td class="col-extra">' + (g.PO || '-') + '</td><td class="col-extra">' + (g.Country || '-') + '</td><td class="sticky-col"><strong>' + g.Color + '</strong></td>' + sizes.map(function (s) { var v = g.a[s] || 0; cA[s] = (cA[s] || 0) + v; return "<td>" + (v || "-") + "</td>"; }).join("") + "<td><strong>" + g.totalA + "</strong></td></tr>";
           body += '<tr><td><strong>' + cfg.labelB + '</strong></td><td class="col-extra">' + g.Line + '</td><td class="col-extra">' + (g.MasterNo || '-') + '</td><td class="col-extra">' + g.OrderNo + '</td><td class="col-extra">' + g.Buyer + '</td><td class="col-extra">' + g.Style + '</td><td class="col-extra">' + (g.PO || '-') + '</td><td class="col-extra">' + (g.Country || '-') + '</td><td class="sticky-col"><strong>' + g.Color + '</strong></td>' + sizes.map(function (s) { var v = g.b[s] || 0; cB[s] = (cB[s] || 0) + v; return "<td>" + (v || "-") + "</td>"; }).join("") + "<td><strong>" + g.totalB + "</strong></td></tr>";
-          body += '<tr class="bal-row"><td>Balance</td><td class="col-extra">' + g.Line + '</td><td class="col-extra">' + (g.MasterNo || '-') + '</td><td class="col-extra">' + g.OrderNo + '</td><td class="col-extra">' + g.Buyer + '</td><td class="col-extra">' + g.Style + '</td><td class="col-extra">' + (g.PO || '-') + '</td><td class="col-extra">' + (g.Country || '-') + '</td><td class="sticky-col"><strong>' + g.Color + '</strong></td>' + sizes.map(function (s) { var b = (g.a[s] || 0) - (g.b[s] || 0); cBal[s] = (cBal[s] || 0) + b; return '<td class="' + (b < 0 ? "neg" : (b > 0 ? "pos" : "")) + '">' + b + "</td>"; }).join("") + '<td class="' + (bal < 0 ? "neg" : (bal > 0 ? "pos" : "")) + '">' + bal + "</td></tr></tbody>";
+          body += '<tr class="bal-row"><td>Balance</td><td class="col-extra">' + g.Line + '</td><td class="col-extra">' + (g.MasterNo || '-') + '</td><td class="col-extra">' + g.OrderNo + '</td><td class="col-extra">' + g.Buyer + '</td><td class="col-extra">' + g.Style + '</td><td class="col-extra">' + (g.PO || '-') + '</td><td class="col-extra">' + (g.Country || '-') + '</td><td class="sticky-col"><strong>' + g.Color + '</strong></td>' + sizes.map(function (s) { var b = (g.b[s] || 0) - (g.a[s] || 0); cBal[s] = (cBal[s] || 0) + b; return '<td class="' + (b < 0 ? "neg" : (b > 0 ? "pos" : "")) + '">' + b + "</td>"; }).join("") + '<td class="' + (bal < 0 ? "neg" : (bal > 0 ? "pos" : "")) + '">' + bal + "</td></tr></tbody>";
         });
         body += '<tbody class="group-block"><tr class="bal-row"><td class="sticky-col" colspan="' + (state.shortReport ? 2 : 9) + '"><strong>Grand Balance</strong></td>' + sizes.map(function (s) { var v = cBal[s] || 0; return '<td class="' + (v < 0 ? "neg" : (v > 0 ? "pos" : "")) + '"><strong>' + v + '</strong></td>'; }).join("") + '<td class="' + (gBal < 0 ? "neg" : (gBal > 0 ? "pos" : "")) + '"><strong>' + gBal + '</strong></td></tr></tbody>';
         document.getElementById("reportBody").innerHTML = body || '<tr><td colspan="12">No Input/Output entries found.</td></tr>';
