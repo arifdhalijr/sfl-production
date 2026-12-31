@@ -129,10 +129,15 @@
     .tab-btn.hourly-tab.active { background: var(--hourly); border-color: var(--hourly); }
     .view-pill { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 
-    .kpi-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-top: 10px; }
-    .kpi-card { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: #f8fafc; }
-    .kpi-card .k-lbl { font-size: 11px; color: var(--muted); font-weight: 700; }
-    .kpi-card .k-val { font-size: 18px; font-weight: 800; margin-top: 2px; }
+    /* Big KPI Boxes (used in Summary/Balance Report & Hourly Report) */
+    .kpi-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
+    .kpi-card { border: 1.5px solid var(--border); border-radius: 14px; padding: 14px 16px; background: #f8fafc; }
+    .kpi-card .k-lbl { font-size: 12px; color: var(--muted); font-weight: 800; text-transform: uppercase; letter-spacing: .3px; }
+    .kpi-card .k-val { font-size: 24px; font-weight: 900; margin-top: 4px; color: var(--primary); }
+    .kpi-card.input-kpi { border-color: #93c5fd; background: #f8fbff; }
+    .kpi-card.output-kpi { border-color: #5eead4; background: #f5fdfa; }
+    .kpi-card.iron-kpi { border-color: #fcd34d; background: #fffdf5; }
+    .kpi-card.bal-kpi { border-color: #a5b4fc; background: #f7f8ff; }
 
     .notice-banner {
       padding: 10px 14px; border-radius: 12px; font-size: 13px; font-weight: 700;
@@ -161,17 +166,11 @@
     th.sticky-col { background: #e2e8f0; z-index: 3; }
     tr.bal-row td.sticky-col { background: #f1f5f9; }
 
-    /* Short / Summary Cards for Hourly */
     .shift-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 10px; }
     .shift-card { border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: #f8fafc; }
     .shift-card h4 { margin: 0 0 8px; font-size: 14px; color: var(--primary); }
     .slot-chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .slot-chip { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; font-size: 12px; }
-
-    /* Modal Cards (Full details on mobile) */
-    .modal-cards { display: none; gap: 8px; margin-top: 10px; }
-    .m-card { border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; background: #f8fafc; font-size: 13px; line-height: 1.5; }
-    .m-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; margin-top: 6px; font-size: 12.5px; }
 
     .status { font-size: 13px; font-weight: 700; margin-top: 8px; }
     .ok { color: var(--ok); }
@@ -185,7 +184,7 @@
       padding: 14px; z-index: 90;
     }
     .modal-card {
-      background: #fff; border-radius: 16px; max-width: 920px; width: 100%;
+      background: #fff; border-radius: 16px; max-width: 720px; width: 100%;
       max-height: 88vh; overflow-y: auto; padding: 18px;
       box-shadow: 0 18px 44px rgba(0, 0, 0, 0.35);
     }
@@ -202,7 +201,6 @@
     #toast.show { opacity: 1; }
     .hidden { display: none; }
 
-    /* Short mode hides extra metadata columns; Full mode shows everything */
     body.short-report .col-extra { display: none; }
 
     @media (max-width: 900px) {
@@ -215,8 +213,7 @@
       .hub-grid { grid-template-columns: 1fr; }
       .view-pill { width: 100%; margin-left: 0; justify-content: flex-start; }
       .row-actions .btn { flex: 1 1 calc(50% - 6px); }
-      .modal-table-wrap { display: none; }
-      .modal-cards { display: grid; }
+      .kpi-card .k-val { font-size: 20px; }
       table { font-size: 12px; }
       th, td { padding: 6px; }
     }
@@ -260,25 +257,20 @@
 
   <div id="toast"></div>
 
-  <!-- Confirmation Preview Modal (Orders / Entries — Full details on PC & Mobile) -->
+  <!-- Confirmation Preview Modal (Simple & Clean like earlier) -->
   <div id="previewModal" class="modal-backdrop hidden">
     <div class="modal-card">
       <h2>
         <span class="ico"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
-        Confirm Entry Before Submit (Full Details)
+        Confirm Entry Before Submit
       </h2>
       <div id="previewMeta" class="summary-meta"></div>
-      <div class="table-wrap modal-table-wrap">
+      <div class="table-wrap">
         <table>
-          <thead>
-            <tr>
-              <th>#</th><th>Type</th><th>Line</th><th>MasterNo</th><th>OrderNo</th><th>Buyer</th><th>Style</th><th>PO</th><th>Country</th><th>Color</th><th>Size</th><th>Qty</th><th>User</th>
-            </tr>
-          </thead>
+          <thead><tr><th>#</th><th>Color</th><th>Size</th><th>Qty</th></tr></thead>
           <tbody id="previewBody"></tbody>
         </table>
       </div>
-      <div id="previewCards" class="modal-cards"></div>
       <div class="row-actions">
         <button class="btn" type="button" onclick="confirmAndSubmit()">Confirm &amp; Submit</button>
         <button class="btn ghost" type="button" onclick="closePreview()">Cancel / Edit</button>
@@ -286,25 +278,20 @@
     </div>
   </div>
 
-  <!-- Confirmation Preview Modal (Hourly Entry — Full details on PC & Mobile) -->
+  <!-- Confirmation Preview Modal (Hourly Entry) -->
   <div id="hourlyPreviewModal" class="modal-backdrop hidden">
     <div class="modal-card">
       <h2>
         <span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
-        Confirm Hourly Entry Before Submit (Full Details)
+        Confirm Hourly Entry Before Submit
       </h2>
       <div id="hourlyPreviewMeta" class="summary-meta"></div>
-      <div class="table-wrap modal-table-wrap">
+      <div class="table-wrap">
         <table>
-          <thead>
-            <tr>
-              <th>Date</th><th>Entry Time</th><th>Line</th><th>Hour Slot</th><th>Target</th><th>Achieve</th><th>Variance</th><th>User</th>
-            </tr>
-          </thead>
+          <thead><tr><th>Date</th><th>Time</th><th>Line</th><th>Slot</th><th>Target</th><th>Achieve</th><th>Variance</th></tr></thead>
           <tbody id="hourlyPreviewBody"></tbody>
         </table>
       </div>
-      <div id="hourlyPreviewCards" class="modal-cards"></div>
       <div class="row-actions">
         <button class="btn hourly" type="button" onclick="confirmAndSubmitHourly()">Confirm &amp; Submit</button>
         <button class="btn ghost" type="button" onclick="closeHourlyPreview()">Cancel / Edit</button>
@@ -353,7 +340,7 @@
           <div><div class="title">Input Entry</div><div class="sub">Line Input এন্ট্রি পেজ খুলুন</div></div>
         </button>
         <button class="hub-box output-c" type="button" onclick="openEntryView('Output')">
-          <div class="hub-icon"><svg viewBox="0 0 24 24"><path d="M12 15V3m0 0l-4 4m4-4l4 4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></div>
+          <div class="hub-icon"><svg viewBox="0 0 24 24"><path d="M12 15V3m0 0l-4 4m4-4l4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></div>
           <div><div class="title">Output Entry</div><div class="sub">Line Output এন্ট্রি পেজ খুলুন</div></div>
         </button>
         <button class="hub-box iron-c" type="button" onclick="openEntryView('Iron Pass')">
@@ -622,13 +609,16 @@
           </div>
           <div id="reportStatus" class="status"></div>
 
+          <!-- Big KPI Boxes for Selected Type / Balance -->
+          <div id="reportKpiStrip" class="kpi-strip hidden"></div>
+
           <div id="printHeader" class="print-header">
             <h3 id="printTitle">SFL Production Report (Lines 115-121)</h3>
             <div id="printMeta" class="print-meta"></div>
           </div>
 
           <div id="reportIdleBox" class="report-idle-box">
-            ফিল্টার সেট করে <strong>Execute Report</strong> চাপুন। <strong>Mode: Short</strong>-এ শর্ট ভিউ আর <strong>Mode: Full</strong>-এ সব তথ্য (Line, MasterNo, Order, Buyer, Style, PO, Country, User + Sizes) দেখা যাবে।
+            ফিল্টার ও Type/Mode সিলেক্ট করে <strong>Execute Report</strong> চাপুন। ওপরে বড় বক্সে <strong>Total Input / Output / Iron Pass / Balance</strong> দেখা যাবে।
           </div>
 
           <div id="reportTableWrap" class="table-wrap hidden">
@@ -1009,6 +999,7 @@
       state.user = null; state.isAdmin = false; state.activeView = "dashboard"; state.reportExecuted = false; state.hourlyExecuted = false;
       state.orders = []; state.entries = []; state.pendingRows = []; state.pendingHourlyRow = null;
       document.getElementById("reportBody").innerHTML = ""; document.getElementById("hourlyReportBody").innerHTML = "";
+      document.getElementById("reportKpiStrip").innerHTML = "";
       syncReportVisibility(); syncHourlyReportVisibility();
       document.getElementById("userBadge").textContent = "Locked"; document.getElementById("logoutBtn").className = "btn ghost sm hidden";
       closePreview(); closeHourlyPreview(); renderActiveView();
@@ -1130,13 +1121,8 @@
       var cls = diff < 0 ? "neg" : (diff > 0 ? "pos" : "");
       var row = { Date: dt, EntryTime: entryTime, "Entry Time": entryTime, Hour: hour, "Hour Slot": hour, Line: line, Target: target, Achieve: qty, Qty: qty, Variance: diff, User: state.user, Timestamp: now.toISOString() };
       state.pendingHourlyRow = row;
-      document.getElementById("hourlyPreviewMeta").innerHTML = "<strong>Date:</strong> " + dt + " | <strong>Time:</strong> " + entryTime + " | <strong>Line:</strong> " + line + " | <strong>Slot:</strong> " + hour + " | <strong>Target:</strong> " + target + " | <strong>Achieve:</strong> " + qty + " | <strong>Variance:</strong> <span class='" + cls + "'>" + (diff > 0 ? "+" : "") + diff + "</span> | <strong>User:</strong> " + state.user;
-      document.getElementById("hourlyPreviewBody").innerHTML = "<tr><td>" + dt + "</td><td><strong>" + entryTime + "</strong></td><td>" + line + "</td><td>" + hour + "</td><td>" + target + "</td><td><strong>" + qty + "</strong></td><td class='" + cls + "'>" + (diff > 0 ? "+" : "") + diff + "</td><td>" + state.user + "</td></tr>";
-      document.getElementById("hourlyPreviewCards").innerHTML =
-        '<div class="m-card"><div><strong>' + line + '</strong> • ' + hour + '</div>' +
-        '<div class="m-grid"><div>Date: <strong>' + dt + '</strong></div><div>Time: <strong>' + entryTime + '</strong></div>' +
-        '<div>Target: <strong>' + target + '</strong></div><div>Achieve: <strong>' + qty + '</strong></div>' +
-        '<div>Variance: <strong class="' + cls + '">' + (diff > 0 ? "+" : "") + diff + '</strong></div><div>User: <strong>' + state.user + '</strong></div></div></div>';
+      document.getElementById("hourlyPreviewMeta").innerHTML = "<strong>Date:</strong> " + dt + " | <strong>Time:</strong> " + entryTime + " | <strong>Line:</strong> " + line + " | <strong>Slot:</strong> " + hour;
+      document.getElementById("hourlyPreviewBody").innerHTML = "<tr><td>" + dt + "</td><td>" + entryTime + "</td><td>" + line + "</td><td>" + hour + "</td><td>" + target + "</td><td><strong>" + qty + "</strong></td><td class='" + cls + "'>" + (diff > 0 ? "+" : "") + diff + "</td></tr>";
       document.getElementById("hourlyPreviewModal").className = "modal-backdrop";
     }
 
@@ -1211,8 +1197,6 @@
       document.getElementById("kpiHourlyLines").textContent = String(Object.keys(activeLines).length);
 
       var orderedLines = linesOrder.filter(function (l) { return !!lineMap[l]; }).concat(Object.keys(lineMap).filter(function (l) { return linesOrder.indexOf(l) === -1; }));
-
-      // Short mode cards
       var genSlots = HOUR_SLOTS.slice(0, 9), otSlots = HOUR_SLOTS.slice(9);
       document.getElementById("hourlyShiftCards").innerHTML = orderedLines.length ? orderedLines.map(function (ln) {
         var g = lineMap[ln], v = g.actualSum - g.targetSum, cls = v < 0 ? "neg" : (v > 0 ? "pos" : "");
@@ -1221,7 +1205,6 @@
           '<div class="slot-chips">' + genSlots.concat(otSlots).filter(function (h) { return g.slots[h]; }).map(function (h) { return '<span class="slot-chip">' + h + ': <strong>' + g.slots[h] + '</strong></span>'; }).join("") + '</div></div>';
       }).join("") : '<div class="shift-card">No hourly entries for selected filter.</div>';
 
-      // Full table view
       var headHtml = '<tr><th class="sticky-col">Line</th><th>Entry Time</th>' + HOUR_SLOTS.map(function (h) { return "<th>" + h + "</th>"; }).join("") + "<th>Target</th><th>Achieve</th><th>Variance</th></tr>";
       document.getElementById("hourlyReportHead").innerHTML = headHtml;
       if (!orderedLines.length) { document.getElementById("hourlyReportBody").innerHTML = '<tr><td colspan="' + (HOUR_SLOTS.length + 5) + '">No hourly entries for selected filter.</td></tr>'; return; }
@@ -1270,29 +1253,15 @@
       for (var i = 0; i < inputs.length; i++) { var q = Number(inputs[i].value || 0); if (q > 0) { totalQty += q; rows.push({ entryType: state.entryType, line: line, masterNo: masterNo, orderNo: orderNo, buyer: buyer, style: style, po: po, country: country, color: color, size: inputs[i].getAttribute("data-size"), qty: q, user: state.user }); } }
       if (!rows.length) { setStatus("entryStatus", "Enter qty > 0 in at least one size.", true); return; }
       state.pendingRows = rows;
-
       document.getElementById("previewMeta").innerHTML =
         "<strong>Type:</strong> " + state.entryType + " | <strong>Line:</strong> " + line +
-        " | <strong>MasterNo:</strong> " + (masterNo || "-") + " | <strong>OrderNo:</strong> " + orderNo +
+        " | <strong>Master:</strong> " + (masterNo || "-") + " | <strong>Order:</strong> " + orderNo +
         " | <strong>Buyer:</strong> " + buyer + " | <strong>Style:</strong> " + style +
-        " | <strong>PO:</strong> " + (po || "-") + " | <strong>Country:</strong> " + (country || "-") +
-        " | <strong>Color:</strong> " + color + " | <strong>User:</strong> " + state.user +
-        " | <strong>Total Qty:</strong> " + totalQty;
-
+        (po ? " | <strong>PO:</strong> " + po : "") + (country ? " | <strong>Country:</strong> " + country : "") +
+        " | <strong>Color:</strong> " + color + " | <strong>Total Qty:</strong> " + totalQty;
       document.getElementById("previewBody").innerHTML = rows.map(function (row, r) {
-        return "<tr><td>" + (r + 1) + "</td><td>" + row.entryType + "</td><td>" + row.line + "</td><td>" + (row.masterNo || "-") + "</td><td>" + row.orderNo + "</td><td>" + row.buyer + "</td><td>" + row.style + "</td><td>" + (row.po || "-") + "</td><td>" + (row.country || "-") + "</td><td>" + row.color + "</td><td>" + row.size + "</td><td><strong>" + row.qty + "</strong></td><td>" + row.user + "</td></tr>";
-      }).join("") + '<tr><td colspan="11"><strong>Total</strong></td><td><strong>' + totalQty + '</strong></td><td></td></tr>';
-
-      document.getElementById("previewCards").innerHTML = rows.map(function (row, r) {
-        return '<div class="m-card"><div><strong>#' + (r + 1) + ' • ' + row.entryType + '</strong> — ' + row.line + '</div>' +
-          '<div class="m-grid">' +
-          '<div>Master: <strong>' + (row.masterNo || "-") + '</strong></div><div>Order: <strong>' + row.orderNo + '</strong></div>' +
-          '<div>Buyer: <strong>' + row.buyer + '</strong></div><div>Style: <strong>' + row.style + '</strong></div>' +
-          '<div>PO: <strong>' + (row.po || "-") + '</strong></div><div>Country: <strong>' + (row.country || "-") + '</strong></div>' +
-          '<div>Color: <strong>' + row.color + '</strong></div><div>Size: <strong>' + row.size + '</strong></div>' +
-          '<div>Qty: <strong>' + row.qty + '</strong></div><div>User: <strong>' + row.user + '</strong></div>' +
-          '</div></div>';
-      }).join("");
+        return "<tr><td>" + (r + 1) + "</td><td>" + row.color + "</td><td>" + row.size + "</td><td><strong>" + row.qty + "</strong></td></tr>";
+      }).join("") + '<tr><td colspan="3"><strong>Total</strong></td><td><strong>' + totalQty + '</strong></td></tr>';
       document.getElementById("previewModal").className = "modal-backdrop";
     }
     function confirmAndSubmit() {
@@ -1368,11 +1337,16 @@
     }
     function onReportMasterChange() { ["filterStyle","filterPo","filterColor","filterOrder"].forEach(function (id) { document.getElementById(id).value = ""; }); populateReportFilters(); if (state.reportExecuted) renderReport(); }
     function onReportFilterChange() { if (state.reportExecuted) renderReport(); }
-    function syncReportVisibility() { document.getElementById("reportIdleBox").className = state.reportExecuted ? "report-idle-box hidden" : "report-idle-box"; document.getElementById("reportTableWrap").className = state.reportExecuted ? "table-wrap" : "table-wrap hidden"; }
+    function syncReportVisibility() {
+      document.getElementById("reportIdleBox").className = state.reportExecuted ? "report-idle-box hidden" : "report-idle-box";
+      document.getElementById("reportKpiStrip").className = state.reportExecuted ? "kpi-strip" : "kpi-strip hidden";
+      document.getElementById("reportTableWrap").className = state.reportExecuted ? "table-wrap" : "table-wrap hidden";
+    }
     function executeReport() { state.reportExecuted = true; syncReportVisibility(); renderReport(); lockedError.reportStatus = false; setStatus("reportStatus", "Report executed.", false); }
     function resetReportFilters() {
       ["filterMasterNo","filterFromDate","filterToDate","filterBuyer","filterStyle","filterPo","filterCountry","filterColor","filterOrder","filterLine","filterType","filterUser"].forEach(function (id) { document.getElementById(id).value = ""; });
-      state.reportExecuted = false; document.getElementById("reportBody").innerHTML = ""; populateReportFilters(); syncReportVisibility();
+      state.reportExecuted = false; document.getElementById("reportBody").innerHTML = ""; document.getElementById("reportKpiStrip").innerHTML = "";
+      populateReportFilters(); syncReportVisibility();
     }
     function isBalanceMode(v) { return v === "BALANCE_IO" || v === "BALANCE_II"; }
     function getBalanceConfig(v) { return v === "BALANCE_II" ? { typeA: "Input", typeB: "Iron Pass", labelA: "Input", labelB: "Iron Pass" } : { typeA: "Input", typeB: "Output", labelA: "Input", labelB: "Output" }; }
@@ -1397,10 +1371,37 @@
       rows.forEach(function (r) { var sz = cleanText(r.Size) || "Other"; present[sz] = 1; if (!seen[sz]) { seen[sz] = 1; order.push(sz); } });
       return order.filter(function (s) { return !!present[s]; });
     }
+    function renderReportKpis(fType, allRows) {
+      var sumInput = 0, sumOutput = 0, sumIron = 0;
+      allRows.forEach(function (r) {
+        var t = cleanText(r.EntryType), q = Number(r.Qty || 0);
+        if (t === "Input") sumInput += q;
+        else if (t === "Output") sumOutput += q;
+        else if (t === "Iron Pass") sumIron += q;
+      });
+      var box = function (cls, lbl, val, signed) {
+        var vCls = signed ? (val < 0 ? "neg" : (val > 0 ? "pos" : "")) : "";
+        var txt = signed && val > 0 ? ("+" + val) : String(val);
+        return '<div class="kpi-card ' + cls + '"><div class="k-lbl">' + lbl + '</div><div class="k-val ' + vCls + '">' + txt + '</div></div>';
+      };
+      var html = "";
+      if (fType === "Input") html = box("input-kpi", "Total Input", sumInput, false);
+      else if (fType === "Output") html = box("output-kpi", "Total Output", sumOutput, false);
+      else if (fType === "Iron Pass") html = box("iron-kpi", "Total Iron Pass", sumIron, false);
+      else if (fType === "BALANCE_IO") html = box("input-kpi", "Total Input", sumInput, false) + box("output-kpi", "Total Output", sumOutput, false) + box("bal-kpi", "Balance (Input - Output)", sumInput - sumOutput, true);
+      else if (fType === "BALANCE_II") html = box("input-kpi", "Total Input", sumInput, false) + box("iron-kpi", "Total Iron Pass", sumIron, false) + box("bal-kpi", "Balance (Input - Iron Pass)", sumInput - sumIron, true);
+      else html = box("input-kpi", "Total Input", sumInput, false) + box("output-kpi", "Total Output", sumOutput, false) + box("iron-kpi", "Total Iron Pass", sumIron, false) + box("bal-kpi", "Balance (Input - Output)", sumInput - sumOutput, true);
+      document.getElementById("reportKpiStrip").innerHTML = html;
+    }
+
     function renderReport() {
       if (!state.user || !state.reportExecuted) return;
       populateReportFilters(); syncReportVisibility();
-      var fType = document.getElementById("filterType").value, balMode = isBalanceMode(fType), rows = getFilteredEntries(balMode), sizes = getActiveSizes(rows), map = getOrderMasterMap();
+      var fType = document.getElementById("filterType").value, balMode = isBalanceMode(fType);
+      var kpiRows = getFilteredEntries(true);
+      renderReportKpis(fType, kpiRows);
+
+      var rows = getFilteredEntries(balMode), sizes = getActiveSizes(rows), map = getOrderMasterMap();
       if (balMode) {
         var cfg = getBalanceConfig(fType), groups = {};
         rows.forEach(function (r) {
