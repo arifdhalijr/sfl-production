@@ -189,7 +189,7 @@
     }
     @media print {
       body { background: #fff; color: #000; }
-      header, .top-bar, #liveNotice, #toast, #previewModal, #globalErr, #reportIdleBox, #hourlyIdleBox, .tab-bar,
+      header, .top-bar, #liveNotice, #toast, #previewModal, #hourlyPreviewModal, #globalErr, #reportIdleBox, #hourlyIdleBox, .tab-bar,
       #reportSection .grid, #reportSection .row-actions, #reportStatus, #hourlyReportFilters, #hourlyReportActions, #hourlyReportStatus {
         display: none !important;
       }
@@ -218,7 +218,7 @@
 
   <div id="toast"></div>
 
-  <!-- Confirmation Preview Modal -->
+  <!-- Confirmation Preview Modal (Orders / Entries) -->
   <div id="previewModal" class="modal-backdrop hidden">
     <div class="modal-card">
       <h2>Confirm Entry Before Submit</h2>
@@ -236,6 +236,28 @@
       <div class="row-actions">
         <button class="btn" type="button" onclick="confirmAndSubmit()">Confirm &amp; Submit</button>
         <button class="btn ghost" type="button" onclick="closePreview()">Cancel / Edit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation Preview Modal (Hourly Entry) -->
+  <div id="hourlyPreviewModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h2>Confirm Hourly Entry Before Submit</h2>
+      <div id="hourlyPreviewMeta" class="summary-meta"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th><th>Entry Time</th><th>Line</th><th>Hour / Slot</th><th>Target</th><th>Actual Qty</th><th>Short / Var</th><th>User</th>
+            </tr>
+          </thead>
+          <tbody id="hourlyPreviewBody"></tbody>
+        </table>
+      </div>
+      <div class="row-actions">
+        <button class="btn hourly" type="button" onclick="confirmAndSubmitHourly()">Confirm &amp; Submit</button>
+        <button class="btn ghost" type="button" onclick="closeHourlyPreview()">Cancel / Edit</button>
       </div>
     </div>
   </div>
@@ -477,7 +499,7 @@
         </div>
 
         <div class="row-actions">
-          <button class="btn hourly" type="button" onclick="submitHourlyEntry()">Save Hourly Entry</button>
+          <button class="btn hourly" type="button" onclick="openHourlyPreview()">Preview &amp; Save Hourly Entry</button>
           <button class="btn ghost" type="button" onclick="clearHourlyForm()">Clear Qty</button>
         </div>
         <div id="hourlyStatus" class="status"></div>
@@ -777,6 +799,7 @@
       entries: [],
       hourly: [],
       pendingRows: [],
+      pendingHourlyRow: null,
       editSnapshot: null,
       currentOrderPoRequired: false,
       selectedOrderIdx: -1,
@@ -845,7 +868,7 @@
       } catch (e) { return []; }
     }
     function saveHourlyCache(arr) {
-      try { localStorage.setItem(HOURLY_LOCAL_KEY, JSON.stringify(arr.slice(-500))); } catch (e) {}
+      try { localStorage.setItem(HOURLY_LOCAL_KEY, JSON.stringify((arr || []).slice(-500))); } catch (e) {}
     }
 
     function normalizeHourlyRow(r) {
@@ -853,8 +876,7 @@
       var line = normalizeLineName(r.Line || r.line);
       var ts = r.Timestamp || r.timestamp || "";
       var entryTime = extractEntryTime(r);
-      var hour = cleanText(r.Hour || r.hour || r.Slot || r.slot);
-      if (!hour) hour = "7:00-8:00";
+      var hour = cleanText(r.Hour || r.hour || r.Slot || r.slot) || "7:00-8:00";
       var target = Number(r.Target != null ? r.Target : (r.target != null ? r.target : 60)) || 0;
       var qty = Number(r.Qty != null ? r.Qty : (r.Actual != null ? r.Actual : (r.qty != null ? r.qty : 0))) || 0;
       var variance = (r.Variance != null && r.Variance !== "") ? Number(r.Variance) : (qty - target);
@@ -871,26 +893,22 @@
       };
     }
 
-    function mergeHourlyRows(serverRows) {
-      var cached = loadHourlyCache();
-      var map = {};
-      function keyOf(x) {
-        return [x.Date, x.Line, x.Hour, x.User, x.Timestamp || x.EntryTime].join("|").toLowerCase();
-      }
-      cached.forEach(function (c) {
-        var n = normalizeHourlyRow(c);
-        map[keyOf(n)] = n;
-      });
-      serverRows.forEach(function (s) {
-        var n = normalizeHourlyRow(s);
-        map[keyOf(n)] = n;
-      });
-      var merged = Object.keys(map).map(function (k) { return map[k]; });
-      merged.sort(function (a, b) {
+    // Server-authoritative sync: replaces cache so deleted sheet rows disappear on all devices
+    function replaceHourlyFromServer(serverRows) {
+      var list = Array.isArray(serverRows) ? serverRows.map(normalizeHourlyRow) : [];
+      list.sort(function (a, b) {
         return (a.Date + a.EntryTime + a.Line).localeCompare(b.Date + b.EntryTime + b.Line);
       });
-      saveHourlyCache(merged);
-      return merged;
+      saveHourlyCache(list);
+      return list;
+    }
+
+    function addOptimisticHourlyRow(row) {
+      var norm = normalizeHourlyRow(row);
+      var current = loadHourlyCache();
+      current.push(norm);
+      saveHourlyCache(current);
+      return current;
     }
 
     function getOrderMasterMap() {
@@ -1065,6 +1083,7 @@
         if (state.activeView === "admin" && !state.isAdmin) state.activeView = "dashboard";
         lockedError = { entryStatus: false, orderStatus: false, reportStatus: false, hourlyStatus: false, hourlyReportStatus: false };
         closePreview();
+        closeHourlyPreview();
         applyLoggedInUi(sess.adminLine);
         renderActiveView();
         syncData();
@@ -1183,6 +1202,10 @@
       document.getElementById("previewModal").className = "modal-backdrop hidden";
       state.pendingRows = [];
     }
+    function closeHourlyPreview() {
+      document.getElementById("hourlyPreviewModal").className = "modal-backdrop hidden";
+      state.pendingHourlyRow = null;
+    }
     function onAdminLineChange() {
       var line = normalizeLineName(document.getElementById("adminLineSelect").value);
       saveSession();
@@ -1214,6 +1237,7 @@
       applyLoggedInUi("Line 115");
       saveSession();
       closePreview();
+      closeHourlyPreview();
       setStatus("loginStatus", "", false);
       notify(state.isAdmin ? "Logged in as Admin" : ("Logged in as " + matchedUser), "ok");
       renderActiveView();
@@ -1224,14 +1248,14 @@
       try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
       state.user = null; state.isAdmin = false; state.activeView = "dashboard";
       state.reportExecuted = false; state.hourlyExecuted = false;
-      state.orders = []; state.entries = []; state.pendingRows = [];
+      state.orders = []; state.entries = []; state.pendingRows = []; state.pendingHourlyRow = null;
       state.editSnapshot = null; state.currentOrderPoRequired = false; state.selectedOrderIdx = -1;
       document.getElementById("reportBody").innerHTML = "";
       document.getElementById("hourlyReportBody").innerHTML = "";
       syncReportVisibility(); syncHourlyReportVisibility();
       document.getElementById("userBadge").textContent = "Locked";
       document.getElementById("logoutBtn").className = "btn ghost hidden";
-      closePreview(); renderActiveView();
+      closePreview(); closeHourlyPreview(); renderActiveView();
       var t = document.getElementById("toast"); t.textContent = "Logged out"; t.className = "show";
       clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.className = ""; }, 2000);
     }
@@ -1259,8 +1283,12 @@
           var rawOrders = Array.isArray(data.orders) ? data.orders : [];
           state.orders = rawOrders.map(normalizeOrder);
           state.entries = Array.isArray(data.entries) ? data.entries : [];
+
+          var hasServerHourly = Array.isArray(data.hourly) || Array.isArray(data.hourlyEntries);
           var rawHourly = Array.isArray(data.hourly) ? data.hourly : (Array.isArray(data.hourlyEntries) ? data.hourlyEntries : []);
-          state.hourly = mergeHourlyRows(rawHourly);
+          if (hasServerHourly) {
+            state.hourly = replaceHourlyFromServer(rawHourly);
+          }
 
           populateOrders();
           populateReportFilters();
@@ -1456,7 +1484,7 @@
       setStatus("orderStatus", "", false);
     }
 
-    /* Hourly Entry Functions (Hour slot selectable; Actual Timestamp auto-recorded) */
+    /* Hourly Entry Functions (Hour slot selectable; Actual Timestamp auto-recorded; Confirmation Popup) */
     function updateHourlyVariancePreview() {
       var target = Number(document.getElementById("hourlyTarget").value || 0);
       var qty = Number(document.getElementById("hourlyQty").value || 0);
@@ -1473,7 +1501,7 @@
       updateHourlyVariancePreview();
     }
 
-    function submitHourlyEntry() {
+    function openHourlyPreview() {
       if (!state.user) return;
       var now = new Date();
       var dt = document.getElementById("hourlyDate").value || todayIso();
@@ -1485,6 +1513,8 @@
       if (!line) { setStatus("hourlyStatus", "Select Line.", true); return; }
       if (qty < 0) { setStatus("hourlyStatus", "Qty cannot be negative.", true); return; }
 
+      var diff = qty - target;
+      var cls = diff < 0 ? "neg" : (diff > 0 ? "pos" : "");
       var row = {
         Date: dt,
         EntryTime: entryTime,
@@ -1492,19 +1522,43 @@
         Line: line,
         Target: target,
         Qty: qty,
-        Variance: qty - target,
+        Variance: diff,
         User: state.user,
         Timestamp: now.toISOString()
       };
 
-      state.hourly = mergeHourlyRows([row]);
+      state.pendingHourlyRow = row;
+      document.getElementById("hourlyPreviewMeta").innerHTML =
+        "<strong>Date:</strong> " + dt +
+        " | <strong>Auto Entry Time:</strong> " + entryTime +
+        " | <strong>Line:</strong> " + line +
+        " | <strong>Slot:</strong> " + hour +
+        " | <strong>Target:</strong> " + target +
+        " | <strong>Actual:</strong> " + qty +
+        " | <strong>Short / Var:</strong> <span class='" + cls + "'>" + (diff > 0 ? "+" : "") + diff + "</span>";
+
+      document.getElementById("hourlyPreviewBody").innerHTML =
+        "<tr><td>" + dt + "</td><td><strong>" + entryTime + "</strong></td><td>" + line + "</td><td>" + hour +
+        "</td><td>" + target + "</td><td><strong>" + qty + "</strong></td><td class='" + cls + "'>" + (diff > 0 ? "+" : "") + diff +
+        "</td><td>" + state.user + "</td></tr>";
+
+      document.getElementById("hourlyPreviewModal").className = "modal-backdrop";
+    }
+
+    function confirmAndSubmitHourly() {
+      if (!state.user || !state.pendingHourlyRow) return;
+      var row = Object.assign({}, state.pendingHourlyRow);
+      closeHourlyPreview();
+
+      state.hourly = addOptimisticHourlyRow(row);
       renderHourlyRecentTable();
       if (state.activeView === "report" && state.reportTab === "hourly" && state.hourlyExecuted) renderHourlyReport();
 
       lockedError.hourlyStatus = false;
-      setStatus("hourlyStatus", "Saved " + line + " (" + hour + ") at actual time " + entryTime, false);
+      setStatus("hourlyStatus", "Submitting " + row.Line + " (" + row.Hour + ") at " + row.EntryTime + "...", false);
+
       postToSheet({ action: "addHourly", row: row, rows: [row] }, function () {
-        notify("Hourly saved at " + entryTime + " for " + hour, "ok");
+        notify("Hourly confirmed & saved at " + row.EntryTime + " for " + row.Hour, "ok");
         document.getElementById("hourlyQty").value = "";
         updateHourlyVariancePreview();
         setTimeout(syncData, 2500);
@@ -1931,6 +1985,7 @@
     });
 
     closePreview();
+    closeHourlyPreview();
     if (!restoreSession()) renderActiveView();
   </script>
 </body>
