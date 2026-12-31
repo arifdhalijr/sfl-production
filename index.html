@@ -56,6 +56,7 @@
       border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 14px;
     }
     .btn.secondary { background: var(--primary); }
+    .btn.exec { background: var(--purple); }
     .btn.warn { background: var(--warn); }
     .btn.ghost { background: #e2e8f0; color: var(--text); }
     .btn.sm { padding: 8px 12px; font-size: 12px; }
@@ -114,6 +115,18 @@
     .print-header h3 { margin: 0 0 4px; font-size: 16px; color: #0f4c81; }
     .print-meta { font-size: 11px; color: #334155; line-height: 1.45; }
 
+    .report-idle-box {
+      margin-top: 12px;
+      padding: 20px 16px;
+      border: 1px dashed #94a3b8;
+      border-radius: 12px;
+      background: #f8fafc;
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
     table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
     th, td { border: 1px solid var(--border); padding: 8px; text-align: left; white-space: nowrap; }
     th { background: #f1f5f9; }
@@ -155,7 +168,7 @@
     }
     @media print {
       body { background: #fff; color: #000; }
-      header, .top-bar, #liveNotice, #toast, #previewModal, #globalErr,
+      header, .top-bar, #liveNotice, #toast, #previewModal, #globalErr, #reportIdleBox,
       #reportSection .grid, #reportSection .row-actions, #reportStatus {
         display: none !important;
       }
@@ -442,7 +455,7 @@
       </div>
 
       <div class="card">
-        <h2>Report Analysis (Color-wise Size Breakdown &amp; Balance)</h2>
+        <h2>Report Analysis (Filter First → Execute Report)</h2>
         <div class="grid" style="margin-bottom:8px;">
           <div>
             <label>Master No (Filter / Auto Scope)</label>
@@ -451,51 +464,51 @@
           </div>
           <div>
             <label>From Date</label>
-            <input id="filterFromDate" type="date" onchange="renderReport()" />
+            <input id="filterFromDate" type="date" onchange="onReportFilterChange()" />
           </div>
           <div>
             <label>To Date</label>
-            <input id="filterToDate" type="date" onchange="renderReport()" />
+            <input id="filterToDate" type="date" onchange="onReportFilterChange()" />
           </div>
           <div>
             <label>Buyer</label>
-            <select id="filterBuyer" onchange="renderReport()">
+            <select id="filterBuyer" onchange="onReportFilterChange()">
               <option value="">All Buyers</option>
             </select>
           </div>
           <div>
             <label>Style</label>
-            <select id="filterStyle" onchange="renderReport()">
+            <select id="filterStyle" onchange="onReportFilterChange()">
               <option value="">All Styles</option>
             </select>
           </div>
           <div>
             <label>PO</label>
-            <select id="filterPo" onchange="renderReport()">
+            <select id="filterPo" onchange="onReportFilterChange()">
               <option value="">All POs</option>
             </select>
           </div>
           <div>
             <label>Country</label>
-            <select id="filterCountry" onchange="renderReport()">
+            <select id="filterCountry" onchange="onReportFilterChange()">
               <option value="">All Countries</option>
             </select>
           </div>
           <div>
             <label>Color</label>
-            <select id="filterColor" onchange="renderReport()">
+            <select id="filterColor" onchange="onReportFilterChange()">
               <option value="">All Colors</option>
             </select>
           </div>
           <div>
             <label>Order / SFL</label>
-            <select id="filterOrder" onchange="renderReport()">
+            <select id="filterOrder" onchange="onReportFilterChange()">
               <option value="">All Orders</option>
             </select>
           </div>
           <div>
             <label>Line</label>
-            <select id="filterLine" onchange="renderReport()">
+            <select id="filterLine" onchange="onReportFilterChange()">
               <option value="">All Lines</option>
               <option value="Line 115">Line 115</option>
               <option value="Line 116">Line 116</option>
@@ -509,7 +522,7 @@
           </div>
           <div>
             <label>Type / Mode</label>
-            <select id="filterType" onchange="renderReport()">
+            <select id="filterType" onchange="onReportFilterChange()">
               <option value="">All Types</option>
               <option value="BALANCE_IO">Input - Output Balance</option>
               <option value="BALANCE_II">Input - Iron Pass Balance</option>
@@ -520,14 +533,15 @@
           </div>
           <div>
             <label>User</label>
-            <select id="filterUser" onchange="renderReport()">
+            <select id="filterUser" onchange="onReportFilterChange()">
               <option value="">All Users</option>
             </select>
           </div>
         </div>
 
         <div class="row-actions">
-          <button class="btn secondary" type="button" onclick="syncData()">Reload Reports</button>
+          <button class="btn exec" type="button" onclick="executeReport()">Execute Report</button>
+          <button class="btn secondary" type="button" onclick="syncData()">Reload Data</button>
           <button class="btn" type="button" onclick="printReport()">Print Report</button>
           <button class="btn ghost" type="button" onclick="resetReportFilters()">Reset Filters</button>
           <button class="btn ghost" type="button" onclick="exportCsv()">Download CSV</button>
@@ -539,7 +553,11 @@
           <div id="printMeta" class="print-meta"></div>
         </div>
 
-        <div class="table-wrap">
+        <div id="reportIdleBox" class="report-idle-box">
+          উপরে Master No, PO, Style, Buyer বা Date ফিল্টার সেট করে <strong>Execute Report</strong> চাপুন — এরপর এখান থেকেও আবার ফিল্টার বদলাতে পারবেন।
+        </div>
+
+        <div id="reportTableWrap" class="table-wrap hidden">
           <table id="reportTable">
             <thead id="reportHead"></thead>
             <tbody id="reportBody"></tbody>
@@ -604,7 +622,8 @@
       pendingRows: [],
       editSnapshot: null,
       currentOrderPoRequired: false,
-      selectedOrderIdx: -1
+      selectedOrderIdx: -1,
+      reportExecuted: false
     };
 
     var lockedError = { entryStatus: false, orderStatus: false, reportStatus: false };
@@ -712,7 +731,22 @@
         document.getElementById("adminOrderCard").className = state.isAdmin ? "card" : "hidden";
         document.getElementById("adminDeniedCard").className = state.isAdmin ? "hidden" : "card";
       } else if (state.activeView === "report") {
-        renderReport();
+        populateReportFilters();
+        syncReportVisibility();
+        if (state.reportExecuted) renderReport();
+      }
+    }
+
+    function syncReportVisibility() {
+      var idleBox = document.getElementById("reportIdleBox");
+      var wrap = document.getElementById("reportTableWrap");
+      if (!idleBox || !wrap) return;
+      if (state.reportExecuted) {
+        idleBox.className = "report-idle-box hidden";
+        wrap.className = "table-wrap";
+      } else {
+        idleBox.className = "report-idle-box";
+        wrap.className = "table-wrap hidden";
       }
     }
 
@@ -736,8 +770,10 @@
     function openReportView() {
       if (!state.user) return;
       state.activeView = "report";
+      state.reportExecuted = false;
       saveSession();
       renderActiveView();
+      notify("Filters ready — click Execute Report", "info");
     }
 
     function openAdminView() {
@@ -761,6 +797,7 @@
         state.isAdmin = sess.user === "Admin";
         state.entryType = sess.entryType || "Input";
         state.activeView = sess.activeView || "dashboard";
+        state.reportExecuted = false;
         if (state.activeView === "admin" && !state.isAdmin) {
           state.activeView = "dashboard";
         }
@@ -997,6 +1034,7 @@
       state.isAdmin = matchedUser === "Admin";
       state.entryType = "Input";
       state.activeView = "dashboard";
+      state.reportExecuted = false;
       lockedError = { entryStatus: false, orderStatus: false, reportStatus: false };
       document.getElementById("loginUserId").value = "";
       document.getElementById("loginPass").value = "";
@@ -1016,6 +1054,7 @@
       state.user = null;
       state.isAdmin = false;
       state.activeView = "dashboard";
+      state.reportExecuted = false;
       state.orders = [];
       state.entries = [];
       state.pendingRows = [];
@@ -1024,6 +1063,7 @@
       state.selectedOrderIdx = -1;
       lockedError = { entryStatus: false, orderStatus: false, reportStatus: false };
       document.getElementById("reportBody").innerHTML = "";
+      syncReportVisibility();
       document.getElementById("userBadge").textContent = "Locked";
       document.getElementById("logoutBtn").className = "btn ghost hidden";
       closePreview();
@@ -1051,7 +1091,7 @@
     function syncData() {
       if (!state.user) return;
       setStatus("entryStatus", "Syncing orders & entries...", false);
-      setStatus("reportStatus", "Syncing reports...", false);
+      setStatus("reportStatus", "Syncing data...", false);
       fetch(API_URL + "?action=getAll&t=" + Date.now())
         .then(function (res) { return res.json(); })
         .then(function (data) {
@@ -1059,11 +1099,17 @@
           state.orders = rawOrders.map(normalizeOrder);
           state.entries = Array.isArray(data.entries) ? data.entries : [];
           populateOrders();
-          renderReport();
+          populateReportFilters();
+          syncReportVisibility();
+          if (state.reportExecuted) {
+            renderReport();
+          }
           lockedError.entryStatus = false;
           lockedError.reportStatus = false;
           setStatus("entryStatus", "Synced: " + state.orders.length + " orders.", false);
-          setStatus("reportStatus", "Synced: " + state.entries.length + " rows.", false);
+          setStatus("reportStatus", state.reportExecuted
+            ? ("Synced & updated: " + state.entries.length + " rows.")
+            : ("Ready: " + state.entries.length + " rows loaded. Set filters & click Execute Report."), false);
         })
         .catch(function (err) {
           setStatus("entryStatus", "Sync error: " + err.message, true);
@@ -1593,12 +1639,30 @@
     }
 
     function onReportMasterChange() {
-      // Reset narrower dropdowns so all styles/colors/POs of the selected MasterNo are available
       document.getElementById("filterStyle").value = "";
       document.getElementById("filterPo").value = "";
       document.getElementById("filterColor").value = "";
       document.getElementById("filterOrder").value = "";
+      populateReportFilters();
+      if (state.reportExecuted) {
+        renderReport();
+      }
+    }
+
+    function onReportFilterChange() {
+      if (state.reportExecuted) {
+        renderReport();
+      }
+    }
+
+    function executeReport() {
+      if (!state.user) return;
+      state.reportExecuted = true;
+      syncReportVisibility();
       renderReport();
+      lockedError.reportStatus = false;
+      setStatus("reportStatus", "Report executed. You can adjust filters above to re-filter anytime.", false);
+      notify("Report executed", "ok");
     }
 
     function resetReportFilters() {
@@ -1614,7 +1678,12 @@
       document.getElementById("filterLine").value = "";
       document.getElementById("filterType").value = "";
       document.getElementById("filterUser").value = "";
-      renderReport();
+      state.reportExecuted = false;
+      document.getElementById("reportBody").innerHTML = "";
+      populateReportFilters();
+      syncReportVisibility();
+      lockedError.reportStatus = false;
+      setStatus("reportStatus", "Filters reset. Set filters and click Execute Report.", false);
       notify("Report filters reset", "info");
     }
 
@@ -1819,8 +1888,9 @@
     }
 
     function renderReport() {
-      if (!state.user) return;
+      if (!state.user || !state.reportExecuted) return;
       populateReportFilters();
+      syncReportVisibility();
       var fType = document.getElementById("filterType").value;
       var balMode = isBalanceMode(fType);
       var rows = getFilteredEntries(balMode);
@@ -1888,6 +1958,10 @@
 
     function printReport() {
       if (!state.user) return;
+      if (!state.reportExecuted) {
+        notify("আগে ফিল্টার সেট করে Execute Report চাপুন", "err");
+        return;
+      }
       renderReport();
       var fType = document.getElementById("filterType").value;
       var title = "SFL Production Report (Lines 115-121)";
@@ -1929,6 +2003,10 @@
 
     function exportCsv() {
       if (!state.user) return;
+      if (!state.reportExecuted) {
+        notify("আগে ফিল্টার সেট করে Execute Report চাপুন", "err");
+        return;
+      }
       var fType = document.getElementById("filterType").value;
       var balMode = isBalanceMode(fType);
       var rows = getFilteredEntries(balMode);
