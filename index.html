@@ -375,7 +375,7 @@
           <div><div class="title">Report Analysis</div><div class="sub">Hybrid %, ব্যালেন্স ও আওয়ারলি রিপোর্ট</div></div>
         </button>
         <button class="hub-box admin-c" type="button" onclick="openAdminView()">
-          <div class="hub-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06-.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
+          <div class="hub-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06-.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l.06-.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
           <div><div class="title">Admin Section</div><div class="sub">অর্ডার, এডিট ও Color-Size Order Qty</div></div>
         </button>
       </div>
@@ -450,9 +450,9 @@
 
         <div id="entryOrderQtyStrip" class="order-qty-strip">
           <span>Order Qty: <strong id="entryOrderQtyDisp">-</strong></span>
-          <span>Input: <strong id="entryCumInputDisp">0</strong></span>
-          <span>Output: <strong id="entryCumOutputDisp">0</strong></span>
-          <span>Iron Pass: <strong id="entryCumIronDisp">0</strong></span>
+          <span>Total Input: <strong id="entryCumInputDisp">0</strong></span>
+          <span>Total Output: <strong id="entryCumOutputDisp">0</strong></span>
+          <span>Total Iron Pass: <strong id="entryCumIronDisp">0</strong></span>
           <span>Order Balance: <strong id="entryOrderBalDisp">-</strong></span>
         </div>
 
@@ -564,7 +564,7 @@
 
       <div id="adminOrderCard" class="card hidden">
         <h2>
-          <span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06-.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+          <span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06-.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l.06-.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
           Admin Section
         </h2>
 
@@ -1242,23 +1242,40 @@
       return 0;
     }
 
+    function sumEntriesForMeta(meta, entryType) {
+      var map = getOrderMasterMap();
+      var targetMaster = cleanText(meta.masterNo).toLowerCase();
+      var targetOrder = cleanText(meta.orderNo).toLowerCase();
+      var targetStyle = cleanText(meta.style).toLowerCase();
+      var targetColor = cleanText(meta.color).toLowerCase();
+      var total = 0;
+      (state.entries || []).forEach(function (r) {
+        if (cleanText(r.EntryType) !== entryType) return;
+        var rowMaster = resolveRowMasterNo(r, map).toLowerCase();
+        var rowOrder = cleanText(r.OrderNo).toLowerCase();
+        var rowStyle = cleanText(r.Style).toLowerCase();
+        var rowColor = cleanText(r.Color).toLowerCase();
+        if (targetMaster) { if (rowMaster !== targetMaster) return; }
+        else if (targetOrder) { if (rowOrder !== targetOrder) return; }
+        if (targetStyle && rowStyle !== targetStyle) return;
+        if (targetColor && rowColor !== targetColor) return;
+        total += parseQtyNum(r.Qty);
+      });
+      return total;
+    }
+
     function refreshOrderQtyStrip() {
       var o = state.selectedOrderIdx >= 0 ? state.orders[state.selectedOrderIdx] : null;
+      var masterNo = cleanText(document.getElementById("entryMasterNo").value) || (o ? o.MasterNo : "");
       var orderNo = cleanText(document.getElementById("entryOrder").value) || (o ? o.OrderNo : "");
       var style = cleanText(document.getElementById("entryStyle").value) || (o ? o.Style : "");
       var color = cleanText(document.getElementById("entryColor").value);
 
       var orderQty = getOrderQtyForSelection(orderNo, style, color);
-      var sumIn = 0, sumOut = 0, sumIron = 0;
-      (state.entries || []).forEach(function (r) {
-        if (orderNo && cleanText(r.OrderNo).toLowerCase() !== orderNo.toLowerCase()) return;
-        if (style && cleanText(r.Style).toLowerCase() !== style.toLowerCase()) return;
-        if (color && cleanText(r.Color).toLowerCase() !== color.toLowerCase()) return;
-        var t = cleanText(r.EntryType), q = parseQtyNum(r.Qty);
-        if (t === "Input") sumIn += q;
-        else if (t === "Output") sumOut += q;
-        else if (t === "Iron Pass") sumIron += q;
-      });
+      var meta = { masterNo: masterNo, orderNo: orderNo, style: style, color: color };
+      var sumIn = sumEntriesForMeta(meta, "Input");
+      var sumOut = sumEntriesForMeta(meta, "Output");
+      var sumIron = sumEntriesForMeta(meta, "Iron Pass");
 
       document.getElementById("entryOrderQtyDisp").textContent = orderQty > 0 ? String(orderQty) : "-";
       document.getElementById("entryCumInputDisp").textContent = String(sumIn);
@@ -1353,7 +1370,7 @@
           if (state.qtyOrderObj) renderOrderQtyMatrix(state.qtyOrderObj);
           checkNewMasterAvailability();
           lockedError.entryStatus = false; lockedError.reportStatus = false;
-          setStatus("entryStatus", "Synced: " + state.orders.length + " orders.", false);
+          setStatus("entryStatus", "Synced: " + state.orders.length + " orders, " + state.entries.length + " entries.", false);
           setStatus("reportStatus", state.reportExecuted ? ("Synced: " + state.entries.length + " rows.") : ("Ready: " + state.entries.length + " rows loaded."), false);
         })
         .catch(function (err) { setStatus("entryStatus", "Sync error: " + err.message, true); setStatus("reportStatus", "Sync error: " + err.message, true); });
@@ -1773,32 +1790,60 @@
       var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv.join("\n")], { type: "text/csv;charset=utf-8;" })); a.download = "sfl_hourly_" + (document.getElementById("hourlyFilterDate").value || todayIso()) + ".csv"; a.click();
     }
 
+    /* FIXED: Master Order + OrderNo + Style + Color + Size ভিত্তিক সব তারিখ ও সব লাইনের মোট (Cumulative) হিসাব */
     function getCumulativeQtyByKey(matchMeta, entryType) {
-      var targetOrder = cleanText(matchMeta.orderNo).toLowerCase(), targetStyle = cleanText(matchMeta.style).toLowerCase(), targetColor = cleanText(matchMeta.color).toLowerCase();
-      var targetPo = cleanCsvText(matchMeta.po).toLowerCase(), targetCountry = cleanCsvText(matchMeta.country).toLowerCase(), targetLine = normalizeLineName(matchMeta.line).toLowerCase();
+      var map = getOrderMasterMap();
+      var targetMaster = cleanText(matchMeta.masterNo).toLowerCase();
+      var targetOrder = cleanText(matchMeta.orderNo).toLowerCase();
+      var targetStyle = cleanText(matchMeta.style).toLowerCase();
+      var targetColor = cleanText(matchMeta.color).toLowerCase();
       var sumBySize = {};
+
       (state.entries || []).forEach(function (r) {
         if (cleanText(r.EntryType) !== entryType) return;
-        if (cleanText(r.OrderNo).toLowerCase() !== targetOrder) return;
-        if (cleanText(r.Style).toLowerCase() !== targetStyle) return;
-        if (cleanText(r.Color).toLowerCase() !== targetColor) return;
-        if (targetPo && cleanCsvText(r.PO || r.Po).toLowerCase() !== targetPo) return;
-        if (targetCountry && cleanCsvText(r.Country).toLowerCase() !== targetCountry) return;
-        if (entryType === "Input" && targetLine && targetLine !== "finishing" && normalizeLineName(r.Line).toLowerCase() !== targetLine) return;
+
+        var rowMaster = resolveRowMasterNo(r, map).toLowerCase();
+        var rowOrder = cleanText(r.OrderNo).toLowerCase();
+        var rowStyle = cleanText(r.Style).toLowerCase();
+        var rowColor = cleanText(r.Color).toLowerCase();
+
+        if (targetMaster) {
+          if (rowMaster !== targetMaster) return;
+        } else if (targetOrder) {
+          if (rowOrder !== targetOrder) return;
+        }
+
+        if (targetStyle && rowStyle !== targetStyle) return;
+        if (targetColor && rowColor !== targetColor) return;
+
         var sz = cleanText(r.Size) || "Other";
-        sumBySize[sz] = (sumBySize[sz] || 0) + (Number(r.Qty) || 0);
+        sumBySize[sz] = (sumBySize[sz] || 0) + parseQtyNum(r.Qty);
       });
       return sumBySize;
     }
 
     function validateAgainstInputCap(entryType, meta, rows) {
       if (entryType !== "Output" && entryType !== "Iron Pass") return { ok: true, errors: [] };
-      var inputMap = getCumulativeQtyByKey(meta, "Input"), existingMap = getCumulativeQtyByKey(meta, entryType);
-      var outputMap = entryType === "Iron Pass" ? getCumulativeQtyByKey(meta, "Output") : null, errors = [];
+
+      var inputMap = getCumulativeQtyByKey(meta, "Input");
+      var existingMap = getCumulativeQtyByKey(meta, entryType);
+      var outputMap = entryType === "Iron Pass" ? getCumulativeQtyByKey(meta, "Output") : null;
+      var errors = [];
+
       rows.forEach(function (row) {
-        var sz = cleanText(row.size) || "Other", inputQty = inputMap[sz] || 0, prevQty = existingMap[sz] || 0, nextTotal = prevQty + (Number(row.qty) || 0);
-        if (nextTotal > inputQty) errors.push("Size " + sz + ": Input " + inputQty + ", আগের " + entryType + " " + prevQty + ", নতুন " + row.qty + " → মোট " + nextTotal);
-        else if (outputMap && nextTotal > (outputMap[sz] || 0)) errors.push("Size " + sz + ": Output " + (outputMap[sz] || 0) + ", আগের Iron Pass " + prevQty + ", নতুন " + row.qty + " → মোট " + nextTotal);
+        var sz = cleanText(row.size) || "Other";
+        var inputQty = inputMap[sz] || 0;
+        var prevQty = existingMap[sz] || 0;
+        var nextTotal = prevQty + parseQtyNum(row.qty);
+
+        if (nextTotal > inputQty) {
+          var excess = nextTotal - inputQty;
+          errors.push("Size " + sz + ": Total Input " + inputQty + ", আগের " + entryType + " " + prevQty + ", নতুন " + row.qty + " → মোট " + nextTotal + " (Excess: +" + excess + ")");
+        } else if (outputMap && nextTotal > (outputMap[sz] || 0)) {
+          var outQty = outputMap[sz] || 0;
+          var excessOut = nextTotal - outQty;
+          errors.push("Size " + sz + ": Total Output " + outQty + ", আগের Iron Pass " + prevQty + ", নতুন " + row.qty + " → মোট " + nextTotal + " (Excess: +" + excessOut + ")");
+        }
       });
       return { ok: errors.length === 0, errors: errors };
     }
@@ -1819,11 +1864,11 @@
       var inputs = document.querySelectorAll("#sizeInputs input[data-size]"), rows = [], totalQty = 0;
       for (var i = 0; i < inputs.length; i++) { var q = Number(inputs[i].value || 0); if (q > 0) { totalQty += q; rows.push({ entryType: state.entryType, line: line, masterNo: masterNo, orderNo: orderNo, buyer: buyer, style: style, orderQty: orderQty, po: po, country: country, color: color, size: inputs[i].getAttribute("data-size"), qty: q, user: state.user }); } }
       if (!rows.length) { setStatus("entryStatus", "Enter qty > 0 in at least one size.", true); return; }
-      var capCheck = validateAgainstInputCap(state.entryType, { line: line, orderNo: orderNo, style: style, color: color, po: po, country: country }, rows);
+      var capCheck = validateAgainstInputCap(state.entryType, { masterNo: masterNo, line: line, orderNo: orderNo, style: style, color: color }, rows);
       if (!capCheck.ok) {
         var detail = capCheck.errors.join("\n• ");
-        setStatus("entryStatus", state.entryType + " পোস্ট ব্লকড:\n• " + detail, true);
-        alert(state.entryType + " এর পরিমাণ অনুমোদিত সীমার বেশি হতে পারবে না:\n• " + detail);
+        setStatus("entryStatus", state.entryType + " পোস্ট ব্লকড (Excess):\n• " + detail, true);
+        alert(state.entryType + " এর পরিমাণ Total Input সীমার বেশি (Excess) হতে পারবে না:\n• " + detail);
         return;
       }
       state.pendingRows = rows;
