@@ -221,6 +221,7 @@
     .hidden { display: none; }
 
     body.short-report .col-extra { display: none; }
+    body.viewer-only .viewer-hide { display: none !important; }
 
     @media (max-width: 900px) {
       .hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -331,7 +332,7 @@
       <div class="grid">
         <div>
           <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>User ID</label>
-          <input id="loginUserId" type="text" placeholder="Enter User ID (e.g. PROD115)" autocomplete="off" />
+          <input id="loginUserId" type="text" placeholder="Enter User ID (e.g. PROD115, SFL)" autocomplete="off" />
         </div>
         <div>
           <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg></span>Password</label>
@@ -348,25 +349,25 @@
     </div>
 
     <!-- Main Menu Hub -->
-    <div id="dashboardSection" class="card hidden">
+    <div id="dashboardSection" class="card">
       <h2>
         <span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></span>
         Main Menu
       </h2>
       <div class="hub-grid">
-        <button class="hub-box input-c" type="button" onclick="openEntryView('Input')">
+        <button class="hub-box input-c viewer-hide" type="button" onclick="openEntryView('Input')">
           <div class="hub-icon"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></div>
           <div><div class="title">Input Entry</div><div class="sub">Line Input এন্ট্রি পেজ খুলুন</div></div>
         </button>
-        <button class="hub-box output-c" type="button" onclick="openEntryView('Output')">
+        <button class="hub-box output-c viewer-hide" type="button" onclick="openEntryView('Output')">
           <div class="hub-icon"><svg viewBox="0 0 24 24"><path d="M12 15V3m0 0l-4 4m4-4l4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></div>
           <div><div class="title">Output Entry</div><div class="sub">Line Output এন্ট্রি পেজ খুলুন</div></div>
         </button>
-        <button class="hub-box iron-c" type="button" onclick="openEntryView('Iron Pass')">
+        <button class="hub-box iron-c viewer-hide" type="button" onclick="openEntryView('Iron Pass')">
           <div class="hub-icon"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div>
           <div><div class="title">Iron Pass Entry</div><div class="sub">Iron Pass এন্ট্রি পেজ খুলুন</div></div>
         </button>
-        <button class="hub-box hourly-c" type="button" onclick="openHourlyView()">
+        <button class="hub-box hourly-c viewer-hide" type="button" onclick="openHourlyView()">
           <div class="hub-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
           <div><div class="title">Hourly Production</div><div class="sub">১ আইডি দিয়ে সব লাইনের আওয়ারলি এন্ট্রি</div></div>
         </button>
@@ -374,7 +375,7 @@
           <div class="hub-icon"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/></svg></div>
           <div><div class="title">Report Analysis</div><div class="sub">Hybrid %, ব্যালেন্স ও আওয়ারলি রিপোর্ট</div></div>
         </button>
-        <button class="hub-box admin-c" type="button" onclick="openAdminView()">
+        <button class="hub-box admin-c viewer-hide" type="button" onclick="openAdminView()">
           <div class="hub-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06-.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l.06-.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
           <div><div class="title">Admin Section</div><div class="sub">অর্ডার, এডিট ও Color-Size Order Qty</div></div>
         </button>
@@ -738,7 +739,7 @@
 
     <!-- Report Analysis Page -->
     <div id="reportSection" class="hidden">
-      <div class="top-bar"><button class="btn ghost" type="button" onclick="goDashboard()">← Dashboard</button></div>
+      <div class="top-bar"><button class="btn ghost viewer-hide" type="button" onclick="goDashboard()">← Dashboard</button></div>
 
       <div class="card">
         <h2>
@@ -879,11 +880,13 @@
 
     var PASS = {
       "PROD115": "tiger115", "PROD116": "mango72", "PROD117": "river94", "PROD118": "eagle58",
-      "PROD119": "cloud83",  "PROD120": "stone46", "PROD121": "lamp61",  "Admin":   "sflboss99"
+      "PROD119": "cloud83",  "PROD120": "stone46", "PROD121": "lamp61",  "Admin":   "sflboss99",
+      "SFL":     "1234"
     };
     var USER_LINE_MAP = {
       "PROD115": "Line 115", "PROD116": "Line 116", "PROD117": "Line 117", "PROD118": "Line 118",
-      "PROD119": "Line 119", "PROD120": "Line 120", "PROD121": "Line 121", "Admin":   "Admin"
+      "PROD119": "Line 119", "PROD120": "Line 120", "PROD121": "Line 121", "Admin":   "Admin",
+      "SFL":     "Report Viewer"
     };
     var HOUR_SLOTS = [
       "7:00-8:00","8:00-9:00","9:00-10:00","10:00-11:00","11:00-12:00","12:00-1:00","1:00-2:00","2:00-3:00","3:00-4:00",
@@ -906,7 +909,7 @@
     };
 
     var state = {
-      user: null, isAdmin: false, entryType: "Input", activeView: "dashboard", reportTab: "summary",
+      user: null, isAdmin: false, isViewer: false, entryType: "Input", activeView: "dashboard", reportTab: "summary",
       adminMode: "new", shortReport: window.innerWidth <= 768, hourlyShortMode: window.innerWidth <= 768,
       orders: [], entries: [], hourly: [], orderQtyRows: [],
       pendingRows: [], pendingHourlyRow: null,
@@ -1101,7 +1104,7 @@
         if (!state.user) { localStorage.removeItem(SESSION_KEY); return; }
         var adminLine = document.getElementById("adminLineSelect");
         localStorage.setItem(SESSION_KEY, JSON.stringify({
-          user: state.user, isAdmin: !!state.isAdmin, entryType: state.entryType || "Input",
+          user: state.user, isAdmin: !!state.isAdmin, isViewer: !!state.isViewer, entryType: state.entryType || "Input",
           activeView: state.activeView || "dashboard", reportTab: state.reportTab || "summary",
           adminMode: state.adminMode || "new", shortReport: !!state.shortReport,
           adminLine: adminLine ? adminLine.value : "Line 115"
@@ -1111,9 +1114,10 @@
 
     function applyLoggedInUi(savedAdminLine) {
       var lineLabel = USER_LINE_MAP[state.user] || "";
+      document.body.classList.toggle("viewer-only", !!state.isViewer);
       document.getElementById("userBadge").textContent = state.isAdmin ? "Admin" : (state.user + (lineLabel ? " • " + lineLabel : ""));
       document.getElementById("logoutBtn").className = "btn ghost sm";
-      document.getElementById("adminLineWrap").className = state.isAdmin ? "" : "hidden";
+      document.getElementById("adminLineWrap").className = (state.isAdmin && !state.isViewer) ? "" : "hidden";
       document.getElementById("activeLineDisplay").value = state.isAdmin ? "Admin" : (state.user + (lineLabel ? " (" + lineLabel + ")" : ""));
       if (state.isAdmin) document.getElementById("adminLineSelect").value = savedAdminLine || "Line 115";
       document.getElementById("entryHeading").textContent = (state.entryType || "Input") + " Entry";
@@ -1128,12 +1132,16 @@
 
     function renderActiveView() {
       var loggedIn = !!state.user;
+      if (loggedIn && state.isViewer && state.activeView !== "report") {
+        state.activeView = "report";
+        state.reportTab = state.reportTab || "summary";
+      }
       document.getElementById("loginSection").className = loggedIn ? "hidden" : "card";
-      document.getElementById("dashboardSection").className = (loggedIn && state.activeView === "dashboard") ? "card" : "hidden";
-      document.getElementById("entrySection").className = (loggedIn && state.activeView === "entry") ? "" : "hidden";
-      document.getElementById("hourlySection").className = (loggedIn && state.activeView === "hourly") ? "" : "hidden";
+      document.getElementById("dashboardSection").className = (loggedIn && !state.isViewer && state.activeView === "dashboard") ? "card" : "hidden";
+      document.getElementById("entrySection").className = (loggedIn && !state.isViewer && state.activeView === "entry") ? "" : "hidden";
+      document.getElementById("hourlySection").className = (loggedIn && !state.isViewer && state.activeView === "hourly") ? "" : "hidden";
       document.getElementById("reportSection").className = (loggedIn && state.activeView === "report") ? "" : "hidden";
-      document.getElementById("adminSection").className = (loggedIn && state.activeView === "admin") ? "" : "hidden";
+      document.getElementById("adminSection").className = (loggedIn && !state.isViewer && state.activeView === "admin") ? "" : "hidden";
       if (!loggedIn) { showNotice("", ""); return; }
       if (state.activeView === "entry") refreshOrderQtyStrip();
       else if (state.activeView === "hourly") renderHourlyRecentTable();
@@ -1144,10 +1152,19 @@
       } else if (state.activeView === "report") switchReportTab(state.reportTab || "summary", true);
     }
 
-    function goDashboard() { if (state.user) { state.activeView = "dashboard"; saveSession(); renderActiveView(); } }
-    function openEntryView(type) { if (state.user) { state.entryType = type; state.activeView = "entry"; document.getElementById("entryHeading").textContent = type + " Entry"; saveSession(); renderActiveView(); notify(type + " Entry opened", "info"); } }
+    function goDashboard() {
+      if (!state.user) return;
+      if (state.isViewer) { openReportView("summary"); return; }
+      state.activeView = "dashboard"; saveSession(); renderActiveView();
+    }
+    function openEntryView(type) {
+      if (!state.user) return;
+      if (state.isViewer) { notify("SFL আইডি শুধু রিপোর্ট দেখার জন্য", "err"); openReportView("summary"); return; }
+      state.entryType = type; state.activeView = "entry"; document.getElementById("entryHeading").textContent = type + " Entry"; saveSession(); renderActiveView(); notify(type + " Entry opened", "info");
+    }
     function openHourlyView() {
       if (!state.user) return;
+      if (state.isViewer) { notify("SFL আইডি শুধু রিপোর্ট দেখার জন্য", "err"); openReportView("hourly"); return; }
       state.activeView = "hourly";
       var now = new Date();
       if (!document.getElementById("hourlyDate").value) document.getElementById("hourlyDate").value = todayIso();
@@ -1179,7 +1196,11 @@
       else { syncReportVisibility(); if (state.reportExecuted) renderReport(); }
       if (!silent) notify(isHourly ? "Hourly Production Report tab" : "Summary, Balance & Hybrid Report tab", "info");
     }
-    function openAdminView() { if (state.user) { state.activeView = "admin"; saveSession(); renderActiveView(); if (!state.isAdmin) notify("পারমিশন নেই: Admin Section শুধু Admin আইডির জন্য", "err"); } }
+    function openAdminView() {
+      if (!state.user) return;
+      if (state.isViewer) { notify("SFL আইডি শুধু রিপোর্ট দেখার জন্য", "err"); openReportView("summary"); return; }
+      state.activeView = "admin"; saveSession(); renderActiveView(); if (!state.isAdmin) notify("পারমিশন নেই: Admin Section শুধু Admin আইডির জন্য", "err");
+    }
 
     function switchAdminMode(mode, silent) {
       state.adminMode = (mode === "edit" || mode === "qty") ? mode : "new";
@@ -1208,8 +1229,8 @@
       try {
         var raw = localStorage.getItem(SESSION_KEY); if (!raw) return false;
         var sess = JSON.parse(raw); if (!sess || !sess.user || !PASS.hasOwnProperty(sess.user)) return false;
-        state.user = sess.user; state.isAdmin = sess.user === "Admin"; state.entryType = sess.entryType || "Input";
-        state.activeView = sess.activeView || "dashboard"; state.reportTab = sess.reportTab || "summary";
+        state.user = sess.user; state.isAdmin = sess.user === "Admin"; state.isViewer = sess.user === "SFL"; state.entryType = sess.entryType || "Input";
+        state.activeView = state.isViewer ? "report" : (sess.activeView || "dashboard"); state.reportTab = sess.reportTab || "summary";
         state.adminMode = sess.adminMode || "new";
         if (typeof sess.shortReport === "boolean") state.shortReport = sess.shortReport;
         state.reportExecuted = false; state.hourlyExecuted = false;
@@ -1355,16 +1376,18 @@
       var rawU = cleanText(document.getElementById("loginUserId").value), p = cleanText(document.getElementById("loginPass").value), matchedUser = null;
       Object.keys(PASS).forEach(function (k) { if (k.toLowerCase() === rawU.toLowerCase()) matchedUser = k; });
       if (!matchedUser || PASS[matchedUser] !== p) { setStatus("loginStatus", "Invalid User ID or password.", true); return; }
-      state.user = matchedUser; state.isAdmin = matchedUser === "Admin"; state.entryType = "Input"; state.activeView = "dashboard"; state.reportTab = "summary"; state.adminMode = "new";
+      state.user = matchedUser; state.isAdmin = matchedUser === "Admin"; state.isViewer = matchedUser === "SFL"; state.entryType = "Input";
+      state.activeView = state.isViewer ? "report" : "dashboard"; state.reportTab = "summary"; state.adminMode = "new";
       state.reportExecuted = false; state.hourlyExecuted = false; state.hourly = loadHourlyCache(); state.orderQtyRows = loadOrderQtyCache();
       lockedError = { entryStatus: false, newOrderStatus: false, editOrderStatus: false, qtyMatrixStatus: false, reportStatus: false, hourlyStatus: false, hourlyReportStatus: false };
       document.getElementById("loginUserId").value = ""; document.getElementById("loginPass").value = "";
       applyLoggedInUi("Line 115"); saveSession(); closePreview(); closeHourlyPreview(); setStatus("loginStatus", "", false);
-      notify(state.isAdmin ? "Logged in as Admin" : ("Logged in as " + matchedUser), "ok"); renderActiveView(); syncData();
+      notify(state.isViewer ? "Logged in as SFL (Report Viewer)" : (state.isAdmin ? "Logged in as Admin" : ("Logged in as " + matchedUser)), "ok"); renderActiveView(); syncData();
     }
     function doLogout() {
       try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
-      state.user = null; state.isAdmin = false; state.activeView = "dashboard"; state.reportExecuted = false; state.hourlyExecuted = false;
+      document.body.classList.remove("viewer-only");
+      state.user = null; state.isAdmin = false; state.isViewer = false; state.activeView = "dashboard"; state.reportExecuted = false; state.hourlyExecuted = false;
       state.orders = []; state.entries = []; state.pendingRows = []; state.pendingHourlyRow = null;
       document.getElementById("reportBody").innerHTML = ""; document.getElementById("hourlyReportBody").innerHTML = "";
       document.getElementById("reportKpiStrip").innerHTML = "";
@@ -1686,6 +1709,7 @@
     function appendUniqueCsv(ex, item) { var list = String(ex || "").split(",").map(function (x) { return cleanText(x); }).filter(Boolean); if (!list.some(function (x) { return x.toLowerCase() === item.toLowerCase(); })) list.push(item); return list.join(", "); }
 
     function postToSheet(payload, onDone, statusId) {
+      if (state.isViewer) { notify("SFL আইডি শুধু রিপোর্ট দেখার জন্য", "err"); return; }
       var targetStatus = statusId || "entryStatus";
       fetch(API_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) })
         .then(function () { if (typeof onDone === "function") onDone(); })
@@ -1719,7 +1743,7 @@
     function clearHourlyForm() { document.getElementById("hourlyQty").value = ""; updateHourlyVariancePreview(); }
 
     function openHourlyPreview() {
-      if (!state.user) return;
+      if (!state.user || state.isViewer) return;
       var now = new Date(), dt = document.getElementById("hourlyDate").value || todayIso(), line = normalizeLineName(document.getElementById("hourlyLine").value);
       var hour = cleanText(document.getElementById("hourlySlot").value) || autoSlotFromDate(now), entryTime = formatTimeNow(now);
       var target = Number(document.getElementById("hourlyTarget").value || 0), qty = Number(document.getElementById("hourlyQty").value || 0), diff = qty - target;
@@ -1732,7 +1756,7 @@
     }
 
     function confirmAndSubmitHourly() {
-      if (!state.user || !state.pendingHourlyRow) return;
+      if (!state.user || state.isViewer || !state.pendingHourlyRow) return;
       var row = Object.assign({}, state.pendingHourlyRow); closeHourlyPreview();
       state.hourly = addOptimisticHourlyRow(row); renderHourlyRecentTable();
       if (state.activeView === "report" && state.reportTab === "hourly" && state.hourlyExecuted) renderHourlyReport();
@@ -1900,7 +1924,7 @@
     }
 
     function openPreview() {
-      if (!state.user) return;
+      if (!state.user || state.isViewer) return;
       var o = state.selectedOrderIdx >= 0 ? state.orders[state.selectedOrderIdx] : null;
       var masterNo = cleanText(document.getElementById("entryMasterNo").value) || (o ? o.MasterNo : "");
       var orderNo = cleanText(document.getElementById("entryOrder").value) || (o ? o.OrderNo : "");
@@ -1928,7 +1952,7 @@
       document.getElementById("previewModal").className = "modal-backdrop";
     }
     function confirmAndSubmit() {
-      if (!state.user || !state.pendingRows.length) return;
+      if (!state.user || state.isViewer || !state.pendingRows.length) return;
       var rows = state.pendingRows.slice(); closePreview();
       postToSheet({ action: "addEntries", rows: rows }, function () {
         document.querySelectorAll("#sizeInputs input[data-size]").forEach(function (inp) { inp.value = ""; });
