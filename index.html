@@ -459,7 +459,7 @@
 
         <div class="quick-add-box">
           <div class="grid">
-            <div><label class="lbl">Missing Color</label><input id="quickColorInp" placeholder="e.g. Maroon" /></div>
+            <div><label class="lbl">Missing Color</label><input id="quickColorInp" placeholder="e.g. 001, Maroon" /></div>
             <div style="display:flex;align-items:flex-end;"><button class="btn ghost sm" type="button" onclick="quickAddColor()">+ Add Color</button></div>
             <div><label class="lbl">Missing Size</label><input id="quickSizeInp" placeholder="e.g. 7XL" /></div>
             <div style="display:flex;align-items:flex-end;"><button class="btn ghost sm" type="button" onclick="quickAddSize()">+ Add Size</button></div>
@@ -614,7 +614,7 @@
             </div>
             <div>
               <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></span>Colors (comma)</label>
-              <input id="newColors" placeholder="Black, Navy, Olive" />
+              <input id="newColors" placeholder="001, Black, Navy" />
             </div>
             <div>
               <label class="lbl"><span class="ico"><svg viewBox="0 0 24 24"><path d="M21 6H3M21 12H9M21 18H5"/></svg></span>Sizes (comma)</label>
@@ -622,25 +622,13 @@
             </div>
           </div>
           <div style="margin-top:8px;">
-            <label class="check-row">
-              <input id="newTogglePo" type="checkbox" onchange="toggleAdminPoCountry('new')" />
-              Add PO(s) (Optional)
-            </label>
-            <label class="check-row">
-              <input id="newToggleCountry" type="checkbox" onchange="toggleAdminPoCountry('new')" />
-              Add Country(s) (Optional)
-            </label>
+            <label class="check-row"><input id="newTogglePo" type="checkbox" onchange="toggleAdminPoCountry('new')" /> Add PO(s) (Optional)</label>
+            <label class="check-row"><input id="newToggleCountry" type="checkbox" onchange="toggleAdminPoCountry('new')" /> Add Country(s) (Optional)</label>
           </div>
           <div id="newPoCountryBox" class="optional-box hidden">
             <div class="grid">
-              <div id="newPoField" class="hidden">
-                <label class="lbl">PO No(s)</label>
-                <input id="newPo" placeholder="e.g. PO-4410, PO-4411" />
-              </div>
-              <div id="newCountryField" class="hidden">
-                <label class="lbl">Country(s)</label>
-                <input id="newCountry" list="countryList" placeholder="e.g. Germany, UK" />
-              </div>
+              <div id="newPoField" class="hidden"><label class="lbl">PO No(s)</label><input id="newPo" placeholder="e.g. PO-4410, PO-4411" /></div>
+              <div id="newCountryField" class="hidden"><label class="lbl">Country(s)</label><input id="newCountry" list="countryList" placeholder="e.g. Germany, UK" /></div>
             </div>
           </div>
           <div class="row-actions">
@@ -674,7 +662,7 @@
             <div><label class="lbl">Buyer</label><input id="editBuyer" placeholder="Buyer" /></div>
             <div><label class="lbl">Style</label><input id="editStyle" placeholder="Style" /></div>
             <div><label class="lbl">Order Qty</label><input id="editOrderQty" type="number" min="0" placeholder="Order Qty" /></div>
-            <div><label class="lbl">Colors (comma)</label><input id="editColors" placeholder="Black, Navy, Olive" /></div>
+            <div><label class="lbl">Colors (comma)</label><input id="editColors" placeholder="001, Black, Navy" /></div>
             <div><label class="lbl">Sizes (comma)</label><input id="editSizes" placeholder="S, M, L, XL, XXL, 7XL" /></div>
           </div>
           <div style="margin-top:8px;">
@@ -694,7 +682,7 @@
           <div id="editOrderStatus" class="status"></div>
         </div>
 
-        <!-- Section 3: Color & Size Wise Order Quantity Matrix (Create / Modify) -->
+        <!-- Section 3: Color & Size Wise Order Quantity Matrix -->
         <div id="adminQtyPanel" class="sub-card hidden">
           <div class="sub-card-title">
             <span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg></span>
@@ -893,19 +881,8 @@
       "OT 4:00-5:00","OT 5:00-6:00","OT 6:00-7:00","OT 7:00-8:00","OT 8:00-9:00","OT 9:00-10:00"
     ];
     var SIZE_SORT_ORDER = {
-      "XXS": 1, "2XS": 1,
-      "XS": 2,
-      "S": 3, "SMALL": 3,
-      "M": 4, "MEDIUM": 4,
-      "L": 5, "LARGE": 5,
-      "XL": 6,
-      "XXL": 7, "2XL": 7,
-      "3XL": 8, "XXXL": 8,
-      "4XL": 9,
-      "5XL": 10,
-      "6XL": 11,
-      "7XL": 12,
-      "8XL": 13
+      "XXS": 1, "2XS": 1, "XS": 2, "S": 3, "SMALL": 3, "M": 4, "MEDIUM": 4, "L": 5, "LARGE": 5,
+      "XL": 6, "XXL": 7, "2XL": 7, "3XL": 8, "XXXL": 8, "4XL": 9, "5XL": 10, "6XL": 11, "7XL": 12, "8XL": 13
     };
 
     var state = {
@@ -920,8 +897,31 @@
     var lockedError = { entryStatus: false, newOrderStatus: false, editOrderStatus: false, qtyMatrixStatus: false, reportStatus: false, hourlyStatus: false, hourlyReportStatus: false };
     var toastTimer = null;
 
-    function cleanText(v) { return String(v == null ? "" : v).replace(/^\s+|\s+$/g, ""); }
-    function cleanCsvText(v) { return String(v == null ? "" : v).split(",").map(function (x) { return cleanText(x); }).filter(Boolean).join(", "); }
+    function cleanText(v) {
+      if (v === null || v === undefined) return "";
+      if (typeof v === "number") return String(v);
+      return String(v).replace(/^\s+|\s+$/g, "").replace(/^'+/, "");
+    }
+    function normalizeColorText(v) {
+      var s = cleanText(v);
+      if (!s) return "";
+      if (/^\d+$/.test(s) && s.length < 3) {
+        return s.padStart(3, "0");
+      }
+      return s;
+    }
+    function colorKey(v) {
+      var s = cleanText(v).toLowerCase();
+      if (!s) return "";
+      if (/^\d+$/.test(s)) return String(Number(s));
+      return s;
+    }
+    function cleanCsvText(v) {
+      return String(v == null ? "" : v).split(",").map(function (x) { return cleanText(x); }).filter(Boolean).join(", ");
+    }
+    function cleanColorCsvText(v) {
+      return String(v == null ? "" : v).split(",").map(function (x) { return normalizeColorText(x); }).filter(Boolean).join(", ");
+    }
     function splitCsvList(v) { return String(v == null ? "" : v).split(",").map(function (x) { return cleanText(x); }).filter(Boolean); }
     function parseQtyNum(v) {
       if (v === "" || v == null) return 0;
@@ -934,22 +934,16 @@
       return ((val / orderQty) * 100).toFixed(1) + "%";
     }
     function compareSizeOrder(a, b) {
-      var sa = cleanText(a).toUpperCase();
-      var sb = cleanText(b).toUpperCase();
+      var sa = cleanText(a).toUpperCase(), sb = cleanText(b).toUpperCase();
       if (sa === sb) return 0;
-
-      var ra = SIZE_SORT_ORDER[sa];
-      var rb = SIZE_SORT_ORDER[sb];
+      var ra = SIZE_SORT_ORDER[sa], rb = SIZE_SORT_ORDER[sb];
       if (ra !== undefined && rb !== undefined) return ra - rb;
       if (ra !== undefined) return -1;
       if (rb !== undefined) return 1;
-
-      var numA = sa.match(/^(\d+)\s*XL$/);
-      var numB = sb.match(/^(\d+)\s*XL$/);
+      var numA = sa.match(/^(\d+)\s*XL$/), numB = sb.match(/^(\d+)\s*XL$/);
       if (numA && numB) return Number(numA[1]) - Number(numB[1]);
       if (numA) return 1;
       if (numB) return -1;
-
       return sa.localeCompare(sb, undefined, { numeric: true, sensitivity: "base" });
     }
     function normalizeLineName(val) {
@@ -1012,7 +1006,7 @@
         Style: cleanText(r.Style || r.style || ""),
         PO: cleanCsvText(r.PO || r.Po || r.po || ""),
         Country: cleanCsvText(r.Country || r.country || ""),
-        Color: cleanText(r.Color || r.color || ""),
+        Color: normalizeColorText(r.Color || r.color || ""),
         Size: cleanText(r.Size || r.size || ""),
         Qty: parseQtyNum(rawQty)
       };
@@ -1021,12 +1015,12 @@
       var map = {};
       loadOrderQtyCache().concat(state.orderQtyRows || []).forEach(function (r) {
         var n = normalizeOrderQtyRow(r);
-        var k = [n.MasterNo, n.OrderNo, n.Style, n.Color, n.Size].map(function (x) { return x.toLowerCase(); }).join("|");
+        var k = [cleanText(n.MasterNo).toLowerCase(), cleanText(n.OrderNo).toLowerCase(), cleanText(n.Style).toLowerCase(), colorKey(n.Color), cleanText(n.Size).toLowerCase()].join("|");
         map[k] = n;
       });
       (newRows || []).forEach(function (r) {
         var n = normalizeOrderQtyRow(r);
-        var k = [n.MasterNo, n.OrderNo, n.Style, n.Color, n.Size].map(function (x) { return x.toLowerCase(); }).join("|");
+        var k = [cleanText(n.MasterNo).toLowerCase(), cleanText(n.OrderNo).toLowerCase(), cleanText(n.Style).toLowerCase(), colorKey(n.Color), cleanText(n.Size).toLowerCase()].join("|");
         map[k] = n;
       });
       var merged = Object.keys(map).map(function (k) { return map[k]; });
@@ -1185,8 +1179,7 @@
       document.getElementById("tabHourlyReport").className = isHourly ? "tab-btn hourly-tab active" : "tab-btn hourly-tab";
       document.getElementById("summaryReportPanel").className = isHourly ? "hidden" : "";
       document.getElementById("hourlyReportPanel").className = isHourly ? "" : "hidden";
-      var rBtn = document.getElementById("reportDetailToggleBtn");
-      var hBtn = document.getElementById("hourlyViewToggleBtn");
+      var rBtn = document.getElementById("reportDetailToggleBtn"), hBtn = document.getElementById("hourlyViewToggleBtn");
       rBtn.className = isHourly ? "btn ghost sm hidden" : "btn ghost sm";
       rBtn.textContent = "Mode: " + (state.shortReport ? "Short" : "Full");
       hBtn.className = isHourly ? "btn ghost sm" : "btn ghost sm hidden";
@@ -1216,8 +1209,7 @@
     }
 
     function toggleAdminPoCountry(prefix, showPo, showCountry) {
-      var chkPo = document.getElementById(prefix + "TogglePo");
-      var chkCountry = document.getElementById(prefix + "ToggleCountry");
+      var chkPo = document.getElementById(prefix + "TogglePo"), chkCountry = document.getElementById(prefix + "ToggleCountry");
       if (typeof showPo === "boolean") chkPo.checked = showPo;
       if (typeof showCountry === "boolean") chkCountry.checked = showCountry;
       document.getElementById(prefix + "PoField").className = chkPo.checked ? "" : "hidden";
@@ -1234,8 +1226,7 @@
         state.adminMode = sess.adminMode || "new";
         if (typeof sess.shortReport === "boolean") state.shortReport = sess.shortReport;
         state.reportExecuted = false; state.hourlyExecuted = false;
-        state.hourly = loadHourlyCache();
-        state.orderQtyRows = loadOrderQtyCache();
+        state.hourly = loadHourlyCache(); state.orderQtyRows = loadOrderQtyCache();
         if (state.activeView === "admin" && !state.isAdmin) state.activeView = "dashboard";
         lockedError = { entryStatus: false, newOrderStatus: false, editOrderStatus: false, qtyMatrixStatus: false, reportStatus: false, hourlyStatus: false, hourlyReportStatus: false };
         closePreview(); closeHourlyPreview(); applyLoggedInUi(sess.adminLine); renderActiveView(); syncData();
@@ -1275,12 +1266,11 @@
     }
 
     function sumMatrixOrderQty(orderNo, style, color, size) {
-      var qOrd = cleanText(orderNo).toLowerCase(), qSt = cleanText(style).toLowerCase(), qCo = cleanText(color).toLowerCase(), qSz = cleanText(size).toLowerCase();
-      var sum = 0;
+      var qOrd = cleanText(orderNo).toLowerCase(), qSt = cleanText(style).toLowerCase(), qCo = colorKey(color), qSz = cleanText(size).toLowerCase(), sum = 0;
       (state.orderQtyRows || []).forEach(function (r) {
         if (qOrd && cleanText(r.OrderNo).toLowerCase() !== qOrd) return;
         if (qSt && cleanText(r.Style).toLowerCase() !== qSt) return;
-        if (qCo && cleanText(r.Color).toLowerCase() !== qCo) return;
+        if (qCo && colorKey(r.Color) !== qCo) return;
         if (qSz && cleanText(r.Size).toLowerCase() !== qSz) return;
         sum += parseQtyNum(r.Qty);
       });
@@ -1293,26 +1283,18 @@
       var qOrd = cleanText(orderNo).toLowerCase(), qSt = cleanText(style).toLowerCase();
       for (var i = 0; i < state.orders.length; i++) {
         var item = state.orders[i];
-        if (qOrd && cleanText(item.OrderNo).toLowerCase() === qOrd && (!qSt || cleanText(item.Style).toLowerCase() === qSt)) {
-          return parseQtyNum(item.OrderQty);
-        }
+        if (qOrd && cleanText(item.OrderNo).toLowerCase() === qOrd && (!qSt || cleanText(item.Style).toLowerCase() === qSt)) return parseQtyNum(item.OrderQty);
       }
       return 0;
     }
 
     function sumEntriesForMeta(meta, entryType) {
       var map = getOrderMasterMap();
-      var targetMaster = cleanText(meta.masterNo).toLowerCase();
-      var targetOrder = cleanText(meta.orderNo).toLowerCase();
-      var targetStyle = cleanText(meta.style).toLowerCase();
-      var targetColor = cleanText(meta.color).toLowerCase();
-      var total = 0;
+      var targetMaster = cleanText(meta.masterNo).toLowerCase(), targetOrder = cleanText(meta.orderNo).toLowerCase();
+      var targetStyle = cleanText(meta.style).toLowerCase(), targetColor = colorKey(meta.color), total = 0;
       (state.entries || []).forEach(function (r) {
         if (cleanText(r.EntryType) !== entryType) return;
-        var rowMaster = resolveRowMasterNo(r, map).toLowerCase();
-        var rowOrder = cleanText(r.OrderNo).toLowerCase();
-        var rowStyle = cleanText(r.Style).toLowerCase();
-        var rowColor = cleanText(r.Color).toLowerCase();
+        var rowMaster = resolveRowMasterNo(r, map).toLowerCase(), rowOrder = cleanText(r.OrderNo).toLowerCase(), rowStyle = cleanText(r.Style).toLowerCase(), rowColor = colorKey(r.Color);
         if (targetMaster) { if (rowMaster !== targetMaster) return; }
         else if (targetOrder) { if (rowOrder !== targetOrder) return; }
         if (targetStyle && rowStyle !== targetStyle) return;
@@ -1327,32 +1309,23 @@
       var masterNo = cleanText(document.getElementById("entryMasterNo").value) || (o ? o.MasterNo : "");
       var orderNo = cleanText(document.getElementById("entryOrder").value) || (o ? o.OrderNo : "");
       var style = cleanText(document.getElementById("entryStyle").value) || (o ? o.Style : "");
-      var color = cleanText(document.getElementById("entryColor").value);
+      var color = normalizeColorText(document.getElementById("entryColor").value);
 
       var orderQty = getOrderQtyForSelection(orderNo, style, color);
       var meta = { masterNo: masterNo, orderNo: orderNo, style: style, color: color };
-      var sumIn = sumEntriesForMeta(meta, "Input");
-      var sumOut = sumEntriesForMeta(meta, "Output");
-      var sumIron = sumEntriesForMeta(meta, "Iron Pass");
+      var sumIn = sumEntriesForMeta(meta, "Input"), sumOut = sumEntriesForMeta(meta, "Output"), sumIron = sumEntriesForMeta(meta, "Iron Pass");
 
       document.getElementById("entryOrderQtyDisp").textContent = orderQty > 0 ? String(orderQty) : "-";
       document.getElementById("entryCumInputDisp").textContent = String(sumIn);
       document.getElementById("entryCumOutputDisp").textContent = String(sumOut);
       document.getElementById("entryCumIronDisp").textContent = String(sumIron);
       var balEl = document.getElementById("entryOrderBalDisp");
-      if (orderQty > 0) {
-        var rem = sumIn - orderQty;
-        balEl.textContent = fmtSigned(rem);
-        balEl.className = rem < 0 ? "neg" : (rem === 0 ? "pos" : "");
-      } else {
-        balEl.textContent = "-";
-        balEl.className = "";
-      }
+      if (orderQty > 0) { var rem = sumIn - orderQty; balEl.textContent = fmtSigned(rem); balEl.className = rem < 0 ? "neg" : (rem === 0 ? "pos" : ""); }
+      else { balEl.textContent = "-"; balEl.className = ""; }
     }
 
     function showNotice(msg, kind) {
-      var el = document.getElementById("liveNotice");
-      if (!el) return;
+      var el = document.getElementById("liveNotice"); if (!el) return;
       if (!state.user || !msg) { el.className = "notice-banner hidden"; el.textContent = ""; return; }
       el.textContent = msg; el.className = "notice-banner" + (kind === "err" ? " err" : (kind === "ok" ? " ok" : ""));
     }
@@ -1389,8 +1362,7 @@
       document.body.classList.remove("viewer-only");
       state.user = null; state.isAdmin = false; state.isViewer = false; state.activeView = "dashboard"; state.reportExecuted = false; state.hourlyExecuted = false;
       state.orders = []; state.entries = []; state.pendingRows = []; state.pendingHourlyRow = null;
-      document.getElementById("reportBody").innerHTML = ""; document.getElementById("hourlyReportBody").innerHTML = "";
-      document.getElementById("reportKpiStrip").innerHTML = "";
+      document.getElementById("reportBody").innerHTML = ""; document.getElementById("hourlyReportBody").innerHTML = ""; document.getElementById("reportKpiStrip").innerHTML = "";
       syncReportVisibility(); syncHourlyReportVisibility();
       document.getElementById("userBadge").textContent = "Locked"; document.getElementById("logoutBtn").className = "btn ghost sm hidden";
       closePreview(); closeHourlyPreview(); renderActiveView();
@@ -1402,7 +1374,7 @@
         Buyer: cleanText(o.Buyer || o.buyer), Style: cleanText(o.Style || o.style),
         OrderQty: parseQtyNum(o.OrderQty != null ? o.OrderQty : (o.orderQty != null ? o.orderQty : (o.Order_Qty || o.Qty))),
         PO: cleanCsvText(o.PO || o.po || o.Po), Country: cleanCsvText(o.Country || o.country),
-        Colors: cleanCsvText(o.Colors || o.colors), Sizes: cleanCsvText(o.Sizes || o.sizes)
+        Colors: cleanColorCsvText(o.Colors || o.colors), Sizes: cleanCsvText(o.Sizes || o.sizes)
       };
     }
 
@@ -1414,15 +1386,12 @@
         .then(function (res) { return res.json(); })
         .then(function (data) {
           state.orders = (Array.isArray(data.orders) ? data.orders : []).map(normalizeOrder);
-          state.entries = Array.isArray(data.entries) ? data.entries : [];
-          var serverOrderQty = Array.isArray(data.orderQty) ? data.orderQty
-            : (Array.isArray(data.order_qty) ? data.order_qty : (Array.isArray(data.OrderQty) ? data.OrderQty : null));
-          if (serverOrderQty !== null) {
-            state.orderQtyRows = serverOrderQty.map(normalizeOrderQtyRow);
-            saveOrderQtyCache(state.orderQtyRows);
-          } else {
-            state.orderQtyRows = loadOrderQtyCache();
-          }
+          state.entries = (Array.isArray(data.entries) ? data.entries : []).map(function (r) {
+            return Object.assign({}, r, { Color: normalizeColorText(r.Color || r.color) });
+          });
+          var serverOrderQty = Array.isArray(data.orderQty) ? data.orderQty : (Array.isArray(data.order_qty) ? data.order_qty : (Array.isArray(data.OrderQty) ? data.OrderQty : null));
+          if (serverOrderQty !== null) { state.orderQtyRows = serverOrderQty.map(normalizeOrderQtyRow); saveOrderQtyCache(state.orderQtyRows); }
+          else { state.orderQtyRows = loadOrderQtyCache(); }
           var serverHourly = Array.isArray(data.hourly) ? data.hourly : (Array.isArray(data.hourlyEntries) ? data.hourlyEntries : null);
           if (serverHourly) state.hourly = replaceHourlyFromServer(serverHourly);
           populateOrders(); populateReportFilters(); renderHourlyRecentTable(); refreshOrderQtyStrip();
@@ -1439,10 +1408,8 @@
     }
 
     function populateOrders() {
-      var mList = document.getElementById("masterList"), oList = document.getElementById("orderList"), sList = document.getElementById("styleList");
-      var adminMList = document.getElementById("adminMasterList");
-      mList.innerHTML = ""; oList.innerHTML = ""; sList.innerHTML = "";
-      if (adminMList) adminMList.innerHTML = "";
+      var mList = document.getElementById("masterList"), oList = document.getElementById("orderList"), sList = document.getElementById("styleList"), adminMList = document.getElementById("adminMasterList");
+      mList.innerHTML = ""; oList.innerHTML = ""; sList.innerHTML = ""; if (adminMList) adminMList.innerHTML = "";
       if (!state.orders.length) { clearEntrySelection(); return; }
       var seenM = {}, seenO = {}, seenS = {};
       for (var i = 0; i < state.orders.length; i++) {
@@ -1459,222 +1426,134 @@
       else clearEntrySelection();
     }
 
-    /* Admin: Order Qty Matrix (Color x Size Create / Modify) */
     function onQtyMasterLookup() {
-      var q = cleanText(document.getElementById("qtyMasterLookup").value).toLowerCase();
-      var wrap = document.getElementById("qtyStyleMatchWrap"), sel = document.getElementById("qtyStyleMatchSelect");
+      var q = cleanText(document.getElementById("qtyMasterLookup").value).toLowerCase(), wrap = document.getElementById("qtyStyleMatchWrap"), sel = document.getElementById("qtyStyleMatchSelect");
       if (!q) { wrap.className = "hidden"; sel.innerHTML = ""; return; }
       var matches = state.orders.filter(function (o) { return cleanText(o.MasterNo).toLowerCase() === q; });
       if (!matches.length) { wrap.className = "hidden"; sel.innerHTML = ""; return; }
-      sel.innerHTML = matches.map(function (o, i) {
-        return '<option value="' + i + '">' + (o.OrderNo || "-") + (o.Style ? " — " + o.Style : "") + '</option>';
-      }).join("");
+      sel.innerHTML = matches.map(function (o, i) { return '<option value="' + i + '">' + (o.OrderNo || "-") + (o.Style ? " — " + o.Style : "") + '</option>'; }).join("");
       wrap.className = matches.length > 1 ? "" : "hidden";
-      state._qtyMatches = matches;
-      renderOrderQtyMatrix(matches[0]);
+      state._qtyMatches = matches; renderOrderQtyMatrix(matches[0]);
     }
-    function onQtyStyleMatchChange() {
-      var idx = Number(document.getElementById("qtyStyleMatchSelect").value);
-      if (state._qtyMatches && state._qtyMatches[idx]) renderOrderQtyMatrix(state._qtyMatches[idx]);
-    }
+    function onQtyStyleMatchChange() { var idx = Number(document.getElementById("qtyStyleMatchSelect").value); if (state._qtyMatches && state._qtyMatches[idx]) renderOrderQtyMatrix(state._qtyMatches[idx]); }
     function renderOrderQtyMatrix(o) {
       state.qtyOrderObj = o;
-      document.getElementById("qtyOrderNo").value = o.OrderNo || "";
-      document.getElementById("qtyBuyer").value = o.Buyer || "";
-      document.getElementById("qtyStyle").value = o.Style || "";
-      document.getElementById("qtyPo").value = o.PO || "";
-      document.getElementById("qtyCountry").value = o.Country || "";
-
-      var colors = splitCsvList(o.Colors || "Default");
-      var sizes = splitCsvList(o.Sizes || "S, M, L, XL");
-      var exactMap = {}, masterMap = {};
-      var mKey = cleanText(o.MasterNo).toLowerCase();
-      var oKey = cleanText(o.OrderNo).toLowerCase();
-      var sKey = cleanText(o.Style).toLowerCase();
-
+      document.getElementById("qtyOrderNo").value = o.OrderNo || ""; document.getElementById("qtyBuyer").value = o.Buyer || "";
+      document.getElementById("qtyStyle").value = o.Style || ""; document.getElementById("qtyPo").value = o.PO || ""; document.getElementById("qtyCountry").value = o.Country || "";
+      var colors = splitCsvList(o.Colors || "Default").map(normalizeColorText), sizes = splitCsvList(o.Sizes || "S, M, L, XL");
+      var exactMap = {}, masterMap = {}, mKey = cleanText(o.MasterNo).toLowerCase(), oKey = cleanText(o.OrderNo).toLowerCase(), sKey = cleanText(o.Style).toLowerCase();
       (state.orderQtyRows || []).forEach(function (r) {
-        var csKey = cleanText(r.Color).toLowerCase() + "|" + cleanText(r.Size).toLowerCase();
-        var rM = cleanText(r.MasterNo).toLowerCase();
-        var rO = cleanText(r.OrderNo).toLowerCase();
-        var rS = cleanText(r.Style).toLowerCase();
-        if (mKey && rM === mKey) {
-          masterMap[csKey] = parseQtyNum(r.Qty);
-          if ((!oKey || rO === oKey) && (!sKey || rS === sKey)) {
-            exactMap[csKey] = parseQtyNum(r.Qty);
-          }
-        } else if (oKey && rO === oKey && (!sKey || rS === sKey)) {
-          exactMap[csKey] = parseQtyNum(r.Qty);
-        }
+        var csKey = colorKey(r.Color) + "|" + cleanText(r.Size).toLowerCase(), rM = cleanText(r.MasterNo).toLowerCase(), rO = cleanText(r.OrderNo).toLowerCase(), rS = cleanText(r.Style).toLowerCase();
+        if (mKey && rM === mKey) { masterMap[csKey] = parseQtyNum(r.Qty); if ((!oKey || rO === oKey) && (!sKey || rS === sKey)) exactMap[csKey] = parseQtyNum(r.Qty); }
+        else if (oKey && rO === oKey && (!sKey || rS === sKey)) exactMap[csKey] = parseQtyNum(r.Qty);
       });
-
-      document.getElementById("qtyMatrixHead").innerHTML =
-        '<tr><th class="sticky-col">Color</th>' + sizes.map(function (s) { return '<th>' + s + '</th>'; }).join("") + '<th>Row Total</th></tr>';
-
+      document.getElementById("qtyMatrixHead").innerHTML = '<tr><th class="sticky-col">Color</th>' + sizes.map(function (s) { return '<th>' + s + '</th>'; }).join("") + '<th>Row Total</th></tr>';
       var bodyHtml = "";
       colors.forEach(function (c) {
         bodyHtml += '<tr><td class="sticky-col"><strong>' + c + '</strong></td>';
         sizes.forEach(function (s) {
-          var csKey = c.toLowerCase() + "|" + s.toLowerCase();
-          var v = exactMap[csKey] != null ? exactMap[csKey] : (masterMap[csKey] || 0);
+          var csKey = colorKey(c) + "|" + cleanText(s).toLowerCase(), v = exactMap[csKey] != null ? exactMap[csKey] : (masterMap[csKey] || 0);
           bodyHtml += '<td><input class="matrix-inp" type="number" min="0" data-color="' + c.replace(/"/g, "&quot;") + '" data-size="' + s.replace(/"/g, "&quot;") + '" value="' + (v || "") + '" placeholder="0" oninput="updateQtyMatrixTotal()" /></td>';
         });
         bodyHtml += '<td class="qty-row-total"><strong>0</strong></td></tr>';
       });
-      document.getElementById("qtyMatrixBody").innerHTML = bodyHtml;
-      updateQtyMatrixTotal();
+      document.getElementById("qtyMatrixBody").innerHTML = bodyHtml; updateQtyMatrixTotal();
     }
     function updateQtyMatrixTotal() {
-      var rows = document.querySelectorAll("#qtyMatrixBody tr"), grand = 0;
-      rows.forEach(function (tr) {
-        var rSum = 0;
-        tr.querySelectorAll("input.matrix-inp").forEach(function (inp) { rSum += parseQtyNum(inp.value); });
-        var cell = tr.querySelector(".qty-row-total strong");
-        if (cell) cell.textContent = String(rSum);
-        grand += rSum;
+      var grand = 0;
+      document.querySelectorAll("#qtyMatrixBody tr").forEach(function (tr) {
+        var rSum = 0; tr.querySelectorAll("input.matrix-inp").forEach(function (inp) { rSum += parseQtyNum(inp.value); });
+        var cell = tr.querySelector(".qty-row-total strong"); if (cell) cell.textContent = String(rSum); grand += rSum;
       });
       document.getElementById("qtyMatrixTotal").textContent = String(grand);
     }
     function clearOrderQtyMatrix() {
       state.qtyOrderObj = null;
       ["qtyMasterLookup","qtyOrderNo","qtyBuyer","qtyStyle","qtyPo","qtyCountry"].forEach(function (id) { document.getElementById(id).value = ""; });
-      document.getElementById("qtyMatrixHead").innerHTML = "";
-      document.getElementById("qtyMatrixBody").innerHTML = "";
-      document.getElementById("qtyMatrixTotal").textContent = "0";
+      document.getElementById("qtyMatrixHead").innerHTML = ""; document.getElementById("qtyMatrixBody").innerHTML = ""; document.getElementById("qtyMatrixTotal").textContent = "0";
       lockedError.qtyMatrixStatus = false; setStatus("qtyMatrixStatus", "", false);
     }
     function saveOrderQtyMatrix() {
       if (!state.isAdmin || !state.qtyOrderObj) { setStatus("qtyMatrixStatus", "আগে Master Order No সিলেক্ট করুন।", true); return; }
-      var o = state.qtyOrderObj;
-      var po = cleanCsvText(document.getElementById("qtyPo").value);
-      var country = cleanCsvText(document.getElementById("qtyCountry").value);
-      var rows = [];
+      var o = state.qtyOrderObj, po = cleanCsvText(document.getElementById("qtyPo").value), country = cleanCsvText(document.getElementById("qtyCountry").value), rows = [];
       document.querySelectorAll("#qtyMatrixBody input.matrix-inp").forEach(function (inp) {
-        rows.push({
-          masterNo: o.MasterNo, orderNo: o.OrderNo, buyer: o.Buyer, style: o.Style,
-          po: po, country: country, color: inp.getAttribute("data-color"), size: inp.getAttribute("data-size"),
-          qty: parseQtyNum(inp.value), user: state.user
-        });
+        var col = normalizeColorText(inp.getAttribute("data-color"));
+        rows.push({ masterNo: o.MasterNo, orderNo: o.OrderNo, buyer: o.Buyer, style: o.Style, po: po, country: country, color: col, colorText: /^\d+$/.test(col) ? "'" + col : col, size: inp.getAttribute("data-size"), qty: parseQtyNum(inp.value), user: state.user });
       });
-      state.orderQtyRows = mergeOrderQtyCache(rows.map(function (r) {
-        return { MasterNo: r.masterNo, OrderNo: r.orderNo, Buyer: r.buyer, Style: r.style, PO: r.po, Country: r.country, Color: r.color, Size: r.size, Qty: r.qty };
-      }));
-      refreshOrderQtyStrip();
-      lockedError.qtyMatrixStatus = false;
-      setStatus("qtyMatrixStatus", "Saving Order Qty matrix...", false);
-      postToSheet({ action: "saveOrderQty", rows: rows }, function () {
-        notify("Order Qty matrix saved & updated!", "ok");
-        setStatus("qtyMatrixStatus", "Saved " + rows.length + " color-size quantities.", false);
-        setTimeout(syncData, 2500);
-      }, "qtyMatrixStatus");
+      state.orderQtyRows = mergeOrderQtyCache(rows.map(function (r) { return { MasterNo: r.masterNo, OrderNo: r.orderNo, Buyer: r.buyer, Style: r.style, PO: r.po, Country: r.country, Color: r.color, Size: r.size, Qty: r.qty }; }));
+      refreshOrderQtyStrip(); lockedError.qtyMatrixStatus = false; setStatus("qtyMatrixStatus", "Saving Order Qty matrix...", false);
+      postToSheet({ action: "saveOrderQty", rows: rows }, function () { notify("Order Qty matrix saved & updated!", "ok"); setStatus("qtyMatrixStatus", "Saved " + rows.length + " color-size quantities.", false); setTimeout(syncData, 2500); }, "qtyMatrixStatus");
     }
 
-    /* Admin: Unique MasterNo Check + New Order */
-    function isMasterNoDuplicate(masterNo) {
-      var q = cleanText(masterNo).toLowerCase();
-      if (!q) return false;
-      return (state.orders || []).some(function (o) { return cleanText(o.MasterNo).toLowerCase() === q; });
-    }
+    function isMasterNoDuplicate(masterNo) { var q = cleanText(masterNo).toLowerCase(); return q ? (state.orders || []).some(function (o) { return cleanText(o.MasterNo).toLowerCase() === q; }) : false; }
     function checkNewMasterAvailability() {
-      var val = cleanText(document.getElementById("newMasterNo").value);
-      var box = document.getElementById("newMasterStatus");
-      if (!box) return true;
+      var val = cleanText(document.getElementById("newMasterNo").value), box = document.getElementById("newMasterStatus"); if (!box) return true;
       if (!val) { box.textContent = ""; box.className = "status"; return true; }
       if (isMasterNoDuplicate(val)) { box.textContent = "Not Available — Already Existed"; box.className = "status err"; return false; }
       box.textContent = "Available"; box.className = "status ok"; return true;
     }
-    function clearNewOrderForm() {
-      ["newMasterNo","newOrderNo","newBuyer","newStyle","newOrderQty","newPo","newCountry","newColors","newSizes"].forEach(function (id) { document.getElementById(id).value = ""; });
-      toggleAdminPoCountry("new", false, false); checkNewMasterAvailability();
-    }
+    function clearNewOrderForm() { ["newMasterNo","newOrderNo","newBuyer","newStyle","newOrderQty","newPo","newCountry","newColors","newSizes"].forEach(function (id) { document.getElementById(id).value = ""; }); toggleAdminPoCountry("new", false, false); checkNewMasterAvailability(); }
     function submitNewOrder() {
       if (!state.isAdmin) return;
+      var colors = cleanColorCsvText(document.getElementById("newColors").value);
       var payload = {
-        action: "addOrder",
-        masterNo: cleanText(document.getElementById("newMasterNo").value),
-        orderNo: cleanText(document.getElementById("newOrderNo").value),
-        buyer: cleanText(document.getElementById("newBuyer").value),
-        style: cleanText(document.getElementById("newStyle").value),
+        action: "addOrder", masterNo: cleanText(document.getElementById("newMasterNo").value), orderNo: cleanText(document.getElementById("newOrderNo").value),
+        buyer: cleanText(document.getElementById("newBuyer").value), style: cleanText(document.getElementById("newStyle").value),
         orderQty: parseQtyNum(document.getElementById("newOrderQty").value),
         po: document.getElementById("newTogglePo").checked ? cleanCsvText(document.getElementById("newPo").value) : "",
         country: document.getElementById("newToggleCountry").checked ? cleanCsvText(document.getElementById("newCountry").value) : "",
-        colors: cleanCsvText(document.getElementById("newColors").value),
+        colors: colors, colorsText: splitCsvList(colors).map(function (c) { return /^\d+$/.test(c) ? "'" + c : c; }).join(", "),
         sizes: cleanCsvText(document.getElementById("newSizes").value)
       };
       if (!payload.masterNo) { setStatus("newOrderStatus", "Master Order No required.", true); checkNewMasterAvailability(); return; }
       if (!checkNewMasterAvailability()) { setStatus("newOrderStatus", "Not Available — Already Existed", true); return; }
       if (!payload.orderNo) { setStatus("newOrderStatus", "Order No required.", true); return; }
       lockedError.newOrderStatus = false; setStatus("newOrderStatus", "Saving new order...", false);
-      postToSheet(payload, function () {
-        notify("New order saved!", "ok"); setStatus("newOrderStatus", "New order saved.", false);
-        clearNewOrderForm(); setTimeout(syncData, 3500);
-      }, "newOrderStatus");
+      postToSheet(payload, function () { notify("New order saved!", "ok"); setStatus("newOrderStatus", "New order saved.", false); clearNewOrderForm(); setTimeout(syncData, 3500); }, "newOrderStatus");
     }
 
-    /* Admin: Edit Existing Order by Master Order No */
     function fillEditFormFromOrder(o) {
       if (!o) return;
       state.editSnapshot = { MasterNo: o.MasterNo, OrderNo: o.OrderNo, Style: o.Style };
-      document.getElementById("editMasterNo").value = o.MasterNo || "";
-      document.getElementById("editOrderNo").value = o.OrderNo || "";
-      document.getElementById("editBuyer").value = o.Buyer || "";
-      document.getElementById("editStyle").value = o.Style || "";
+      document.getElementById("editMasterNo").value = o.MasterNo || ""; document.getElementById("editOrderNo").value = o.OrderNo || "";
+      document.getElementById("editBuyer").value = o.Buyer || ""; document.getElementById("editStyle").value = o.Style || "";
       document.getElementById("editOrderQty").value = o.OrderQty ? String(o.OrderQty) : "";
-      document.getElementById("editPo").value = o.PO || "";
-      document.getElementById("editCountry").value = o.Country || "";
+      document.getElementById("editPo").value = o.PO || ""; document.getElementById("editCountry").value = o.Country || "";
       toggleAdminPoCountry("edit", !!o.PO, !!o.Country);
-      document.getElementById("editColors").value = o.Colors || "";
-      document.getElementById("editSizes").value = o.Sizes || "";
+      document.getElementById("editColors").value = o.Colors || ""; document.getElementById("editSizes").value = o.Sizes || "";
     }
     function onEditMasterLookup() {
-      var q = cleanText(document.getElementById("editMasterLookup").value).toLowerCase();
-      var matchWrap = document.getElementById("editStyleMatchWrap"), matchSel = document.getElementById("editStyleMatchSelect");
+      var q = cleanText(document.getElementById("editMasterLookup").value).toLowerCase(), matchWrap = document.getElementById("editStyleMatchWrap"), matchSel = document.getElementById("editStyleMatchSelect");
       if (!q) { matchWrap.className = "hidden"; matchSel.innerHTML = ""; return; }
       var matches = [];
       state.orders.forEach(function (o, idx) { if (cleanText(o.MasterNo).toLowerCase() === q) matches.push({ idx: idx, order: o }); });
       if (!matches.length) { matchWrap.className = "hidden"; matchSel.innerHTML = ""; return; }
-      matchSel.innerHTML = matches.map(function (m) {
-        var label = (m.order.OrderNo || "-") + (m.order.Style ? " — " + m.order.Style : "") + (m.order.Buyer ? " (" + m.order.Buyer + ")" : "");
-        return '<option value="' + m.idx + '">' + label.replace(/"/g, "&quot;") + '</option>';
-      }).join("");
+      matchSel.innerHTML = matches.map(function (m) { return '<option value="' + m.idx + '">' + ((m.order.OrderNo || "-") + (m.order.Style ? " — " + m.order.Style : "")).replace(/"/g, "&quot;") + '</option>'; }).join("");
       matchWrap.className = matches.length > 1 ? "" : "hidden";
-      fillEditFormFromOrder(matches[0].order);
-      lockedError.editOrderStatus = false; setStatus("editOrderStatus", "Loaded " + matches.length + " matching order(s) for Master No: " + matches[0].order.MasterNo, false);
+      fillEditFormFromOrder(matches[0].order); lockedError.editOrderStatus = false; setStatus("editOrderStatus", "Loaded " + matches.length + " matching order(s).", false);
     }
-    function onEditStyleMatchChange() {
-      var idx = Number(document.getElementById("editStyleMatchSelect").value);
-      if (!isNaN(idx) && state.orders[idx]) fillEditFormFromOrder(state.orders[idx]);
-    }
+    function onEditStyleMatchChange() { var idx = Number(document.getElementById("editStyleMatchSelect").value); if (!isNaN(idx) && state.orders[idx]) fillEditFormFromOrder(state.orders[idx]); }
     function clearEditOrderForm() {
-      state.editSnapshot = null;
-      document.getElementById("editMasterLookup").value = "";
-      document.getElementById("editStyleMatchWrap").className = "hidden";
-      document.getElementById("editStyleMatchSelect").innerHTML = "";
+      state.editSnapshot = null; document.getElementById("editMasterLookup").value = ""; document.getElementById("editStyleMatchWrap").className = "hidden"; document.getElementById("editStyleMatchSelect").innerHTML = "";
       ["editMasterNo","editOrderNo","editBuyer","editStyle","editOrderQty","editPo","editCountry","editColors","editSizes"].forEach(function (id) { document.getElementById(id).value = ""; });
       toggleAdminPoCountry("edit", false, false); lockedError.editOrderStatus = false; setStatus("editOrderStatus", "", false);
     }
     function submitEditOrder() {
       if (!state.isAdmin) return;
-      var prev = state.editSnapshot;
+      var prev = state.editSnapshot, colors = cleanColorCsvText(document.getElementById("editColors").value);
       var payload = {
-        action: "updateOrder",
-        masterNo: cleanText(document.getElementById("editMasterNo").value),
-        orderNo: cleanText(document.getElementById("editOrderNo").value),
-        prevOrderNo: prev ? prev.OrderNo : cleanText(document.getElementById("editOrderNo").value),
-        buyer: cleanText(document.getElementById("editBuyer").value),
-        style: cleanText(document.getElementById("editStyle").value),
-        prevStyle: prev ? prev.Style : cleanText(document.getElementById("editStyle").value),
+        action: "updateOrder", masterNo: cleanText(document.getElementById("editMasterNo").value), orderNo: cleanText(document.getElementById("editOrderNo").value),
+        prevOrderNo: prev ? prev.OrderNo : cleanText(document.getElementById("editOrderNo").value), buyer: cleanText(document.getElementById("editBuyer").value),
+        style: cleanText(document.getElementById("editStyle").value), prevStyle: prev ? prev.Style : cleanText(document.getElementById("editStyle").value),
         orderQty: parseQtyNum(document.getElementById("editOrderQty").value),
         po: document.getElementById("editTogglePo").checked ? cleanCsvText(document.getElementById("editPo").value) : "",
         country: document.getElementById("editToggleCountry").checked ? cleanCsvText(document.getElementById("editCountry").value) : "",
-        colors: cleanCsvText(document.getElementById("editColors").value),
+        colors: colors, colorsText: splitCsvList(colors).map(function (c) { return /^\d+$/.test(c) ? "'" + c : c; }).join(", "),
         sizes: cleanCsvText(document.getElementById("editSizes").value)
       };
       if (!payload.orderNo) { setStatus("editOrderStatus", "Order No required.", true); return; }
       lockedError.editOrderStatus = false; setStatus("editOrderStatus", "Updating order...", false);
-      postToSheet(payload, function () {
-        notify("Order updated!", "ok"); setStatus("editOrderStatus", "Order updated.", false);
-        setTimeout(syncData, 3500);
-      }, "editOrderStatus");
+      postToSheet(payload, function () { notify("Order updated!", "ok"); setStatus("editOrderStatus", "Order updated.", false); setTimeout(syncData, 3500); }, "editOrderStatus");
     }
 
     function updateEntryTotal() {
@@ -1683,9 +1562,9 @@
       document.getElementById("entryTotalQty").textContent = String(sum);
     }
     function renderColorAndSizeOptions(o, keep) {
-      var cSel = document.getElementById("entryColor"), prevC = keep ? cSel.value : "";
+      var cSel = document.getElementById("entryColor"), prevC = keep ? normalizeColorText(cSel.value) : "";
       var html = '<option value="">-- Select Color --</option>';
-      String(o.Colors || "Default").split(",").forEach(function (c) { var ct = cleanText(c); if (ct) html += "<option>" + ct + "</option>"; });
+      String(o.Colors || "Default").split(",").forEach(function (c) { var ct = normalizeColorText(c); if (ct) html += '<option value="' + ct.replace(/"/g, "&quot;") + '">' + ct + '</option>'; });
       cSel.innerHTML = html; cSel.value = prevC || "";
       var prevV = {};
       if (keep) document.querySelectorAll("#sizeInputs input[data-size]").forEach(function (inp) { prevV[inp.getAttribute("data-size")] = inp.value; });
@@ -1706,24 +1585,25 @@
     function onMasterNoChange() { var q = cleanText(document.getElementById("entryMasterNo").value).toLowerCase(); for (var i = 0; i < state.orders.length; i++) if (cleanText(state.orders[i].MasterNo).toLowerCase() === q) { applyOrderToEntry(i, false); return; } refreshOrderQtyStrip(); }
     function onOrderChange() { var q = cleanText(document.getElementById("entryOrder").value).toLowerCase(); for (var i = 0; i < state.orders.length; i++) if (cleanText(state.orders[i].OrderNo).toLowerCase() === q) { applyOrderToEntry(i, false); return; } refreshOrderQtyStrip(); }
     function onStyleInputChange() { var q = cleanText(document.getElementById("entryStyle").value).toLowerCase(); for (var i = 0; i < state.orders.length; i++) if (cleanText(state.orders[i].Style).toLowerCase() === q) { applyOrderToEntry(i, false); return; } refreshOrderQtyStrip(); }
-    function appendUniqueCsv(ex, item) { var list = String(ex || "").split(",").map(function (x) { return cleanText(x); }).filter(Boolean); if (!list.some(function (x) { return x.toLowerCase() === item.toLowerCase(); })) list.push(item); return list.join(", "); }
+    function appendUniqueCsv(ex, item) {
+      var list = String(ex || "").split(",").map(function (x) { return normalizeColorText(x); }).filter(Boolean);
+      if (!list.some(function (x) { return colorKey(x) === colorKey(item); })) list.push(normalizeColorText(item));
+      return list.join(", ");
+    }
 
     function postToSheet(payload, onDone, statusId) {
       if (state.isViewer) { notify("SFL আইডি শুধু রিপোর্ট দেখার জন্য", "err"); return; }
       var targetStatus = statusId || "entryStatus";
       fetch(API_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) })
         .then(function () { if (typeof onDone === "function") onDone(); })
-        .catch(function (err) {
-          lockedError[targetStatus] = false;
-          setStatus(targetStatus, "Request error: " + err.message, true);
-        });
+        .catch(function (err) { lockedError[targetStatus] = false; setStatus(targetStatus, "Request error: " + err.message, true); });
     }
     function pushOrderUpdate(o, prevMeta) {
       var meta = prevMeta || state.editSnapshot || null;
       postToSheet({ action: "updateOrder", masterNo: o.MasterNo, orderNo: o.OrderNo, prevOrderNo: (meta && meta.OrderNo) || o.OrderNo, buyer: o.Buyer, style: o.Style, prevStyle: (meta && meta.Style) || o.Style, orderQty: parseQtyNum(o.OrderQty), po: o.PO, country: o.Country, colors: o.Colors, sizes: o.Sizes });
     }
     function quickAddColor() {
-      var o = state.selectedOrderIdx >= 0 ? state.orders[state.selectedOrderIdx] : null, val = cleanText(document.getElementById("quickColorInp").value);
+      var o = state.selectedOrderIdx >= 0 ? state.orders[state.selectedOrderIdx] : null, val = normalizeColorText(document.getElementById("quickColorInp").value);
       if (!o || !val) return; var prev = { OrderNo: o.OrderNo, Style: o.Style }; o.Colors = appendUniqueCsv(o.Colors, val);
       renderColorAndSizeOptions(o, true); document.getElementById("entryColor").value = val; document.getElementById("quickColorInp").value = "";
       pushOrderUpdate(o, prev); notify("Color added: " + val, "ok"); setTimeout(syncData, 3500);
@@ -1754,7 +1634,6 @@
       document.getElementById("hourlyPreviewBody").innerHTML = "<tr><td>" + dt + "</td><td>" + entryTime + "</td><td>" + line + "</td><td>" + hour + "</td><td>" + target + "</td><td><strong>" + qty + "</strong></td><td class='" + cls + "'>" + fmtSigned(diff) + "</td></tr>";
       document.getElementById("hourlyPreviewModal").className = "modal-backdrop";
     }
-
     function confirmAndSubmitHourly() {
       if (!state.user || state.isViewer || !state.pendingHourlyRow) return;
       var row = Object.assign({}, state.pendingHourlyRow); closeHourlyPreview();
@@ -1762,12 +1641,9 @@
       if (state.activeView === "report" && state.reportTab === "hourly" && state.hourlyExecuted) renderHourlyReport();
       lockedError.hourlyStatus = false; setStatus("hourlyStatus", "Submitting " + row.Line + " (" + row.Hour + ")...", false);
       postToSheet({ action: "addHourly", row: row, rows: [row] }, function () {
-        notify("Hourly confirmed & saved at " + row.EntryTime, "ok");
-        document.getElementById("hourlyQty").value = ""; updateHourlyVariancePreview();
-        setTimeout(syncData, 2500);
+        notify("Hourly confirmed & saved at " + row.EntryTime, "ok"); document.getElementById("hourlyQty").value = ""; updateHourlyVariancePreview(); setTimeout(syncData, 2500);
       }, "hourlyStatus");
     }
-
     function renderHourlyRecentTable() {
       var body = document.getElementById("hourlyRecentBody"); if (!body) return;
       var dt = document.getElementById("hourlyFilterDate").value || document.getElementById("hourlyDate").value || todayIso();
@@ -1781,30 +1657,19 @@
 
     function syncHourlyReportVisibility() {
       var idle = document.getElementById("hourlyIdleBox"), wrap = document.getElementById("hourlyTableWrap"), kpi = document.getElementById("hourlyKpiStrip"), cards = document.getElementById("hourlyShiftCards");
-      if (!state.hourlyExecuted) {
-        idle.className = "report-idle-box"; wrap.className = "table-wrap hidden"; kpi.className = "kpi-strip hidden"; cards.className = "shift-cards hidden";
-      } else {
-        idle.className = "report-idle-box hidden"; kpi.className = "kpi-strip";
-        cards.className = state.hourlyShortMode ? "shift-cards" : "shift-cards hidden";
-        wrap.className = state.hourlyShortMode ? "table-wrap hidden" : "table-wrap";
-      }
+      if (!state.hourlyExecuted) { idle.className = "report-idle-box"; wrap.className = "table-wrap hidden"; kpi.className = "kpi-strip hidden"; cards.className = "shift-cards hidden"; }
+      else { idle.className = "report-idle-box hidden"; kpi.className = "kpi-strip"; cards.className = state.hourlyShortMode ? "shift-cards" : "shift-cards hidden"; wrap.className = state.hourlyShortMode ? "table-wrap hidden" : "table-wrap"; }
     }
     function onHourlyFilterChange() { if (state.hourlyExecuted) renderHourlyReport(); }
     function executeHourlyReport() {
       var dt = document.getElementById("hourlyFilterDate").value;
       if (!dt) { setStatus("hourlyReportStatus", "Please select a Date first.", true); return; }
-      state.hourlyExecuted = true; syncHourlyReportVisibility(); renderHourlyReport();
-      lockedError.hourlyReportStatus = false; setStatus("hourlyReportStatus", "Live hourly report for " + dt + ".", false);
+      state.hourlyExecuted = true; syncHourlyReportVisibility(); renderHourlyReport(); lockedError.hourlyReportStatus = false; setStatus("hourlyReportStatus", "Live hourly report for " + dt + ".", false);
     }
     function getFilteredHourlyRows() {
       var dt = document.getElementById("hourlyFilterDate").value, line = document.getElementById("hourlyFilterLine").value;
-      return state.hourly.filter(function (r) {
-        if (dt && r.Date !== dt) return false;
-        if (line && normalizeLineName(r.Line) !== line) return false;
-        return true;
-      });
+      return state.hourly.filter(function (r) { if (dt && r.Date !== dt) return false; if (line && normalizeLineName(r.Line) !== line) return false; return true; });
     }
-
     function renderHourlyReport() {
       if (!state.user || !state.hourlyExecuted) return;
       syncHourlyReportVisibility();
@@ -1814,28 +1679,21 @@
         var ln = normalizeLineName(r.Line) || "Other", hr = r.Hour || "7:00-8:00", et = extractEntryTime(r), t = Number(r.Target || 0), q = Number(r.Qty || 0);
         activeLines[ln] = 1;
         if (!lineMap[ln]) lineMap[ln] = { slots: {}, targetSum: 0, actualSum: 0, lastTime: "" };
-        lineMap[ln].slots[hr] = (lineMap[ln].slots[hr] || 0) + q;
-        lineMap[ln].targetSum += t; lineMap[ln].actualSum += q;
+        lineMap[ln].slots[hr] = (lineMap[ln].slots[hr] || 0) + q; lineMap[ln].targetSum += t; lineMap[ln].actualSum += q;
         if (et && et !== "-" && et > lineMap[ln].lastTime) lineMap[ln].lastTime = et;
         slotTotals[hr] = (slotTotals[hr] || 0) + q; grandTarget += t; grandActual += q;
       });
       var grandVar = grandActual - grandTarget;
-      document.getElementById("kpiHourlyTarget").textContent = String(grandTarget);
-      document.getElementById("kpiHourlyActual").textContent = String(grandActual);
+      document.getElementById("kpiHourlyTarget").textContent = String(grandTarget); document.getElementById("kpiHourlyActual").textContent = String(grandActual);
       var kVar = document.getElementById("kpiHourlyVar"); kVar.textContent = fmtSigned(grandVar); kVar.className = "k-val " + (grandVar < 0 ? "neg" : (grandVar > 0 ? "pos" : ""));
       document.getElementById("kpiHourlyLines").textContent = String(Object.keys(activeLines).length);
-
       var orderedLines = linesOrder.filter(function (l) { return !!lineMap[l]; }).concat(Object.keys(lineMap).filter(function (l) { return linesOrder.indexOf(l) === -1; }));
       var genSlots = HOUR_SLOTS.slice(0, 9), otSlots = HOUR_SLOTS.slice(9);
       document.getElementById("hourlyShiftCards").innerHTML = orderedLines.length ? orderedLines.map(function (ln) {
         var g = lineMap[ln], v = g.actualSum - g.targetSum, cls = v < 0 ? "neg" : (v > 0 ? "pos" : "");
-        return '<div class="shift-card"><h4>' + ln + ' • <span class="' + cls + '">Var ' + fmtSigned(v) + '</span></h4>' +
-          '<div style="font-size:12px;margin-bottom:6px;">Time: <strong>' + (g.lastTime || "-") + '</strong> | Target: <strong>' + g.targetSum + '</strong> | Achieve: <strong>' + g.actualSum + '</strong></div>' +
-          '<div class="slot-chips">' + genSlots.concat(otSlots).filter(function (h) { return g.slots[h]; }).map(function (h) { return '<span class="slot-chip">' + h + ': <strong>' + g.slots[h] + '</strong></span>'; }).join("") + '</div></div>';
+        return '<div class="shift-card"><h4>' + ln + ' • <span class="' + cls + '">Var ' + fmtSigned(v) + '</span></h4><div style="font-size:12px;margin-bottom:6px;">Time: <strong>' + (g.lastTime || "-") + '</strong> | Target: <strong>' + g.targetSum + '</strong> | Achieve: <strong>' + g.actualSum + '</strong></div><div class="slot-chips">' + genSlots.concat(otSlots).filter(function (h) { return g.slots[h]; }).map(function (h) { return '<span class="slot-chip">' + h + ': <strong>' + g.slots[h] + '</strong></span>'; }).join("") + '</div></div>';
       }).join("") : '<div class="shift-card">No hourly entries for selected filter.</div>';
-
-      var headHtml = '<tr><th class="sticky-col">Line</th><th>Entry Time</th>' + HOUR_SLOTS.map(function (h) { return "<th>" + h + "</th>"; }).join("") + "<th>Target</th><th>Achieve</th><th>Variance</th></tr>";
-      document.getElementById("hourlyReportHead").innerHTML = headHtml;
+      document.getElementById("hourlyReportHead").innerHTML = '<tr><th class="sticky-col">Line</th><th>Entry Time</th>' + HOUR_SLOTS.map(function (h) { return "<th>" + h + "</th>"; }).join("") + "<th>Target</th><th>Achieve</th><th>Variance</th></tr>";
       if (!orderedLines.length) { document.getElementById("hourlyReportBody").innerHTML = '<tr><td colspan="' + (HOUR_SLOTS.length + 5) + '">No hourly entries for selected filter.</td></tr>'; return; }
       var bodyHtml = '<tbody class="group-block">';
       orderedLines.forEach(function (ln) {
@@ -1845,7 +1703,6 @@
       bodyHtml += '<tr class="bal-row"><td class="sticky-col" colspan="2"><strong>Grand Total</strong></td>' + HOUR_SLOTS.map(function (h) { return "<td><strong>" + (slotTotals[h] || 0) + "</strong></td>"; }).join("") + "<td><strong>" + grandTarget + "</strong></td><td><strong>" + grandActual + "</strong></td><td class='" + (grandVar < 0 ? "neg" : (grandVar > 0 ? "pos" : "")) + "'><strong>" + fmtSigned(grandVar) + "</strong></td></tr></tbody>";
       document.getElementById("hourlyReportBody").innerHTML = bodyHtml;
     }
-
     function printHourlyReport() {
       if (!state.user || !state.hourlyExecuted) { notify("আগে Date সিলেক্ট করে Execute Hourly Report চাপুন", "err"); return; }
       var prev = state.hourlyShortMode; state.hourlyShortMode = false; renderHourlyReport();
@@ -1867,58 +1724,23 @@
     }
 
     function getCumulativeQtyByKey(matchMeta, entryType) {
-      var map = getOrderMasterMap();
-      var targetMaster = cleanText(matchMeta.masterNo).toLowerCase();
-      var targetOrder = cleanText(matchMeta.orderNo).toLowerCase();
-      var targetStyle = cleanText(matchMeta.style).toLowerCase();
-      var targetColor = cleanText(matchMeta.color).toLowerCase();
-      var sumBySize = {};
-
+      var map = getOrderMasterMap(), targetMaster = cleanText(matchMeta.masterNo).toLowerCase(), targetOrder = cleanText(matchMeta.orderNo).toLowerCase(), targetStyle = cleanText(matchMeta.style).toLowerCase(), targetColor = colorKey(matchMeta.color), sumBySize = {};
       (state.entries || []).forEach(function (r) {
         if (cleanText(r.EntryType) !== entryType) return;
-
-        var rowMaster = resolveRowMasterNo(r, map).toLowerCase();
-        var rowOrder = cleanText(r.OrderNo).toLowerCase();
-        var rowStyle = cleanText(r.Style).toLowerCase();
-        var rowColor = cleanText(r.Color).toLowerCase();
-
-        if (targetMaster) {
-          if (rowMaster !== targetMaster) return;
-        } else if (targetOrder) {
-          if (rowOrder !== targetOrder) return;
-        }
-
-        if (targetStyle && rowStyle !== targetStyle) return;
-        if (targetColor && rowColor !== targetColor) return;
-
-        var sz = cleanText(r.Size) || "Other";
-        sumBySize[sz] = (sumBySize[sz] || 0) + parseQtyNum(r.Qty);
+        var rowMaster = resolveRowMasterNo(r, map).toLowerCase(), rowOrder = cleanText(r.OrderNo).toLowerCase(), rowStyle = cleanText(r.Style).toLowerCase(), rowColor = colorKey(r.Color);
+        if (targetMaster) { if (rowMaster !== targetMaster) return; } else if (targetOrder) { if (rowOrder !== targetOrder) return; }
+        if (targetStyle && rowStyle !== targetStyle) return; if (targetColor && rowColor !== targetColor) return;
+        var sz = cleanText(r.Size) || "Other"; sumBySize[sz] = (sumBySize[sz] || 0) + parseQtyNum(r.Qty);
       });
       return sumBySize;
     }
-
     function validateAgainstInputCap(entryType, meta, rows) {
       if (entryType !== "Output" && entryType !== "Iron Pass") return { ok: true, errors: [] };
-
-      var inputMap = getCumulativeQtyByKey(meta, "Input");
-      var existingMap = getCumulativeQtyByKey(meta, entryType);
-      var outputMap = entryType === "Iron Pass" ? getCumulativeQtyByKey(meta, "Output") : null;
-      var errors = [];
-
+      var inputMap = getCumulativeQtyByKey(meta, "Input"), existingMap = getCumulativeQtyByKey(meta, entryType), outputMap = entryType === "Iron Pass" ? getCumulativeQtyByKey(meta, "Output") : null, errors = [];
       rows.forEach(function (row) {
-        var sz = cleanText(row.size) || "Other";
-        var inputQty = inputMap[sz] || 0;
-        var prevQty = existingMap[sz] || 0;
-        var nextTotal = prevQty + parseQtyNum(row.qty);
-
-        if (nextTotal > inputQty) {
-          var excess = nextTotal - inputQty;
-          errors.push("Size " + sz + ": Total Input " + inputQty + ", আগের " + entryType + " " + prevQty + ", নতুন " + row.qty + " → মোট " + nextTotal + " (Excess: +" + excess + ")");
-        } else if (outputMap && nextTotal > (outputMap[sz] || 0)) {
-          var outQty = outputMap[sz] || 0;
-          var excessOut = nextTotal - outQty;
-          errors.push("Size " + sz + ": Total Output " + outQty + ", আগের Iron Pass " + prevQty + ", নতুন " + row.qty + " → মোট " + nextTotal + " (Excess: +" + excessOut + ")");
-        }
+        var sz = cleanText(row.size) || "Other", inputQty = inputMap[sz] || 0, prevQty = existingMap[sz] || 0, nextTotal = prevQty + parseQtyNum(row.qty);
+        if (nextTotal > inputQty) errors.push("Size " + sz + ": Total Input " + inputQty + ", আগের " + entryType + " " + prevQty + ", নতুন " + row.qty + " → মোট " + nextTotal + " (Excess: +" + (nextTotal - inputQty) + ")");
+        else if (outputMap && nextTotal > (outputMap[sz] || 0)) { var outQty = outputMap[sz] || 0; errors.push("Size " + sz + ": Total Output " + outQty + ", আগের Iron Pass " + prevQty + ", নতুন " + row.qty + " → মোট " + nextTotal + " (Excess: +" + (nextTotal - outQty) + ")"); }
       });
       return { ok: errors.length === 0, errors: errors };
     }
@@ -1926,26 +1748,24 @@
     function openPreview() {
       if (!state.user || state.isViewer) return;
       var o = state.selectedOrderIdx >= 0 ? state.orders[state.selectedOrderIdx] : null;
-      var masterNo = cleanText(document.getElementById("entryMasterNo").value) || (o ? o.MasterNo : "");
-      var orderNo = cleanText(document.getElementById("entryOrder").value) || (o ? o.OrderNo : "");
-      var buyer = cleanText(document.getElementById("entryBuyer").value) || (o ? o.Buyer : "");
-      var style = cleanText(document.getElementById("entryStyle").value) || (o ? o.Style : "");
+      var masterNo = cleanText(document.getElementById("entryMasterNo").value) || (o ? o.MasterNo : ""), orderNo = cleanText(document.getElementById("entryOrder").value) || (o ? o.OrderNo : "");
+      var buyer = cleanText(document.getElementById("entryBuyer").value) || (o ? o.Buyer : ""), style = cleanText(document.getElementById("entryStyle").value) || (o ? o.Style : "");
       if (!orderNo || !style) { setStatus("entryStatus", "Select Master No / Order & Style first.", true); return; }
-      var color = document.getElementById("entryColor").value; if (!color) { setStatus("entryStatus", "Select Color.", true); return; }
+      var color = normalizeColorText(document.getElementById("entryColor").value); if (!color) { setStatus("entryStatus", "Select Color.", true); return; }
       var line = state.isAdmin ? normalizeLineName(document.getElementById("adminLineSelect").value) : (USER_LINE_MAP[state.user] || normalizeLineName(state.user));
       var po = getEntryPoValue(), country = getEntryCountryValue();
       if (state.currentOrderPoRequired && !po) { setStatus("entryStatus", "PO is mandatory for this order.", true); return; }
-      var orderQty = getOrderQtyForSelection(orderNo, style, color);
-      var inputs = document.querySelectorAll("#sizeInputs input[data-size]"), rows = [], totalQty = 0;
-      for (var i = 0; i < inputs.length; i++) { var q = Number(inputs[i].value || 0); if (q > 0) { totalQty += q; rows.push({ entryType: state.entryType, line: line, masterNo: masterNo, orderNo: orderNo, buyer: buyer, style: style, orderQty: orderQty, po: po, country: country, color: color, size: inputs[i].getAttribute("data-size"), qty: q, user: state.user }); } }
+      var orderQty = getOrderQtyForSelection(orderNo, style, color), inputs = document.querySelectorAll("#sizeInputs input[data-size]"), rows = [], totalQty = 0;
+      for (var i = 0; i < inputs.length; i++) {
+        var q = Number(inputs[i].value || 0);
+        if (q > 0) {
+          totalQty += q;
+          rows.push({ entryType: state.entryType, line: line, masterNo: masterNo, orderNo: orderNo, buyer: buyer, style: style, orderQty: orderQty, po: po, country: country, color: color, colorText: /^\d+$/.test(color) ? "'" + color : color, size: inputs[i].getAttribute("data-size"), qty: q, user: state.user });
+        }
+      }
       if (!rows.length) { setStatus("entryStatus", "Enter qty > 0 in at least one size.", true); return; }
       var capCheck = validateAgainstInputCap(state.entryType, { masterNo: masterNo, line: line, orderNo: orderNo, style: style, color: color }, rows);
-      if (!capCheck.ok) {
-        var detail = capCheck.errors.join("\n• ");
-        setStatus("entryStatus", state.entryType + " পোস্ট ব্লকড (Excess):\n• " + detail, true);
-        alert(state.entryType + " এর পরিমাণ Total Input সীমার বেশি (Excess) হতে পারবে না:\n• " + detail);
-        return;
-      }
+      if (!capCheck.ok) { var detail = capCheck.errors.join("\n• "); setStatus("entryStatus", state.entryType + " পোস্ট ব্লকড (Excess):\n• " + detail, true); alert(state.entryType + " এর পরিমাণ Total Input সীমার বেশি (Excess) হতে পারবে না:\n• " + detail); return; }
       state.pendingRows = rows;
       document.getElementById("previewMeta").innerHTML = "<strong>Type:</strong> " + state.entryType + " | <strong>Line:</strong> " + line + " | <strong>Master:</strong> " + (masterNo || "-") + " | <strong>Order:</strong> " + orderNo + (orderQty > 0 ? " | <strong>Order Qty:</strong> " + orderQty : "") + " | <strong>Buyer:</strong> " + buyer + " | <strong>Style:</strong> " + style + (po ? " | <strong>PO:</strong> " + po : "") + (country ? " | <strong>Country:</strong> " + country : "") + " | <strong>Color:</strong> " + color + " | <strong>Total Qty:</strong> " + totalQty;
       document.getElementById("previewBody").innerHTML = rows.map(function (row, r) { return "<tr><td>" + (r + 1) + "</td><td>" + row.color + "</td><td>" + row.size + "</td><td><strong>" + row.qty + "</strong></td></tr>"; }).join("") + '<tr><td colspan="3"><strong>Total</strong></td><td><strong>' + totalQty + '</strong></td></tr>';
@@ -1981,18 +1801,15 @@
       var masters = {}, buyers = {}, styles = {}, pos = {}, countries = {}, colors = {}, orders = {}, users = {};
       state.orders.forEach(function (o) { if (o.MasterNo) masters[o.MasterNo] = 1; });
       (state.orderQtyRows || []).forEach(function (oq) {
-        if (oq.MasterNo) masters[oq.MasterNo] = 1;
-        if (oq.Buyer) buyers[cleanText(oq.Buyer)] = 1;
-        if (oq.Style) styles[cleanText(oq.Style)] = 1;
-        if (oq.Color) colors[cleanText(oq.Color)] = 1;
-        if (oq.OrderNo) orders[cleanText(oq.OrderNo)] = 1;
+        if (oq.MasterNo) masters[oq.MasterNo] = 1; if (oq.Buyer) buyers[cleanText(oq.Buyer)] = 1; if (oq.Style) styles[cleanText(oq.Style)] = 1;
+        if (oq.Color) colors[normalizeColorText(oq.Color)] = 1; if (oq.OrderNo) orders[cleanText(oq.OrderNo)] = 1;
       });
       state.entries.forEach(function (r) {
         var m = resolveRowMasterNo(r, map); if (m) masters[m] = 1;
         if (mFilter && m.toLowerCase().indexOf(mFilter) === -1) return;
         if (r.Buyer) buyers[cleanText(r.Buyer)] = 1; if (r.Style) styles[cleanText(r.Style)] = 1;
         splitCsvList(r.PO || r.Po).forEach(function (p) { pos[p] = 1; }); splitCsvList(r.Country).forEach(function (c) { countries[c] = 1; });
-        if (r.Color) colors[cleanText(r.Color)] = 1; if (r.OrderNo) orders[cleanText(r.OrderNo)] = 1; if (r.User) users[cleanText(r.User)] = 1;
+        if (r.Color) colors[normalizeColorText(r.Color)] = 1; if (r.OrderNo) orders[cleanText(r.OrderNo)] = 1; if (r.User) users[cleanText(r.User)] = 1;
       });
       document.getElementById("reportMasterList").innerHTML = Object.keys(masters).sort().map(function (k) { return '<option value="' + k.replace(/"/g, "&quot;") + '"></option>'; }).join("");
       fillSelect("filterBuyer", buyers, "All Buyers"); fillSelect("filterStyle", styles, "All Styles"); fillSelect("filterPo", pos, "All POs");
@@ -2023,25 +1840,20 @@
         var d = parseRowDate(r.Timestamp); if (fFrom && (!d || d < fFrom)) return false; if (fTo && (!d || d > fTo)) return false;
         if (fB && cleanText(r.Buyer) !== fB) return false; if (fS && cleanText(r.Style) !== fS) return false;
         if (fP && !csvHasValue(r.PO || r.Po, fP)) return false; if (fC && !csvHasValue(r.Country, fC)) return false;
-        if (fCo && cleanText(r.Color) !== fCo) return false; if (fO && cleanText(r.OrderNo) !== fO) return false;
+        if (fCo && colorKey(r.Color) !== colorKey(fCo)) return false; if (fO && cleanText(r.OrderNo) !== fO) return false;
         if (fL && normalizeLineName(r.Line) !== fL) return false;
         if (!ignoreType && fT && fT !== "HYBRID" && !isBalanceMode(fT) && cleanText(r.EntryType) !== fT) return false;
         if (fU && cleanText(r.User) !== fU) return false; return true;
       });
     }
     function getFilteredOrderQtyRows() {
-      var fM = cleanText(document.getElementById("filterMasterNo").value).toLowerCase();
-      var fB = document.getElementById("filterBuyer").value, fS = document.getElementById("filterStyle").value;
-      var fP = document.getElementById("filterPo").value, fC = document.getElementById("filterCountry").value;
-      var fCo = document.getElementById("filterColor").value, fO = document.getElementById("filterOrder").value;
+      var fM = cleanText(document.getElementById("filterMasterNo").value).toLowerCase(), fB = document.getElementById("filterBuyer").value, fS = document.getElementById("filterStyle").value;
+      var fP = document.getElementById("filterPo").value, fC = document.getElementById("filterCountry").value, fCo = document.getElementById("filterColor").value, fO = document.getElementById("filterOrder").value;
       return (state.orderQtyRows || []).filter(function (oq) {
         if (fM && cleanText(oq.MasterNo).toLowerCase().indexOf(fM) === -1) return false;
-        if (fB && cleanText(oq.Buyer) !== fB) return false;
-        if (fS && cleanText(oq.Style) !== fS) return false;
-        if (fP && !csvHasValue(oq.PO, fP)) return false;
-        if (fC && !csvHasValue(oq.Country, fC)) return false;
-        if (fCo && cleanText(oq.Color) !== fCo) return false;
-        if (fO && cleanText(oq.OrderNo) !== fO) return false;
+        if (fB && cleanText(oq.Buyer) !== fB) return false; if (fS && cleanText(oq.Style) !== fS) return false;
+        if (fP && !csvHasValue(oq.PO, fP)) return false; if (fC && !csvHasValue(oq.Country, fC)) return false;
+        if (fCo && colorKey(oq.Color) !== colorKey(fCo)) return false; if (fO && cleanText(oq.OrderNo) !== fO) return false;
         return true;
       });
     }
@@ -2056,7 +1868,7 @@
       if (filteredOq.length) {
         var seenMat = {}, matSum = 0;
         filteredOq.forEach(function (oq) {
-          var k = [oq.MasterNo, oq.OrderNo, oq.Style, oq.Color, oq.Size].map(function (x) { return cleanText(x).toLowerCase(); }).join("|");
+          var k = [cleanText(oq.MasterNo).toLowerCase(), cleanText(oq.OrderNo).toLowerCase(), cleanText(oq.Style).toLowerCase(), colorKey(oq.Color), cleanText(oq.Size).toLowerCase()].join("|");
           if (!seenMat[k]) { seenMat[k] = 1; matSum += parseQtyNum(oq.Qty); }
         });
         if (matSum > 0) return matSum;
@@ -2064,33 +1876,24 @@
       var seenOrders = {}, total = 0;
       (state.orders || []).forEach(function (o) {
         var key = cleanText(o.OrderNo).toLowerCase() + "|" + cleanText(o.Style).toLowerCase();
-        var match = rows.some(function (r) {
-          return cleanText(r.OrderNo).toLowerCase() === cleanText(o.OrderNo).toLowerCase() &&
-            (!cleanText(o.Style) || cleanText(r.Style).toLowerCase() === cleanText(o.Style).toLowerCase());
-        });
+        var match = rows.some(function (r) { return cleanText(r.OrderNo).toLowerCase() === cleanText(o.OrderNo).toLowerCase() && (!cleanText(o.Style) || cleanText(r.Style).toLowerCase() === cleanText(o.Style).toLowerCase()); });
         if (match && !seenOrders[key]) { seenOrders[key] = 1; total += parseQtyNum(o.OrderQty); }
       });
       return total;
     }
     function renderReportKpis(fType, allRows) {
       var sumInput = 0, sumOutput = 0, sumIron = 0;
-      allRows.forEach(function (r) {
-        var t = cleanText(r.EntryType), q = Number(r.Qty || 0);
-        if (t === "Input") sumInput += q; else if (t === "Output") sumOutput += q; else if (t === "Iron Pass") sumIron += q;
-      });
+      allRows.forEach(function (r) { var t = cleanText(r.EntryType), q = Number(r.Qty || 0); if (t === "Input") sumInput += q; else if (t === "Output") sumOutput += q; else if (t === "Iron Pass") sumIron += q; });
       var orderQty = computeMatchedOrderQtyTotal(allRows);
       var box = function (cls, lbl, val, signed) {
         var vCls = signed ? (val < 0 ? "neg" : (val > 0 ? "pos" : "")) : "";
-        var txt = signed ? fmtSigned(val) : String(val);
-        return '<div class="kpi-card ' + cls + '"><div class="k-lbl">' + lbl + '</div><div class="k-val ' + vCls + '">' + txt + '</div></div>';
+        return '<div class="kpi-card ' + cls + '"><div class="k-lbl">' + lbl + '</div><div class="k-val ' + vCls + '">' + (signed ? fmtSigned(val) : String(val)) + '</div></div>';
       };
       var html = "";
       if (orderQty > 0) html += box("order-kpi", "Order Qty", orderQty, false);
       if (fType === "HYBRID") {
         var outBalKpi = sumIron > 0 ? (sumIron - sumOutput) : (sumInput - sumOutput);
-        html += box("input-kpi", "Input (" + fmtPct(sumInput, orderQty) + ")", sumInput, false);
-        html += box("iron-kpi", "Iron Pass (Bal: " + (sumInput - sumIron) + ")", sumIron, false);
-        html += box("output-kpi", "Output (Bal: " + outBalKpi + ")", sumOutput, false);
+        html += box("input-kpi", "Input (" + fmtPct(sumInput, orderQty) + ")", sumInput, false) + box("iron-kpi", "Iron Pass (Bal: " + (sumInput - sumIron) + ")", sumIron, false) + box("output-kpi", "Output (Bal: " + outBalKpi + ")", sumOutput, false);
         if (orderQty > 0) html += box("bal-kpi", "Output vs Order", sumOutput - orderQty, true);
       } else if (fType === "Input") html += box("input-kpi", "Total Input", sumInput, false);
       else if (fType === "Output") html += box("output-kpi", "Total Output", sumOutput, false);
@@ -2102,149 +1905,74 @@
       document.getElementById("reportKpiStrip").innerHTML = html;
     }
 
-    function calcHybridOutBal(agg) {
-      return agg.iron > 0 ? (agg.iron - agg.out) : (agg.inp - agg.out);
-    }
-
+    function calcHybridOutBal(agg) { return agg.iron > 0 ? (agg.iron - agg.out) : (agg.inp - agg.out); }
     function buildHybridSubtotalRow(label, agg, colspan) {
-      var dIn = agg.inp - agg.orderQty;
-      var dIr = agg.inp - agg.iron;
-      var dOut = calcHybridOutBal(agg);
-      var st = agg.orderQty <= 0 ? '-'
-        : (agg.out >= agg.orderQty ? '<span class="pill ok">OK</span>' : '<span class="pill warn">Pending</span>');
-      return '<tr class="bal-row"><td class="sticky-col" colspan="' + colspan + '"><strong>' + label + '</strong></td>' +
-        '<td><strong>' + agg.orderQty + '</strong></td>' +
-        '<td><strong>' + agg.inp + '</strong></td>' +
-        '<td class="' + (dIn < 0 ? 'neg' : (dIn > 0 ? 'pos' : '')) + '"><strong>' + fmtSigned(dIn) + '</strong></td>' +
-        '<td><strong>' + fmtPct(agg.inp, agg.orderQty) + '</strong></td>' +
-        '<td><strong>' + agg.iron + '</strong></td>' +
-        '<td><strong>' + dIr + '</strong></td>' +
-        '<td><strong>' + agg.out + '</strong></td>' +
-        '<td><strong>' + dOut + '</strong></td>' +
-        '<td>' + st + '</td></tr>';
+      var dIn = agg.inp - agg.orderQty, dIr = agg.inp - agg.iron, dOut = calcHybridOutBal(agg);
+      var st = agg.orderQty <= 0 ? '-' : (agg.out >= agg.orderQty ? '<span class="pill ok">OK</span>' : '<span class="pill warn">Pending</span>');
+      return '<tr class="bal-row"><td class="sticky-col" colspan="' + colspan + '"><strong>' + label + '</strong></td><td><strong>' + agg.orderQty + '</strong></td><td><strong>' + agg.inp + '</strong></td><td class="' + (dIn < 0 ? 'neg' : (dIn > 0 ? 'pos' : '')) + '"><strong>' + fmtSigned(dIn) + '</strong></td><td><strong>' + fmtPct(agg.inp, agg.orderQty) + '</strong></td><td><strong>' + agg.iron + '</strong></td><td><strong>' + dIr + '</strong></td><td><strong>' + agg.out + '</strong></td><td><strong>' + dOut + '</strong></td><td>' + st + '</td></tr>';
     }
-
-    function addHybridTotals(target, item) {
-      target.orderQty += item.orderQty;
-      target.inp += item.inp;
-      target.iron += item.iron;
-      target.out += item.out;
-    }
+    function addHybridTotals(target, item) { target.orderQty += item.orderQty; target.inp += item.inp; target.iron += item.iron; target.out += item.out; }
 
     function renderHybridReport(rows, map) {
       var oqMap = {};
       (state.orderQtyRows || []).forEach(function (oq) {
-        var key = [cleanText(oq.OrderNo).toLowerCase(), cleanText(oq.Style).toLowerCase(), cleanText(oq.Color).toLowerCase(), cleanText(oq.Size).toLowerCase()].join("|");
+        var key = [cleanText(oq.OrderNo).toLowerCase(), cleanText(oq.Style).toLowerCase(), colorKey(oq.Color), cleanText(oq.Size).toLowerCase()].join("|");
         oqMap[key] = (oqMap[key] || 0) + parseQtyNum(oq.Qty);
       });
-
       var groups = {};
       rows.forEach(function (r) {
-        var m = resolveRowMasterNo(r, map), po = cleanCsvText(r.PO || r.Po), c = cleanCsvText(r.Country);
-        var key = [m, r.OrderNo, r.Buyer, r.Style, po, c, r.Color, r.Size].map(function (x) { return cleanText(x); }).join("|");
+        var m = resolveRowMasterNo(r, map), po = cleanCsvText(r.PO || r.Po), c = cleanCsvText(r.Country), col = normalizeColorText(r.Color);
+        var key = [m, r.OrderNo, r.Buyer, r.Style, po, c, colorKey(col), r.Size].map(function (x) { return cleanText(x).toLowerCase(); }).join("|");
         if (!groups[key]) {
-          var oqKey = [cleanText(r.OrderNo).toLowerCase(), cleanText(r.Style).toLowerCase(), cleanText(r.Color).toLowerCase(), cleanText(r.Size).toLowerCase()].join("|");
-          groups[key] = { MasterNo: m, OrderNo: r.OrderNo || "", Buyer: r.Buyer || "", Style: r.Style || "", PO: po, Country: c, Color: r.Color || "", Size: r.Size || "", orderQty: oqMap[oqKey] || 0, inp: 0, out: 0, iron: 0 };
+          var oqKey = [cleanText(r.OrderNo).toLowerCase(), cleanText(r.Style).toLowerCase(), colorKey(col), cleanText(r.Size).toLowerCase()].join("|");
+          groups[key] = { MasterNo: m, OrderNo: r.OrderNo || "", Buyer: r.Buyer || "", Style: r.Style || "", PO: po, Country: c, Color: col, Size: r.Size || "", orderQty: oqMap[oqKey] || 0, inp: 0, out: 0, iron: 0 };
         }
         var t = cleanText(r.EntryType), q = Number(r.Qty || 0);
-        if (t === "Input") groups[key].inp += q;
-        else if (t === "Output") groups[key].out += q;
-        else if (t === "Iron Pass") groups[key].iron += q;
+        if (t === "Input") groups[key].inp += q; else if (t === "Output") groups[key].out += q; else if (t === "Iron Pass") groups[key].iron += q;
       });
-
       getFilteredOrderQtyRows().forEach(function (oq) {
-        var key = [oq.MasterNo, oq.OrderNo, oq.Buyer, oq.Style, oq.PO, oq.Country, oq.Color, oq.Size].map(function (x) { return cleanText(x); }).join("|");
-        if (!groups[key]) {
-          groups[key] = { MasterNo: oq.MasterNo || "", OrderNo: oq.OrderNo || "", Buyer: oq.Buyer || "", Style: oq.Style || "", PO: oq.PO || "", Country: oq.Country || "", Color: oq.Color || "", Size: oq.Size || "", orderQty: parseQtyNum(oq.Qty), inp: 0, out: 0, iron: 0 };
-        }
+        var col = normalizeColorText(oq.Color);
+        var key = [oq.MasterNo, oq.OrderNo, oq.Buyer, oq.Style, oq.PO, oq.Country, colorKey(col), oq.Size].map(function (x) { return cleanText(x).toLowerCase(); }).join("|");
+        if (!groups[key]) groups[key] = { MasterNo: oq.MasterNo || "", OrderNo: oq.OrderNo || "", Buyer: oq.Buyer || "", Style: oq.Style || "", PO: oq.PO || "", Country: oq.Country || "", Color: col, Size: oq.Size || "", orderQty: parseQtyNum(oq.Qty), inp: 0, out: 0, iron: 0 };
       });
-
       var isShort = !!state.shortReport;
-      document.getElementById("reportHead").innerHTML =
-        '<tr>' +
-        (isShort ? '' : '<th class="col-extra">Master</th><th class="col-extra">Order</th><th class="col-extra">PO</th><th class="col-extra">Country</th>') +
-        '<th>Buyer</th><th>Style</th><th class="sticky-col">Color</th><th>Size</th>' +
-        '<th>Order Qty</th><th>Input</th><th>In Bal</th><th>In %</th>' +
-        '<th>Iron Pass</th><th>Iron Bal</th>' +
-        '<th>Output</th><th>Out Bal</th><th>Status</th></tr>';
-
+      document.getElementById("reportHead").innerHTML = '<tr>' + (isShort ? '' : '<th class="col-extra">Master</th><th class="col-extra">Order</th><th class="col-extra">PO</th><th class="col-extra">Country</th>') + '<th>Buyer</th><th>Style</th><th class="sticky-col">Color</th><th>Size</th><th>Order Qty</th><th>Input</th><th>In Bal</th><th>In %</th><th>Iron Pass</th><th>Iron Bal</th><th>Output</th><th>Out Bal</th><th>Status</th></tr>';
       var items = Object.keys(groups).map(function (k) { return groups[k]; });
       items.sort(function (a, b) {
-        var preA = [a.Buyer, a.Style, a.MasterNo, a.OrderNo, a.PO, a.Country, a.Color].join("|").toLowerCase();
-        var preB = [b.Buyer, b.Style, b.MasterNo, b.OrderNo, b.PO, b.Country, b.Color].join("|").toLowerCase();
-        var cmp = preA.localeCompare(preB);
-        if (cmp !== 0) return cmp;
-        return compareSizeOrder(a.Size, b.Size);
+        var preA = [a.Buyer, a.Style, a.MasterNo, a.OrderNo, a.PO, a.Country, colorKey(a.Color)].join("|").toLowerCase();
+        var preB = [b.Buyer, b.Style, b.MasterNo, b.OrderNo, b.PO, b.Country, colorKey(b.Color)].join("|").toLowerCase();
+        var cmp = preA.localeCompare(preB); return cmp !== 0 ? cmp : compareSizeOrder(a.Size, b.Size);
       });
-
-      var subColspan = isShort ? 4 : 8;
-      var body = "";
-      var gTot = { orderQty: 0, inp: 0, iron: 0, out: 0 };
-      var coTot = null;
-      var prevColorKey = null, prevColorLabel = "";
-
-      function flushColorSubtotal() {
-        if (coTot) {
-          body += buildHybridSubtotalRow("Color Subtotal (" + (prevColorLabel || "-") + ")", coTot, subColspan);
-          body += '</tbody>';
-          coTot = null;
-        }
-      }
-
+      var subColspan = isShort ? 4 : 8, body = "", gTot = { orderQty: 0, inp: 0, iron: 0, out: 0 }, coTot = null, prevColorKey = null, prevColorLabel = "";
+      function flushColorSubtotal() { if (coTot) { body += buildHybridSubtotalRow("Color Subtotal (" + (prevColorLabel || "-") + ")", coTot, subColspan) + '</tbody>'; coTot = null; } }
       items.forEach(function (g) {
-        var colorKey = [g.Buyer, g.Style, g.MasterNo, g.OrderNo, g.PO, g.Country, g.Color].map(function (x) { return cleanText(x).toLowerCase(); }).join("|");
-
-        if (colorKey !== prevColorKey) {
-          flushColorSubtotal();
-          body += '<tbody class="group-block">';
-          prevColorKey = colorKey;
-          prevColorLabel = g.Color || "No Color";
-          coTot = { orderQty: 0, inp: 0, iron: 0, out: 0 };
-        }
-
-        var dIn = g.inp - g.orderQty;
-        var dIr = g.inp - g.iron;
-        var dOut = calcHybridOutBal(g);
-        var st = g.orderQty <= 0 ? '<span class="pill warn">No OrderQty</span>'
-          : (g.out >= g.orderQty ? '<span class="pill ok">OK</span>' : '<span class="pill warn">Pending</span>');
-
-        body += '<tr>' +
-          (isShort ? '' : '<td class="col-extra">' + (g.MasterNo || '-') + '</td><td class="col-extra">' + g.OrderNo + '</td><td class="col-extra">' + (g.PO || '-') + '</td><td class="col-extra">' + (g.Country || '-') + '</td>') +
-          '<td>' + (g.Buyer || '-') + '</td><td>' + (g.Style || '-') + '</td>' +
-          '<td class="sticky-col"><strong>' + g.Color + '</strong></td><td><strong>' + g.Size + '</strong></td>' +
-          '<td><strong>' + g.orderQty + '</strong></td><td>' + g.inp + '</td>' +
-          '<td class="' + (dIn < 0 ? 'neg' : (dIn > 0 ? 'pos' : '')) + '">' + fmtSigned(dIn) + '</td><td>' + fmtPct(g.inp, g.orderQty) + '</td>' +
-          '<td>' + g.iron + '</td><td>' + dIr + '</td>' +
-          '<td>' + g.out + '</td><td>' + dOut + '</td><td>' + st + '</td></tr>';
-
-        addHybridTotals(coTot, g);
-        addHybridTotals(gTot, g);
+        var ck = [g.Buyer, g.Style, g.MasterNo, g.OrderNo, g.PO, g.Country, colorKey(g.Color)].join("|").toLowerCase();
+        if (ck !== prevColorKey) { flushColorSubtotal(); body += '<tbody class="group-block">'; prevColorKey = ck; prevColorLabel = g.Color || "No Color"; coTot = { orderQty: 0, inp: 0, iron: 0, out: 0 }; }
+        var dIn = g.inp - g.orderQty, dIr = g.inp - g.iron, dOut = calcHybridOutBal(g);
+        var st = g.orderQty <= 0 ? '<span class="pill warn">No OrderQty</span>' : (g.out >= g.orderQty ? '<span class="pill ok">OK</span>' : '<span class="pill warn">Pending</span>');
+        body += '<tr>' + (isShort ? '' : '<td class="col-extra">' + (g.MasterNo || '-') + '</td><td class="col-extra">' + g.OrderNo + '</td><td class="col-extra">' + (g.PO || '-') + '</td><td class="col-extra">' + (g.Country || '-') + '</td>') + '<td>' + (g.Buyer || '-') + '</td><td>' + (g.Style || '-') + '</td><td class="sticky-col"><strong>' + g.Color + '</strong></td><td><strong>' + g.Size + '</strong></td><td><strong>' + g.orderQty + '</strong></td><td>' + g.inp + '</td><td class="' + (dIn < 0 ? 'neg' : (dIn > 0 ? 'pos' : '')) + '">' + fmtSigned(dIn) + '</td><td>' + fmtPct(g.inp, g.orderQty) + '</td><td>' + g.iron + '</td><td>' + dIr + '</td><td>' + g.out + '</td><td>' + dOut + '</td><td>' + st + '</td></tr>';
+        addHybridTotals(coTot, g); addHybridTotals(gTot, g);
       });
-
       flushColorSubtotal();
-      if (items.length) {
-        body += '<tbody class="group-block">' + buildHybridSubtotalRow("Grand Total", gTot, subColspan) + '</tbody>';
-      }
+      if (items.length) body += '<tbody class="group-block">' + buildHybridSubtotalRow("Grand Total", gTot, subColspan) + '</tbody>';
       document.getElementById("reportBody").innerHTML = items.length ? body : '<tr><td colspan="' + (subColspan + 9) + '">No matching entries.</td></tr>';
     }
 
     function renderReport() {
       if (!state.user || !state.reportExecuted) return;
       populateReportFilters(); syncReportVisibility();
-      var fType = document.getElementById("filterType").value, balMode = isBalanceMode(fType);
-      var kpiRows = getFilteredEntries(true);
+      var fType = document.getElementById("filterType").value, balMode = isBalanceMode(fType), kpiRows = getFilteredEntries(true);
       renderReportKpis(fType, kpiRows);
       var map = getOrderMasterMap();
       if (fType === "HYBRID") { renderHybridReport(kpiRows, map); return; }
-
       var rows = getFilteredEntries(balMode), sizes = getActiveSizes(rows);
       if (balMode) {
         var cfg = getBalanceConfig(fType), groups = {};
         rows.forEach(function (r) {
           var t = cleanText(r.EntryType); if (t !== cfg.typeA && t !== cfg.typeB) return;
-          var sz = cleanText(r.Size) || "Other", ln = normalizeLineName(r.Line), m = resolveRowMasterNo(r, map), po = cleanCsvText(r.PO || r.Po), c = cleanCsvText(r.Country);
-          var key = [ln, m, r.OrderNo, r.Buyer, r.Style, po, c, r.Color].join("|");
-          if (!groups[key]) groups[key] = { Line: ln, MasterNo: m, OrderNo: r.OrderNo || "", Buyer: r.Buyer || "", Style: r.Style || "", PO: po, Country: c, Color: r.Color || "", a: {}, b: {}, totalA: 0, totalB: 0 };
+          var sz = cleanText(r.Size) || "Other", ln = normalizeLineName(r.Line), m = resolveRowMasterNo(r, map), po = cleanCsvText(r.PO || r.Po), c = cleanCsvText(r.Country), col = normalizeColorText(r.Color);
+          var key = [ln, m, r.OrderNo, r.Buyer, r.Style, po, c, colorKey(col)].join("|");
+          if (!groups[key]) groups[key] = { Line: ln, MasterNo: m, OrderNo: r.OrderNo || "", Buyer: r.Buyer || "", Style: r.Style || "", PO: po, Country: c, Color: col, a: {}, b: {}, totalA: 0, totalB: 0 };
           var q = Number(r.Qty || 0); if (t === cfg.typeA) { groups[key].a[sz] = (groups[key].a[sz] || 0) + q; groups[key].totalA += q; } else { groups[key].b[sz] = (groups[key].b[sz] || 0) + q; groups[key].totalB += q; }
         });
         document.getElementById("reportHead").innerHTML = '<tr><th>Type</th><th class="col-extra">Line</th><th class="col-extra">MasterNo</th><th class="col-extra">OrderNo</th><th class="col-extra">Buyer</th><th class="col-extra">Style</th><th class="col-extra">PO</th><th class="col-extra">Country</th><th class="sticky-col">Color</th>' + sizes.map(function (s) { return "<th>" + s + "</th>"; }).join("") + "<th>Total</th></tr>";
@@ -2261,9 +1989,9 @@
       }
       var groups = {};
       rows.forEach(function (r) {
-        var sz = cleanText(r.Size) || "Other", ln = normalizeLineName(r.Line), m = resolveRowMasterNo(r, map), po = cleanCsvText(r.PO || r.Po), c = cleanCsvText(r.Country);
-        var key = [r.EntryType, ln, m, r.OrderNo, r.Buyer, r.Style, po, c, r.Color, r.User].join("|");
-        if (!groups[key]) groups[key] = { EntryType: r.EntryType || "", Line: ln, MasterNo: m, OrderNo: r.OrderNo || "", Buyer: r.Buyer || "", Style: r.Style || "", PO: po, Country: c, Color: r.Color || "", User: r.User || "", sizes: {}, total: 0 };
+        var sz = cleanText(r.Size) || "Other", ln = normalizeLineName(r.Line), m = resolveRowMasterNo(r, map), po = cleanCsvText(r.PO || r.Po), c = cleanCsvText(r.Country), col = normalizeColorText(r.Color);
+        var key = [r.EntryType, ln, m, r.OrderNo, r.Buyer, r.Style, po, c, colorKey(col), r.User].join("|");
+        if (!groups[key]) groups[key] = { EntryType: r.EntryType || "", Line: ln, MasterNo: m, OrderNo: r.OrderNo || "", Buyer: r.Buyer || "", Style: r.Style || "", PO: po, Country: c, Color: col, User: r.User || "", sizes: {}, total: 0 };
         var q = Number(r.Qty || 0); groups[key].sizes[sz] = (groups[key].sizes[sz] || 0) + q; groups[key].total += q;
       });
       document.getElementById("reportHead").innerHTML = '<tr><th>Type</th><th class="col-extra">Line</th><th class="col-extra">MasterNo</th><th class="col-extra">OrderNo</th><th class="col-extra">Buyer</th><th class="col-extra">Style</th><th class="col-extra">PO</th><th class="col-extra">Country</th><th class="sticky-col">Color</th><th class="col-extra">User</th>' + sizes.map(function (s) { return "<th>" + s + "</th>"; }).join("") + "<th>Total</th></tr>";
@@ -2284,12 +2012,12 @@
     }
     function exportCsv() {
       if (!state.user || !state.reportExecuted) return;
-      var fType = document.getElementById("filterType").value;
-      var rows = getFilteredEntries(fType === "HYBRID" || isBalanceMode(fType)); if (!rows.length) return;
+      var fType = document.getElementById("filterType").value, rows = getFilteredEntries(fType === "HYBRID" || isBalanceMode(fType)); if (!rows.length) return;
       var map = getOrderMasterMap(), headers = ["Timestamp","EntryType","Line","MasterNo","OrderNo","Buyer","Style","OrderQty","PO","Country","Color","Size","Qty","User"];
       var lines = [headers.join(",")].concat(rows.map(function (r) {
-        var oq = sumMatrixOrderQty(r.OrderNo, r.Style, r.Color, r.Size) || getOrderQtyForSelection(r.OrderNo, r.Style, r.Color);
-        var copy = Object.assign({}, r, { Line: normalizeLineName(r.Line), MasterNo: resolveRowMasterNo(r, map), OrderQty: oq, PO: cleanCsvText(r.PO || r.Po), Country: cleanCsvText(r.Country) });
+        var col = normalizeColorText(r.Color);
+        var oq = sumMatrixOrderQty(r.OrderNo, r.Style, col, r.Size) || getOrderQtyForSelection(r.OrderNo, r.Style, col);
+        var copy = Object.assign({}, r, { Line: normalizeLineName(r.Line), MasterNo: resolveRowMasterNo(r, map), OrderQty: oq, PO: cleanCsvText(r.PO || r.Po), Country: cleanCsvText(r.Country), Color: col });
         return headers.map(function (h) { return '"' + String(copy[h] == null ? "" : copy[h]).replace(/"/g, '""') + '"'; }).join(",");
       }));
       var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" })); a.download = "sfl_115_121_filtered_report.csv"; a.click();
