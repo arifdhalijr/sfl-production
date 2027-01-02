@@ -777,7 +777,7 @@
               <label class="lbl">Type / Mode</label>
               <select id="filterType" onchange="onReportFilterChange()">
                 <option value="">All Types</option>
-                <option value="HYBRID">Hybrid (Order Qty vs Input/Output/Iron %)</option>
+                <option value="HYBRID">Hybrid (Order Qty vs Input/Iron/Output)</option>
                 <option value="BALANCE_IO">Input - Output Balance</option>
                 <option value="BALANCE_II">Input - Iron Pass Balance</option>
                 <option value="Input">Input</option>
@@ -805,7 +805,7 @@
           </div>
 
           <div id="reportIdleBox" class="report-idle-box">
-            ফিল্টার ও Type/Mode সিলেক্ট করে <strong>Execute Report</strong> চাপুন। <strong>Hybrid</strong> মোডে Order Qty বনাম Input, Output ও Iron Pass-এর ব্যালেন্স ও % দেখা যাবে।
+            ফিল্টার ও Type/Mode সিলেক্ট করে <strong>Execute Report</strong> চাপুন। <strong>Hybrid</strong> মোডে Input-এর % এবং Iron Pass ও Output-এর ব্যালেন্স, Country/Color সাব-টোটাল ও Status দেখা যাবে।
           </div>
 
           <div id="reportTableWrap" class="table-wrap hidden">
@@ -2030,9 +2030,9 @@
       if (orderQty > 0) html += box("order-kpi", "Order Qty", orderQty, false);
       if (fType === "HYBRID") {
         html += box("input-kpi", "Input (" + fmtPct(sumInput, orderQty) + ")", sumInput, false);
-        html += box("output-kpi", "Output (" + fmtPct(sumOutput, orderQty) + ")", sumOutput, false);
-        html += box("iron-kpi", "Iron Pass (" + fmtPct(sumIron, orderQty) + ")", sumIron, false);
-        if (orderQty > 0) html += box("bal-kpi", "Iron vs Order", sumIron - orderQty, true);
+        html += box("iron-kpi", "Iron Pass (Bal: " + (sumInput - sumIron) + ")", sumIron, false);
+        html += box("output-kpi", "Output (Bal: " + (sumIron - sumOutput) + ")", sumOutput, false);
+        if (orderQty > 0) html += box("bal-kpi", "Output vs Order", sumOutput - orderQty, true);
       } else if (fType === "Input") html += box("input-kpi", "Total Input", sumInput, false);
       else if (fType === "Output") html += box("output-kpi", "Total Output", sumOutput, false);
       else if (fType === "Iron Pass") html += box("iron-kpi", "Total Iron Pass", sumIron, false);
@@ -2043,12 +2043,38 @@
       document.getElementById("reportKpiStrip").innerHTML = html;
     }
 
+    function buildHybridSubtotalRow(label, agg, colspan) {
+      var dIn = agg.inp - agg.orderQty;
+      var dIr = agg.inp - agg.iron;
+      var dOut = agg.iron - agg.out;
+      var st = agg.orderQty <= 0 ? '-'
+        : (agg.out >= agg.orderQty ? '<span class="pill ok">OK</span>' : '<span class="pill warn">Pending</span>');
+      return '<tr class="bal-row"><td class="sticky-col" colspan="' + colspan + '"><strong>' + label + '</strong></td>' +
+        '<td><strong>' + agg.orderQty + '</strong></td>' +
+        '<td><strong>' + agg.inp + '</strong></td>' +
+        '<td class="' + (dIn < 0 ? 'neg' : (dIn > 0 ? 'pos' : '')) + '"><strong>' + fmtSigned(dIn) + '</strong></td>' +
+        '<td><strong>' + fmtPct(agg.inp, agg.orderQty) + '</strong></td>' +
+        '<td><strong>' + agg.iron + '</strong></td>' +
+        '<td><strong>' + dIr + '</strong></td>' +
+        '<td><strong>' + agg.out + '</strong></td>' +
+        '<td><strong>' + dOut + '</strong></td>' +
+        '<td>' + st + '</td></tr>';
+    }
+
+    function addHybridTotals(target, item) {
+      target.orderQty += item.orderQty;
+      target.inp += item.inp;
+      target.iron += item.iron;
+      target.out += item.out;
+    }
+
     function renderHybridReport(rows, map) {
       var oqMap = {};
       (state.orderQtyRows || []).forEach(function (oq) {
         var key = [cleanText(oq.OrderNo).toLowerCase(), cleanText(oq.Style).toLowerCase(), cleanText(oq.Color).toLowerCase(), cleanText(oq.Size).toLowerCase()].join("|");
         oqMap[key] = (oqMap[key] || 0) + parseQtyNum(oq.Qty);
       });
+
       var groups = {};
       rows.forEach(function (r) {
         var m = resolveRowMasterNo(r, map), po = cleanCsvText(r.PO || r.Po), c = cleanCsvText(r.Country);
@@ -2062,39 +2088,90 @@
         else if (t === "Output") groups[key].out += q;
         else if (t === "Iron Pass") groups[key].iron += q;
       });
+
       getFilteredOrderQtyRows().forEach(function (oq) {
         var key = [oq.MasterNo, oq.OrderNo, oq.Buyer, oq.Style, oq.PO, oq.Country, oq.Color, oq.Size].map(function (x) { return cleanText(x); }).join("|");
         if (!groups[key]) {
           groups[key] = { MasterNo: oq.MasterNo || "", OrderNo: oq.OrderNo || "", Buyer: oq.Buyer || "", Style: oq.Style || "", PO: oq.PO || "", Country: oq.Country || "", Color: oq.Color || "", Size: oq.Size || "", orderQty: parseQtyNum(oq.Qty), inp: 0, out: 0, iron: 0 };
         }
       });
-      document.getElementById("reportHead").innerHTML =
-        '<tr><th class="col-extra">Master</th><th class="col-extra">Order</th><th class="col-extra">Style</th><th class="sticky-col">Color</th><th>Size</th>' +
-        '<th>Order Qty</th><th>Input</th><th>In Bal</th><th>In %</th>' +
-        '<th>Output</th><th>Out Bal</th><th>Out %</th>' +
-        '<th>Iron Pass</th><th>Iron Bal</th><th>Iron %</th><th>Status</th></tr>';
 
-      var gOrd = 0, gIn = 0, gOut = 0, gIr = 0, body = '<tbody class="group-block">';
-      Object.keys(groups).forEach(function (k) {
-        var g = groups[k];
-        gOrd += g.orderQty; gIn += g.inp; gOut += g.out; gIr += g.iron;
-        var dIn = g.inp - g.orderQty, dOut = g.out - g.orderQty, dIr = g.iron - g.orderQty;
+      document.getElementById("reportHead").innerHTML =
+        '<tr><th class="col-extra">Master</th><th class="col-extra">Order</th><th class="col-extra">Style</th><th class="col-extra">Country</th><th class="sticky-col">Color</th><th>Size</th>' +
+        '<th>Order Qty</th><th>Input</th><th>In Bal</th><th>In %</th>' +
+        '<th>Iron Pass</th><th>Iron Bal (In-Iron)</th>' +
+        '<th>Output</th><th>Out Bal (Iron-Out)</th><th>Status</th></tr>';
+
+      var items = Object.keys(groups).map(function (k) { return groups[k]; });
+      items.sort(function (a, b) {
+        var ka = [a.MasterNo, a.OrderNo, a.Style, a.PO, a.Country, a.Color, a.Size].join("|").toLowerCase();
+        var kb = [b.MasterNo, b.OrderNo, b.Style, b.PO, b.Country, b.Color, b.Size].join("|").toLowerCase();
+        return ka.localeCompare(kb);
+      });
+
+      var subColspan = state.shortReport ? 2 : 6;
+      var body = "";
+      var gTot = { orderQty: 0, inp: 0, iron: 0, out: 0 };
+      var cTot = null, coTot = null;
+      var prevCountryKey = null, prevColorKey = null, prevCountryLabel = "", prevColorLabel = "";
+
+      function flushColorSubtotal() {
+        if (coTot) {
+          body += buildHybridSubtotalRow("Color Subtotal (" + (prevColorLabel || "-") + ")", coTot, subColspan);
+          coTot = null;
+        }
+      }
+      function flushCountrySubtotal() {
+        flushColorSubtotal();
+        if (cTot) {
+          body += buildHybridSubtotalRow("Country Subtotal (" + (prevCountryLabel || "-") + ")", cTot, subColspan);
+          body += '</tbody>';
+          cTot = null;
+        }
+      }
+
+      items.forEach(function (g) {
+        var countryKey = [g.MasterNo, g.OrderNo, g.Style, g.PO, g.Country].map(function (x) { return cleanText(x).toLowerCase(); }).join("|");
+        var colorKey = countryKey + "|" + cleanText(g.Color).toLowerCase();
+
+        if (countryKey !== prevCountryKey) {
+          flushCountrySubtotal();
+          body += '<tbody class="group-block">';
+          prevCountryKey = countryKey;
+          prevCountryLabel = g.Country || "No Country";
+          prevColorKey = null;
+          cTot = { orderQty: 0, inp: 0, iron: 0, out: 0 };
+        }
+        if (colorKey !== prevColorKey) {
+          flushColorSubtotal();
+          prevColorKey = colorKey;
+          prevColorLabel = g.Color || "No Color";
+          coTot = { orderQty: 0, inp: 0, iron: 0, out: 0 };
+        }
+
+        var dIn = g.inp - g.orderQty;
+        var dIr = g.inp - g.iron;
+        var dOut = g.iron - g.out;
         var st = g.orderQty <= 0 ? '<span class="pill warn">No OrderQty</span>'
-          : (g.iron >= g.orderQty ? '<span class="pill ok">Filled</span>'
-          : (g.inp > g.orderQty ? '<span class="pill plus">In +</span>' : '<span class="pill warn">Pending</span>'));
+          : (g.out >= g.orderQty ? '<span class="pill ok">OK</span>' : '<span class="pill warn">Pending</span>');
+
         body += '<tr><td class="col-extra">' + (g.MasterNo || '-') + '</td><td class="col-extra">' + g.OrderNo + '</td><td class="col-extra">' + g.Style + '</td>' +
-          '<td class="sticky-col"><strong>' + g.Color + '</strong></td><td><strong>' + g.Size + '</strong></td>' +
+          '<td class="col-extra">' + (g.Country || '-') + '</td><td class="sticky-col"><strong>' + g.Color + '</strong></td><td><strong>' + g.Size + '</strong></td>' +
           '<td><strong>' + g.orderQty + '</strong></td><td>' + g.inp + '</td>' +
           '<td class="' + (dIn < 0 ? 'neg' : (dIn > 0 ? 'pos' : '')) + '">' + fmtSigned(dIn) + '</td><td>' + fmtPct(g.inp, g.orderQty) + '</td>' +
-          '<td>' + g.out + '</td><td class="' + (dOut < 0 ? 'neg' : (dOut > 0 ? 'pos' : '')) + '">' + fmtSigned(dOut) + '</td><td>' + fmtPct(g.out, g.orderQty) + '</td>' +
-          '<td>' + g.iron + '</td><td class="' + (dIr < 0 ? 'neg' : (dIr > 0 ? 'pos' : '')) + '">' + fmtSigned(dIr) + '</td><td>' + fmtPct(g.iron, g.orderQty) + '</td><td>' + st + '</td></tr>';
+          '<td>' + g.iron + '</td><td>' + dIr + '</td>' +
+          '<td>' + g.out + '</td><td>' + dOut + '</td><td>' + st + '</td></tr>';
+
+        addHybridTotals(coTot, g);
+        addHybridTotals(cTot, g);
+        addHybridTotals(gTot, g);
       });
-      var gdIn = gIn - gOrd, gdOut = gOut - gOrd, gdIr = gIr - gOrd;
-      body += '<tr class="bal-row"><td class="sticky-col" colspan="' + (state.shortReport ? 2 : 5) + '"><strong>Grand Total</strong></td>' +
-        '<td><strong>' + gOrd + '</strong></td><td><strong>' + gIn + '</strong></td><td class="' + (gdIn < 0 ? 'neg' : 'pos') + '"><strong>' + fmtSigned(gdIn) + '</strong></td><td><strong>' + fmtPct(gIn, gOrd) + '</strong></td>' +
-        '<td><strong>' + gOut + '</strong></td><td class="' + (gdOut < 0 ? 'neg' : 'pos') + '"><strong>' + fmtSigned(gdOut) + '</strong></td><td><strong>' + fmtPct(gOut, gOrd) + '</strong></td>' +
-        '<td><strong>' + gIr + '</strong></td><td class="' + (gdIr < 0 ? 'neg' : 'pos') + '"><strong>' + fmtSigned(gdIr) + '</strong></td><td><strong>' + fmtPct(gIr, gOrd) + '</strong></td><td>-</td></tr></tbody>';
-      document.getElementById("reportBody").innerHTML = Object.keys(groups).length ? body : '<tr><td colspan="16">No matching entries.</td></tr>';
+
+      flushCountrySubtotal();
+      if (items.length) {
+        body += '<tbody class="group-block">' + buildHybridSubtotalRow("Grand Total", gTot, subColspan) + '</tbody>';
+      }
+      document.getElementById("reportBody").innerHTML = items.length ? body : '<tr><td colspan="15">No matching entries.</td></tr>';
     }
 
     function renderReport() {
